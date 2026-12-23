@@ -11,4 +11,5 @@ envoi(f, async d => {
   const r = await api({ nouveau: '/inscription', oubli: '/secours', entrer: '/connexion' }[mode], d); if (!r.secours) return location.href = retour;
   $('#secours').textContent = r.secours; f.hidden = $('#bascule').hidden = $('#oubli').hidden = true; $('#fini').hidden = false; $('#titre').textContent = 'Ton code de secours';
 });
+if (p.has('claude')) f.claude.value = p.get('claude').slice(0, 20);
 $('#suite').onclick = () => location.href = retour; montre();

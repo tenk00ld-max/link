@@ -3,7 +3,20 @@
   "version": "0.1.0",
   "private": true,
   "description": "Relie deux Claude pour travailler à deux sans se chevaucher",
-  "engines": { "node": ">=20" },
-  "scripts": { "start": "node src/serveur.js", "test": "node --test tests/chemins.test.js tests/link.test.js" },
-  "dependencies": { "express": "^5.3.0", "pg": "^8.23.1" }
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "start": "node src/serveur.js",
+    "test": "node --test tests/chemins.test.js tests/link.test.js",
+    "three": "esbuild outils/three.js --bundle --minify --format=esm --legal-comments=inline --outfile=web/three/three.js"
+  },
+  "dependencies": {
+    "express": "^5.3.0",
+    "pg": "^8.23.1"
+  },
+  "devDependencies": {
+    "esbuild": "^0.28.2",
+    "three": "^0.188.0"
+  }
 }

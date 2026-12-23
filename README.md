@@ -15,8 +15,11 @@ Link coordonne, il ne surveille pas le dépôt : la règle « ne toucher que ses
 | `src/chemins.js` | dit si deux zones de fichiers se touchent |
 | `src/mcp.js`, `src/oauth.js` | ce que Claude voit, et sa connexion |
 | `src/comptes.js`, `src/api.js` | le site |
-| `web/` | les pages |
+| `web/scene.js`, `web/accueil.js` | l'accueil interactif en 3D |
+| `web/` | les autres pages |
 
 Lancer : `npm ci`, puis `DATABASE_URL=postgresql://… npm start`. Mise en ligne : [guide](docs/METTRE-EN-LIGNE.md).
+
+Après avoir utilisé une nouvelle pièce de three.js dans `web/scene.js`, ajoute-la à `outils/three.js` et lance `npm run three`.
 
 Tester avec une base à part, **dont les tables `link_*` seront effacées** : `DATABASE_URL=postgresql://… npm test`.
