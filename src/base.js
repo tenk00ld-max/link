@@ -23,7 +23,8 @@ create table if not exists link_messages (id bigint generated always as identity
 create index if not exists link_messages_projet on link_messages (projet, id);
 alter table link_membres add column if not exists agents boolean not null default true;
 alter table link_membres add column if not exists continu boolean not null default true;
-alter table link_taches add column if not exists etape text;`;
+alter table link_taches add column if not exists etape text;
+create table if not exists link_photos (compte uuid primary key references link_comptes on delete cascade, version text not null, image bytea not null);`;
 async function prepare() { // la base gratuite peut dormir : on insiste un peu
   for (let i = 1; ; i++) try { await pool.query(TABLES); return; } catch (e) { if (i >= 6) throw e; console.error('Base pas encore prête : ' + e.message); await new Promise(r => setTimeout(r, i * 2000)); }
 }

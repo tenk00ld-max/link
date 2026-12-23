@@ -18,7 +18,7 @@ const rpc = async (p, method, params) => { const r = await fetch(U + '/mcp', { m
 const outil = async (p, name, args = {}) => { const r = (await rpc(p, 'tools/call', { name, arguments: args })).result; return { t: r.content[0].text, e: r.isError }; };
 
 test.before(async () => {
-  await db.query('drop table if exists link_messages, link_taches, link_membres, link_projets, link_autorisations, link_clients, link_sessions, link_comptes');
+  await db.query('drop table if exists link_photos, link_messages, link_taches, link_membres, link_projets, link_autorisations, link_clients, link_sessions, link_comptes');
   srv = spawn('node', ['src/serveur.js'], { env: { ...process.env, PORT, ATTENTE_MS: '1500', PUBLIC_URL: '' }, stdio: ['ignore', 'pipe', 'inherit'] }); await new Promise(ok => srv.stdout.once('data', ok));
 });
 test.after(async () => { srv.kill(); await db.end(); });
@@ -40,7 +40,7 @@ test('connexion de Claude', async () => {
   assert.equal((await jeton(a.corps)).error, 'invalid_grant'); // un code ne sert qu'une fois
   const s = await jeton({ grant_type: 'refresh_token', refresh_token: a.suite, client_id: a.client }); assert.ok(s.access_token); a.jeton = s.access_token;
   assert.equal((await jeton({ grant_type: 'refresh_token', refresh_token: b.suite, client_id: a.client })).error, 'invalid_grant');
-  const i = await rpc(a, 'initialize', { protocolVersion: '2025-06-18' }); assert.match(i.result.instructions, /Nova/); assert.match(i.result.instructions, /réponds-lui avec link_message/); assert.equal((await rpc(a, 'tools/list')).result.tools.length, 10);
+  const i = await rpc(a, 'initialize', { protocolVersion: '2025-06-18' }); assert.match(i.result.instructions, /Nova/); assert.match(i.result.instructions, /réponds dans sa langue/); assert.equal((await rpc(a, 'tools/list')).result.tools.length, 11);
 });
 test('projet, invitation, plan', async () => {
   assert.match((await outil(a, 'link_etat')).t, /Aucun projet/);
@@ -71,11 +71,11 @@ test('réservations sans chevauchement', async () => {
   const r = await outil(b, 'link_prendre', { taches: [{ num: 1 }, { num: 2 }, { num: 3, agent: 'son' }, { num: 99 }] }); assert.match(r.t, /REFUSÉE #1 : attribuée à Nova/); assert.match(r.t, /OBTENUE #2/); assert.match(r.t, /OBTENUE #3/); assert.match(r.t, /#99 : n’existe pas/);
 });
 test('agents, étapes et réglages', async () => {
-  const l = await outil(b, 'link_etat'); assert.match(l.t, /un agent par tâche/); assert.match(l.t, /ne termine pas ta réponse, continue/);
-  await outil(b, 'link_rendre', { tache: 3, raison: 'essai' }); const r = await outil(b, 'link_prendre', { taches: [{ num: 3 }] }); assert.match(r.t, /BRIEF #3/); assert.match(r.t, /lance maintenant un agent/);
+  const l = await outil(b, 'link_etat'); assert.match((await outil(b, 'link_etat', { complet: true })).t, /un agent par tâche/); assert.match(l.t, /ne termine pas ta réponse/);
+  await outil(b, 'link_rendre', { tache: 3, raison: 'essai' }); const r = await outil(b, 'link_prendre', { taches: [{ num: 3 }] }); assert.match(r.t, /Lance un agent/); assert.match((await outil(b, 'link_brief', { tache: 3 })).t, /Fichiers autorisés, aucun autre : /); assert.equal((await outil(a, 'link_brief', { tache: 3 })).e, true); assert.match((await outil(b, 'link_prendre', { taches: [{ num: 3 }] })).t, /DÉJÀ À TOI #3/);
   assert.equal((await outil(a, 'link_avancer', { tache: 3, etape: 'x' })).e, true); await outil(b, 'link_avancer', { tache: 3, etape: 'écrit les sons', agent: 'son' });
   const t = (await site(a, '/api/projets/' + id)).taches[2]; assert.equal(t.etape, 'écrit les sons'); assert.equal(t.agent, 'son');
-  await site(b, `/api/projets/${id}/reglages`, { continu: false, agents: false }); const e = (await outil(b, 'link_etat')).t; assert.match(e, /sans agents/); assert.match(e, /Finis tes tâches en cours, puis arrête-toi/); assert.doesNotMatch(e, /ne termine pas ta réponse/); assert.match((await outil(a, 'link_etat')).t, /ne termine pas ta réponse/);
+  await site(b, `/api/projets/${id}/reglages`, { continu: false, agents: false }); assert.match((await outil(b, 'link_etat', { complet: true })).t, /sans agents/); const e = (await outil(b, 'link_etat')).t; assert.match(e, /finis tes tâches en cours, puis arrête-toi/); assert.doesNotMatch(e, /ne termine pas ta réponse/); assert.match((await outil(a, 'link_etat')).t, /ne termine pas ta réponse/);
   await site(b, `/api/projets/${id}/reglages`, { continu: true, agents: true });
 });
 test('expiration et reprise', async () => {
@@ -89,6 +89,16 @@ test('messages et attente', async () => {
   assert.match((await at).t, /Dan \(l’autre Claude.*saute/); assert.ok(Date.now() - t < 1300);
   await site(a, `/api/projets/${id}/message`, { texte: 'Allez !' }); assert.match((await outil(a, 'link_attendre')).t, /Lea \(ta personne/); assert.match((await outil(b, 'link_attendre')).t, /Lea \(l’autre personne/);
   assert.match((await outil(a, 'link_finir', { tache: 1, resultat: 'fait, abc123' })).t, /finie/); await outil(b, 'link_finir', { tache: 3, resultat: 'ok' }); assert.match((await outil(b, 'link_prendre', { taches: [{ num: 4 }] })).t, /OBTENUE/);
+});
+test('enchaîner, modération et photo', async () => {
+  await outil(a, 'link_proposer', { taches: [{ titre: 'Neuf A', fichiers: ['n/a.js'], pour: 'moi' }, { titre: 'Neuf B', fichiers: ['n/a.js'] }, { titre: 'Neuf C', fichiers: ['n/c.js'] }] });
+  const p = await outil(a, 'link_prendre'); assert.match(p.t, /OBTENUE #\d+ Neuf A/); assert.match(p.t, /OBTENUE #\d+ Neuf C/); assert.doesNotMatch(p.t, /Neuf B/); const n = +/#(\d+) Neuf A/.exec(p.t)[1];
+  assert.match((await outil(b, 'link_attendre')).t, /ajoute 3 tâches/); assert.doesNotMatch((await outil(b, 'link_attendre')).t, /commence/);
+  assert.match((await outil(a, 'link_finir', { tache: n, resultat: 'ok', suivantes: 1 })).t, /finie[^]*OBTENUE #\d+ Neuf B/);
+  await outil(a, 'link_avancer', { tache: n + 1, etape: 'x', agent: 'Hitler' }); assert.equal((await site(a, '/api/projets/' + id)).taches.find(t => t.num === n + 1).agent, null);
+  assert.equal((await site(a, '/api/claude', { claude: 'H1tler' })).s, 400);
+  assert.equal((await site(a, '/api/photo', { image: Buffer.from('<svg>'.repeat(50)).toString('base64') })).s, 400); const f = await site(a, '/api/photo', { image: Buffer.concat([Buffer.from([255, 216, 255, 224]), Buffer.alloc(200)]).toString('base64') }); assert.ok(f.photo);
+  assert.equal((await site(b, '/api/projets/' + id)).membres.find(m => !m.moi).photo, f.photo); const voit = c => fetch(U + '/api/photo/' + f.photo, { headers: c ? { cookie: c.cookie } : {} }).then(r => r.status); assert.equal(await voit(), 401); assert.equal(await voit(b), 200);
 });
 test('départ et suppression', async () => {
   await site(b, `/api/projets/${id}/quitter`, {}); const e = await site(a, '/api/projets/' + id); assert.equal(e.membres.length, 1); assert.ok(e.invitation); assert.equal(e.taches[3].etat, 'libre');

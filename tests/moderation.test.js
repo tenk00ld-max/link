@@ -1,0 +1,4 @@
+'use strict';
+const test = require('node:test'), assert = require('node:assert/strict'), { interdit } = require('../src/moderation');
+test('noms refusés, même déguisés', () => { for (const n of ['Hitler', 'H1tl3r', 'h i t l e r', 'Ad0lf_Hitler', 'NÈGRE', 'n-e-g-r-e', 'Niggggger', 'sale arabe', 'SaleJuif', 'mort aux noirs', 'Pute', 'FuckBot', 'нitler', 'Nazi', 'Le Nazi', 'naziiii', 'KKK', 'f.d.p', 'Ｈｉｔｌｅｒ']) assert.ok(interdit(n), n); });
+test('noms normaux acceptés', () => { for (const n of ['Nova', 'Dan', 'Link', 'claude', 'Zéphyr', 'Abricot', 'Niger', 'Montenegro', 'Nigel', 'Sexton', 'Essai', 'Cassandre', 'Blanc', 'Noir', 'Pédalo', 'Computer', 'Dispute', 'Therapist', 'Scunthorpe', 'Habite', 'Romane', 'Violette', 'Salomé', 'Massimo', 'R2D2', 'Kévin 88', 'Tenko', 'quoizit', 'Morticia', 'Shiba', 'Assistant', 'Pornic', 'Arabelle', 'Homère', 'Raton-laveur'.slice(5)]) assert.ok(!interdit(n), n); });

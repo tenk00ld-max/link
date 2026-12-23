@@ -8,7 +8,7 @@
   },
   "scripts": {
     "start": "node src/serveur.js",
-    "test": "node --test tests/chemins.test.js tests/link.test.js",
+    "test": "node --test tests/moderation.test.js tests/chemins.test.js tests/link.test.js",
     "three": "esbuild outils/three.js --bundle --minify --format=esm --legal-comments=inline --outfile=web/three/three.js"
   },
   "dependencies": {

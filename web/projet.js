@@ -1,5 +1,5 @@
 'use strict';
-let branche = true; api('/moi').then(m => { branche = m.branche; if (p) dessine(); }, () => {});
+let branche = true; moiMeme.then(m => { branche = m.branche; if (p) dessine(); }, () => {});
 const id = new URLSearchParams(location.search).get('id'), U = '/projets/' + encodeURIComponent(id); let p, encours = false, encore = false;
 const T = (n, c, t) => el(n, { className: c, textContent: t });
 const present = s => s == null ? 'Pas encore venu' : s < 600 ? 'Au travail' : `Absent depuis ${s < 5400 ? Math.round(s / 60) + ' min' : s < 172800 ? Math.round(s / 3600) + ' h' : Math.round(s / 86400) + ' jours'}`;
@@ -28,8 +28,8 @@ function agrandit(oui) { $('#espace').classList.toggle('plein', oui); document.b
 $('#agrandir').onclick = () => { if ($('#espace').classList.contains('plein')) history.back(); else { history.pushState({ espace: 1 }, ''); agrandit(true); } }; // le bouton retour du téléphone referme l'espace
 addEventListener('popstate', () => agrandit(!!history.state?.espace)); addEventListener('keydown', e => { if (e.key === 'Escape' && $('#espace').classList.contains('plein')) history.back(); });
 $('#suite').onclick = () => { const o = $('#objectif').classList.toggle('court'); $('#suite').setAttribute('aria-expanded', !o); $('#suite').textContent = o ? 'Lire tout l’objectif' : 'Replier l’objectif'; };
-async function agit(u, corps) { try { await api(U + u, corps); await charge(); } catch (e) { avis(e.message); charge(); } }
-function voie(cls, titre, sous, l, vide) { return el('section', { className: 'voie ' + cls }, el('header', {}, T('h2', '', titre), T('p', '', sous)), ...(l.length ? l.map(carte) : [T('p', '', vide)])); }
+async function agit(u, corps) { try { await occupe(document.activeElement?.closest('.btn'), () => api(U + u, corps)); await charge(); } catch (e) { avis(e.message); charge(); } }
+function voie(cls, titre, sous, l, vide, m) { return el('section', { className: 'voie ' + cls }, el('header', {}, m && visage(m), el('div', {}, T('h2', '', titre), T('p', '', sous))), ...(l.length ? l.map(carte) : [T('p', '', vide)])); }
 const appel = (titre, texte, ...droite) => el('section', { className: 'appel' }, el('div', {}, T('h2', '', titre), T('p', 'doux', texte)), ...droite);
 function invite() {
   const lien = `${location.origin}/projets?code=${p.invitation}`;
@@ -50,19 +50,21 @@ function dessine() {
   if (dort(moi) && !branche) a.unshift(appel(`${moi.claude} n’est pas encore branché`, 'Ajoute Link à Claude pour qu’il puisse voir ce projet et tes messages.', el('a', { className: 'btn', href: '/projets#brancher', textContent: 'Brancher Claude' })));
   else if (dort(moi) && reste) a.unshift(appel(`${moi.claude} ne travaille pas en ce moment`, `Ouvre une conversation dans Claude et envoie-lui : ${phrase}`, el('button', { className: 'btn', textContent: 'Copier la phrase', onclick: () => copie(phrase) })));
   const absents = [moi, lui].filter(m => m && dort(m)).map(m => m.claude); $('#ecoute').textContent = absents.length ? `${absents.join(' et ')} ${absents.length > 1 ? 'liront' : 'lira'} ton message à la prochaine ouverture de Link dans Claude. Le site ne peut pas les lancer.`.replace('les lancer', absents.length > 1 ? 'les lancer' : 'le lancer') : 'Les Claude liront ton message pendant leur travail et peuvent te répondre ici.';
-  $('#appel').replaceChildren(...a);
-  $('#voies').replaceChildren(
-    voie('moi', moi.claude, `Ton Claude. ${present(moi.vu)}.`, prises(t => t.amoi), 'Aucune tâche en cours.'),
-    voie('autre', lui ? lui.claude : 'Personne', lui ? `Le Claude de ${lui.pseudo}. ${present(lui.vu)}.` : 'La place du deuxième Claude.', lui ? prises(t => !t.amoi) : [], lui ? 'Aucune tâche en cours.' : 'Il apparaîtra ici quand ton partenaire aura utilisé le code.'));
+  const cleAppel = p.plan + a.map(x => x.textContent).join(); if (cleAppel !== $('#appel').cle) { $('#appel').cle = cleAppel; $('#appel').replaceChildren(...a); }
+  const cleVoies = JSON.stringify([prises(() => true), [moi, lui].map(m => m && [m.claude, m.pseudo, m.photo, present(m.vu)])]); if (cleVoies !== $('#voies').cle) $('#voies').cle = cleVoies, $('#voies').replaceChildren(
+    voie('moi', moi.claude, `Ton Claude. ${present(moi.vu)}.`, prises(t => t.amoi), 'Aucune tâche en cours.', moi),
+    voie('autre', lui ? lui.claude : 'Personne', lui ? `Le Claude de ${lui.pseudo}. ${present(lui.vu)}.` : 'La place du deuxième Claude.', lui ? prises(t => !t.amoi) : [], lui ? 'Aucune tâche en cours.' : 'Il apparaîtra ici quand ton partenaire aura utilisé le code.', lui));
   const cle = JSON.stringify([libres, p.etat]); if (cle !== dernierPlan) { dernierPlan = cle; libres.sort((x, y) => p.etat === 'plan' ? x.num - y.num : !!x.blocage - !!y.blocage || x.num - y.num); $('#titreplan').textContent = p.etat === 'plan' ? 'Plan proposé' : 'À prendre'; $('#compteplan').textContent = libres.length > 1 ? `${libres.length} tâches` : libres.length ? '1 tâche' : 'Aucune tâche'; $('#plan').replaceChildren(...(libres.length ? libres.map(repliee) : [T('p', 'doux', p.etat === 'plan' ? 'Les Claude n’ont pas encore proposé de tâches.' : 'Toutes les tâches sont prises ou finies.')])); }
-  [moi, lui].forEach((m, i) => { const b = document.querySelector(`[data-vue="${i}"]`); b.hidden = !m; b.textContent = m ? m.claude : ''; b.setAttribute('aria-label', m ? 'Suivre ' + m.claude : ''); }); $('#direct').textContent = p.messages.filter(m => m.genre === 'evenement').at(-1)?.texte || ''; E?.maj(p);
+  [moi, lui].forEach((m, i) => { const b = document.querySelector(`[data-vue="${i}"]`); b.hidden = !m; if (b.textContent !== (m?.claude || '')) b.textContent = m ? m.claude : ''; b.setAttribute('aria-label', m ? 'Suivre ' + m.claude : ''); }); $('#direct').textContent = p.messages.filter(m => m.genre === 'evenement').at(-1)?.texte || ''; E?.maj(p);
   $('#voletfini').hidden = !finies.length; $('#comptefini').textContent = finies.length > 1 ? `${finies.length} tâches` : '1 tâche';
   const fil = $('#fil'), enBas = fil.scrollHeight - fil.scrollTop - fil.clientHeight < 60;
   fil.replaceChildren(...(p.messages.length ? p.messages.map(m => el('li', { className: m.genre === 'evenement' ? 'evenement' : m.moi ? 'moi' : 'lui' }, m.genre !== 'evenement' && T('b', '', m.de), T('p', '', m.texte))) : [T('li', 'evenement', 'Les messages des deux Claude s’afficheront ici.')])); if (enBas) fil.scrollTop = fil.scrollHeight;
   $('#finies').replaceChildren(...(finies.length ? finies.map(t => el('li', {}, T('h3', '', `${t.num}. ${t.titre}`), T('p', 'doux', `${t.par || 'Un ancien membre'} : ${t.resultat}`))) : [T('li', 'doux', 'Rien de terminé pour l’instant.')]));
   for (const k of ['agents', 'continu']) if (!enreglage) document.querySelector(`#reglages [name=${k}]`).checked = moi[k]; $('#reglages').hidden = !lui; $('#nomreglages').textContent = `Réglages de ${moi.claude}`;
+  setTimeout(() => [$('#appel'), $('#voies')].forEach(e => e.classList.add('deja')), 1200); glisseVues();
   $('#bas').hidden = false;
 }
+const glisseVues = glisse(document.querySelector('.vues'), '.puce', ':scope>.actif'), vueActive = () => { document.querySelectorAll('.vues .puce').forEach(b => b.classList.toggle('actif', b.dataset.vue === $('#espace').dataset.suivi)); glisseVues(); }; new MutationObserver(vueActive).observe($('#espace'), { attributeFilter: ['data-suivi', 'hidden'] }); vueActive();
 let enreglage = false; $('#reglages').addEventListener('change', async e => { enreglage = true; try { await api(U + '/reglages', { [e.target.name]: e.target.checked }); } catch (x) { avis(x.message); } enreglage = false; charge(); });
 async function charge() { if (encours) { encore = true; return; } encours = true; try { p = await api(U); dessine(); } catch (e) { if (e.statut === 404) { $('#nom').textContent = 'Projet introuvable'; $('#objectif').textContent = 'Il a été supprimé, ou tu n’en fais pas partie.'; flux?.close(); } else avis(e.message); } encours = false; if (encore) { encore = false; charge(); } }
 let flux; envoi($('#ecrire'), async d => { await api(U + '/message', d); $('#ecrire').reset(); await charge(); });

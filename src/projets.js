@@ -1,9 +1,10 @@
 'use strict';
 // Le cœur de Link. Chaque action verrouille la ligne du projet : deux réservations ne peuvent jamais passer en même temps.
-const { EventEmitter } = require('events'), { q, transaction } = require('./base'), { Erreur, code, limite } = require('./outils'), { normalise, recouvre } = require('./chemins');
+const { EventEmitter } = require('events'), { q, transaction } = require('./base'), { Erreur, code, limite } = require('./outils'), { normalise, recouvre } = require('./chemins'), { interdit } = require('./moderation');
 const signal = new EventEmitter(); signal.setMaxListeners(0);
 const BAIL = 30, UUID = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
 const txt = (v, n, quoi) => { const s = typeof v === 'string' ? v.trim() : ''; if (!s) throw new Erreur(400, `Il manque ${quoi}.`); if (s.length > n) throw new Erreur(400, `${quoi[0].toUpperCase() + quoi.slice(1)} dépasse ${n} caractères.`); return s; };
+const nomAgent = v => { const n = libre(v, 40); return n && !interdit(n) ? n : null; };
 const libre = (v, n) => typeof v === 'string' ? v.trim().slice(0, n) : '';
 
 /* qui = { compte, claude, pseudo } ; parClaude = l'appel vient du Claude, pas du site */
@@ -12,7 +13,7 @@ async function avec(qui, id, parClaude, f) {
   let bouge = false;
   const r = await transaction(async db => {
     const [p] = await db('select * from link_projets where id = $1 for update', [id]);
-    const membres = p ? await db('select m.*, c.pseudo, c.claude, m.vu > now() - $2 * interval \'1 minute\' as present, extract(epoch from now() - m.vu)::int as depuis from link_membres m join link_comptes c on c.id = m.compte where m.projet = $1 order by m.cree', [id, BAIL]) : [];
+    const membres = p ? await db('select m.*, c.pseudo, c.claude, (select version from link_photos f where f.compte = c.id) as photo, m.vu > now() - $2 * interval \'1 minute\' as present, extract(epoch from now() - m.vu)::int as depuis from link_membres m join link_comptes c on c.id = m.compte where m.projet = $1 order by m.cree', [id, BAIL]) : [];
     const moi = membres.find(m => m.compte === qui.compte); if (!moi) throw new Erreur(404, 'Projet introuvable.');
     const x = { db, p, membres, moi, autre: membres.find(m => m !== moi), nom: c => membres.find(m => m.compte === c)?.claude || 'un ancien membre',
       async dit(genre, texte, de = null) { bouge = true; await db('insert into link_messages (projet, de, genre, texte) values ($1, $2, $3, $4)', [id, de, genre, texte]); },
@@ -71,16 +72,16 @@ function blocage(t, taches, x) {
 }
 async function etat(qui, id, parClaude, lit) {
   return avec(qui, id, parClaude, async x => {
-    const taches = await x.taches(), msgs = (await x.db('select * from (select * from link_messages where projet = $1 order by id desc limit $2) z order by id', [id, parClaude ? 15 : 80]));
-    const r = { id, nom: x.p.nom, objectif: x.p.objectif, depot: x.p.depot, etat: x.p.etat, plan: x.p.plan, invitation: x.p.invitation,
-      membres: x.membres.map(m => ({ claude: m.claude, pseudo: m.pseudo, moi: m === x.moi, accord: m.accord, agents: m.agents, continu: m.continu, vu: m.vu && m.depuis })),
+    const taches = await x.taches(), msgs = (await x.db('select * from (select * from link_messages where projet = $1 order by id desc limit $2) z order by id', [id, parClaude ? 30 : 80]));
+    const r = { id, nom: x.p.nom, objectif: x.p.objectif, depot: x.p.depot, etat: x.p.etat, plan: x.p.plan, invitation: x.p.invitation, lu: +x.moi.lu,
+      membres: x.membres.map(m => ({ claude: m.claude, pseudo: m.pseudo, moi: m === x.moi, photo: m.photo, accord: m.accord, agents: m.agents, continu: m.continu, vu: m.vu && m.depuis })),
       taches: taches.map(t => ({ num: t.num, titre: t.titre, detail: t.detail, fichiers: t.fichiers, depend: t.depend, etat: t.etat, agent: t.agent, etape: t.etape, resultat: t.resultat, par: t.par && x.nom(t.par), pour: t.pour && x.nom(t.pour), amoi: t.par === qui.compte, pourmoi: t.pour === qui.compte, blocage: t.etat === 'libre' ? blocage(t, taches, x) : null })),
       messages: msgs.map(m => message(m, x)) };
     if (lit && msgs.length) await x.db('update link_membres set lu = $3 where projet = $1 and compte = $2', [id, qui.compte, msgs.at(-1).id]);
     return r;
   });
 }
-const message = (m, x) => ({ id: +m.id, genre: m.genre, de: m.de ? (m.genre === 'humain' ? x.membres.find(o => o.compte === m.de)?.pseudo || 'un ancien membre' : x.nom(m.de)) : null, moi: m.de === x.moi.compte, texte: m.texte, cree: m.cree });
+const message = (m, x) => ({ id: +m.id, genre: m.genre === 'debut' ? 'evenement' : m.genre, bruit: m.genre === 'debut', de: m.de ? (m.genre === 'humain' ? x.membres.find(o => o.compte === m.de)?.pseudo || 'un ancien membre' : x.nom(m.de)) : null, moi: m.de === x.moi.compte, texte: m.texte, cree: m.cree });
 
 /* ---------- Le plan ---------- */
 const fichiers = v => { if (v != null && !Array.isArray(v)) throw new Erreur(400, 'fichiers doit être une liste.'); if ((v || []).length > 40) throw new Erreur(400, 'Trop de fichiers pour une seule tâche : réserve un dossier ou découpe-la.'); return [...new Set((v || []).map(normalise))]; };
@@ -124,15 +125,18 @@ const accepter = (qui, id, plan) => avec(qui, id, false, async x => { // seuleme
 /* ---------- Le travail ---------- */
 const enTravail = x => { if (x.p.etat !== 'travail') throw new Erreur(409, 'Le plan n’est pas encore validé par les deux personnes sur le site. Attends leur accord.'); if (!x.autre) throw new Erreur(409, 'Ton partenaire a quitté le projet. Invite quelqu’un pour continuer.'); };
 const prendre = (qui, id, d) => avec(qui, id, true, async x => {
-  enTravail(x); if (!Array.isArray(d) || !d.length || d.length > 20) throw new Erreur(400, 'Demande entre 1 et 20 tâches.');
-  const taches = await x.taches(), r = [];
+  enTravail(x); const taches = await x.taches(), r = [];
+  if (!Array.isArray(d)) { // sans liste : Link choisit, d'abord les tâches prévues pour ce Claude, puis les libres, sans zones communes
+    const max = Math.max(1, Math.min(20, +d || 5)); d = []; const vues = [];
+    for (const t of taches.filter(t => t.etat === 'libre' && !blocage(t, taches, x)).sort((a, b) => (b.pour === qui.compte) - (a.pour === qui.compte) || a.num - b.num)) { if (d.length >= max) break; if (vues.some(o => t.fichiers.some(f => o.fichiers.some(g => recouvre(f, g))))) continue; vues.push(t); d.push({ num: t.num }); }
+  } else if (!d.length || d.length > 20) throw new Erreur(400, 'Demande entre 1 et 20 tâches.');
   for (const v of d) {
     const num = +v?.num, t = taches.find(t => t.num === num), non = raison => r.push({ num, pris: false, raison });
     if (!t) { non('n’existe pas'); continue; } if (t.etat === 'finie') { non('déjà finie'); continue; } if (t.etat === 'en_cours') { non(t.par === qui.compte ? 'tu l’as déjà' : `déjà prise par ${x.nom(t.par)}`); continue; }
     const b = blocage(t, taches, x); if (b) { non(b); continue; }
-    t.etat = 'en_cours'; t.par = qui.compte; const agent = libre(v.agent, 40) || null;
+    t.etat = 'en_cours'; t.par = qui.compte; const agent = nomAgent(v.agent);
     await x.db("update link_taches set etat = 'en_cours', par = $3, agent = $4, etape = null, expire = now() + $5 * interval '1 minute' where projet = $1 and num = $2", [id, num, qui.compte, agent, BAIL]);
-    r.push({ num, pris: true, titre: t.titre, detail: t.detail, fichiers: t.fichiers }); await x.dit('evenement', `${x.moi.claude} commence #${num} (${t.titre})${agent ? ' avec l’agent ' + agent : ''}.`, qui.compte);
+    r.push({ num, pris: true, titre: t.titre, detail: t.detail, fichiers: t.fichiers }); await x.dit('debut', `${x.moi.claude} commence #${num} (${t.titre})${agent ? ' avec l’agent ' + agent : ''}.`, qui.compte);
   }
   return r;
 });
@@ -147,7 +151,7 @@ const clore = (qui, id, num, fini, mot) => avec(qui, id, true, async x => {
 // Où en est une tâche en cours : l'étape s'affiche en direct sur le site.
 const avancer = (qui, id, num, etape, agent) => avec(qui, id, true, async x => {
   const t = (await x.taches()).find(t => t.num === num); if (!t || t.etat !== 'en_cours' || t.par !== qui.compte) throw new Erreur(409, `La tâche #${num} n’est pas en cours chez toi.`);
-  await x.db('update link_taches set etape = $3, agent = coalesce($4, agent) where projet = $1 and num = $2', [id, num, txt(etape, 80, 'l’étape'), libre(agent, 40) || null]); x.remue(); return { ok: true };
+  await x.db('update link_taches set etape = $3, agent = coalesce($4, agent) where projet = $1 and num = $2', [id, num, txt(etape, 80, 'l’étape'), nomAgent(agent)]); x.remue(); return { ok: true };
 });
 const reglages = (qui, id, d) => avec(qui, id, false, async x => {
   for (const [k, oui, non] of [['agents', 'lance un agent par tâche', 'travaille sans agents'], ['continu', 'travaille en continu jusqu’à la dernière tâche', 'termine ses tâches en cours puis s’arrête']]) if (typeof d?.[k] === 'boolean' && d[k] !== x.moi[k]) {
@@ -161,7 +165,7 @@ const ecrire = (qui, id, texte, parClaude) => { limite('msg' + qui.compte, 200);
 const nouveautes = (qui, id) => avec(qui, id, true, async x => {
   const m = await x.db("select * from link_messages where projet = $1 and id > $2 order by id limit 50", [id, x.moi.lu]);
   if (m.length) await x.db('update link_membres set lu = $3 where projet = $1 and compte = $2', [id, qui.compte, m.at(-1).id]);
-  return m.filter(m => m.de !== qui.compte || m.genre === 'humain').map(m => message(m, x));
+  return m.filter(m => m.genre !== 'debut' && (m.de !== qui.compte || m.genre === 'humain')).map(m => message(m, x));
 });
 async function attendre(qui, id, ms, coupe) {
   const fin = Date.now() + ms;

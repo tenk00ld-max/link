@@ -1,6 +1,6 @@
 'use strict';
 // Comptes et connexion au site.
-const { Router } = require('express'), { q } = require('./base'), { Erreur, hacheMdp, verifieMdp, problemeMdp, jeton, h, code, limite } = require('./outils');
+const { Router } = require('express'), { q } = require('./base'), { Erreur, hacheMdp, verifieMdp, problemeMdp, jeton, h, code, limite } = require('./outils'), { interdit } = require('./moderation');
 const r = Router(), JOUR = 86400, enHttps = (process.env.PUBLIC_URL || process.env.RENDER_EXTERNAL_URL || '').startsWith('https://');
 const texte = (v, n = 300) => typeof v === 'string' ? v.trim().slice(0, n) : '';
 const pose = (res, v, age) => res.append('Set-Cookie', `link=${v}; Path=/; HttpOnly; SameSite=Lax; Max-Age=${age}${enHttps ? '; Secure' : ''}`);
@@ -11,13 +11,13 @@ async function parJeton(brut, genre) {
 const session = req => parJeton(/(?:^|;\s*)link=([\w-]+)/.exec(req.headers.cookie || '')?.[1], 'site');
 const connecte = async (req, _res, next) => { req.s = await session(req); if (!req.s) throw new Erreur(401, 'Connecte-toi d’abord.'); next(); };
 async function ouvre(res, compte) { const j = jeton(); await q("insert into link_sessions (jeton, compte, genre, nom, expire) values ($1, $2, 'site', 'Site', now() + interval '60 days')", [h(j), compte]); pose(res, j, 60 * JOUR); }
-function nomClaude(v) { const n = texte(v, 60).replace(/\s+/g, ' '); if (!/^[\p{L}\p{N}][\p{L}\p{N} _'’-]{0,19}$/u.test(n)) throw new Erreur(400, 'Le nom de ton Claude fait 1 à 20 caractères : lettres, chiffres, espaces, tirets.'); return n; }
+function nomClaude(v) { const n = texte(v, 60).replace(/\s+/g, ' '); if (!/^[\p{L}\p{N}][\p{L}\p{N} _'’-]{0,19}$/u.test(n)) throw new Erreur(400, 'Le nom de ton Claude fait 1 à 20 caractères : lettres, chiffres, espaces, tirets.'); if (interdit(n)) throw new Erreur(400, 'Ce nom n’est pas accepté sur Link. Choisis-en un autre.'); return n; }
 const cleSecours = v => h('secours' + texte(v, 40).toUpperCase().replace(/[^A-Z0-9]/g, ''));
 const neufSecours = () => code() + '-' + code();
 
 r.post('/api/inscription', async (req, res) => {
   limite('insc' + req.ip, 20); const pseudo = texte(req.body.pseudo, 40), claude = nomClaude(req.body.claude);
-  if (!/^[\p{L}\p{N}_-]{3,20}$/u.test(pseudo)) throw new Erreur(400, 'Le pseudo fait 3 à 20 caractères : lettres, chiffres, tirets.');
+  if (!/^[\p{L}\p{N}_-]{3,20}$/u.test(pseudo)) throw new Erreur(400, 'Le pseudo fait 3 à 20 caractères : lettres, chiffres, tirets.'); if (interdit(pseudo)) throw new Erreur(400, 'Ce pseudo n’est pas accepté sur Link. Choisis-en un autre.');
   const p = problemeMdp(req.body.mdp, pseudo); if (p) throw new Erreur(400, p);
   const secours = neufSecours();
   const [c] = await q('insert into link_comptes (pseudo, mdp, secours, claude) values ($1, $2, $3, $4) on conflict do nothing returning id', [pseudo, await hacheMdp(req.body.mdp), cleSecours(secours), claude]);
@@ -38,11 +38,21 @@ r.post('/api/secours', async (req, res) => {
   await q('delete from link_sessions where compte = $1', [c.id]); await ouvre(res, c.id); res.json({ secours });
 });
 r.post('/api/deconnexion', async (req, res) => { const s = await session(req); if (s) await q('delete from link_sessions where id = $1', [s.id]); pose(res, '', 0); res.json({ ok: true }); });
-r.get('/api/moi', connecte, async (req, res) => res.json({ pseudo: req.s.pseudo, claude: req.s.claude, branche: (await q("select 1 from link_sessions where compte = $1 and genre in ('acces', 'suite') and expire > now() limit 1", [req.s.compte])).length > 0 }));
+r.get('/api/moi', connecte, async (req, res) => res.json({ pseudo: req.s.pseudo, claude: req.s.claude, photo: (await q('select version from link_photos where compte = $1', [req.s.compte]))[0]?.version || null, branche: (await q("select 1 from link_sessions where compte = $1 and genre in ('acces', 'suite') and expire > now() limit 1", [req.s.compte])).length > 0 }));
 r.post('/api/claude', connecte, async (req, res) => {
   const n = nomClaude(req.body.claude);
   if ((await q('select 1 from link_membres a join link_membres b on b.projet = a.projet and b.compte <> a.compte join link_comptes c on c.id = b.compte where a.compte = $1 and lower(c.claude) = lower($2)', [req.s.compte, n])).length) throw new Erreur(400, 'Ton partenaire a déjà donné ce nom à son Claude.');
   await q('update link_comptes set claude = $2 where id = $1', [req.s.compte, n]); res.json({ claude: n });
+});
+/* Photo de profil : un petit JPEG préparé par le navigateur. Seuls la personne et ses partenaires de projet peuvent la voir. */
+r.post('/api/photo', connecte, async (req, res) => {
+  limite('photo' + req.s.compte, 30); if (req.body.image === null) { await q('delete from link_photos where compte = $1', [req.s.compte]); return res.json({ photo: null }); }
+  const b = Buffer.from(typeof req.body.image === 'string' ? req.body.image : '', 'base64'); if (b.length < 100 || b.length > 90000 || b.readUIntBE(0, 3) !== 0xffd8ff) throw new Erreur(400, 'Cette photo ne peut pas être enregistrée. Essaie avec une autre.');
+  const v = jeton().slice(0, 10); await q('insert into link_photos (compte, version, image) values ($1, $2, $3) on conflict (compte) do update set version = $2, image = $3', [req.s.compte, v, b]); res.json({ photo: v });
+});
+r.get('/api/photo/:version', connecte, async (req, res) => {
+  const [p] = await q('select image from link_photos f where version = $2 and (compte = $1 or exists (select 1 from link_membres a join link_membres b on b.projet = a.projet where a.compte = $1 and b.compte = f.compte))', [req.s.compte, req.params.version]);
+  if (!p) throw new Erreur(404, 'Photo introuvable.'); res.set({ 'Cache-Control': 'private, max-age=604800', 'Content-Type': 'image/jpeg' }).send(p.image);
 });
 r.post('/api/debrancher', connecte, async (req, res) => { await q("delete from link_sessions where compte = $1 and genre in ('acces', 'suite')", [req.s.compte]); res.json({ ok: true }); });
 r.post('/api/compte/supprime', connecte, async (req, res) => {
