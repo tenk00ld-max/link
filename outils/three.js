@@ -1,2 +1,2 @@
-// Les seules pièces de three.js utilisées par web/scene.js. Après un changement : npm run three
-export { AdditiveBlending, BufferAttribute, BufferGeometry, CanvasTexture, Color, CustomBlending, Group, LinearSRGBColorSpace, Mesh, MeshBasicMaterial, OneFactor, PerspectiveCamera, Plane, PlaneGeometry, Points, Quaternion, Raycaster, Scene, ShaderMaterial, Sprite, SpriteMaterial, TorusGeometry, Vector2, Vector3, WebGLRenderer, ZeroFactor } from 'three';
+// Les seules pièces de three.js utilisées par web/scene.js et web/espace.js. Après un changement : npm run three
+export { AdditiveBlending, BufferAttribute, BufferGeometry, CanvasTexture, Color, CustomBlending, Group, LineBasicMaterial, LineSegments, LinearSRGBColorSpace, Mesh, MeshBasicMaterial, OneFactor, PerspectiveCamera, Plane, PlaneGeometry, Points, Quaternion, Raycaster, Scene, ShaderMaterial, Sprite, SpriteMaterial, TorusGeometry, Vector2, Vector3, WebGLRenderer, ZeroFactor } from 'three';
