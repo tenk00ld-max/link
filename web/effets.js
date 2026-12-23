@@ -17,7 +17,7 @@
   const lum = scene ? null : cree('lumiere'), bulle = cree('bulle'); let ev = null, dem = 0, cible = null, x = 0, y = 0, lx = 0, lt = 0, angle = 0, but = 0, raf = 0;
   const balance = () => { angle += (but - angle) * .18; but *= .88; const w = bulle.offsetWidth / 2 + 8, haut = y + 70 > innerHeight; bulle.style.transform = `translate(${Math.max(w, Math.min(innerWidth - w, x))}px,${haut ? y - 58 : y + 24}px) translateX(-50%) rotate(${angle}deg)`; raf = cible || Math.abs(angle) > .1 ? requestAnimationFrame(balance) : 0; };
   addEventListener('pointermove', e => {
-    if (e.pointerType !== 'mouse') return; const t = e.target.closest?.('.zooms .puce,.rond,.profil,#fermer,.bas-nav button') || null; if (t !== cible) { cible = t; if (t) bulle.textContent = t.getAttribute('aria-label'); bulle.classList.toggle('la', !!t); }
+    if (e.pointerType !== 'mouse') return; const t = e.target.closest?.('.zooms .puce,.rond,.profil,.nuit,#fermer,.bas-nav button') || null; if (t !== cible) { cible = t; if (t) bulle.textContent = t.getAttribute('aria-label'); bulle.classList.toggle('la', !!t); }
     const n = performance.now(), v = (e.clientX - lx) / Math.max(n - lt, 8); lx = x = e.clientX; lt = n; y = e.clientY; if (!calme) but = Math.max(-22, Math.min(22, but - v * 9)); raf ||= requestAnimationFrame(balance);
     ev = e; if (dem || calme) return; dem = requestAnimationFrame(() => { dem = 0; for (const a of aimants) penche(a, ev.clientX, ev.clientY, 22, 1); if (lum) { const k = ev.clientX / innerWidth; lum.classList.add('la'); lum.style.setProperty('--cx', ev.clientX + 'px'); lum.style.setProperty('--cy', ev.clientY + 'px'); lum.style.setProperty('--t', [47 + 208 * k, 85 + 5 * k, 255 - 195 * k].map(Math.round).join(' ')); } });
   }, { passive: true });

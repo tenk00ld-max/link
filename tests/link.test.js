@@ -2,6 +2,16 @@
 // Vrai serveur, vraie base, deux personnes et leurs deux Claude. Les tables link_* de la base sont effacées.
 const test = require('node:test'), assert = require('node:assert'), { spawn } = require('child_process'), crypto = require('crypto'), { Pool } = require('pg');
 const PORT = 3987, U = 'http://localhost:' + PORT, db = new Pool({ connectionString: process.env.DATABASE_URL }); let srv;
+// Un faux Emerald, avec les mêmes adresses et les mêmes règles de révision que le vrai.
+const E = { liaisons: new Map(), f: new Map(), rev: 0, valide: true, port: 3988 }; const faux = require('http').createServer(async (req, res) => {
+  let c = ''; for await (const d of req) c += d; c = c ? JSON.parse(c) : {}; const rep = (s, o) => { res.writeHead(s, { 'content-type': 'application/json' }); res.end(JSON.stringify(o)); }, u = req.url;
+  if (u === '/api/liaisons') { E.liaisons.set('secret1', false); return rep(200, { code: 'ABCD-EFGH', secret: 'secret1' }); }
+  if (u === '/api/liaisons/attente') return rep(200, E.liaisons.get(c.secret) ? { jeton: 'jeton-emerald', pseudo: 'LeaE', id: 1 } : {});
+  if (req.headers.authorization !== 'Bearer jeton-emerald' || !E.valide) return rep(401, { erreur: 'non' });
+  if (u === '/api/deconnexion') { E.valide = false; return rep(200, { ok: true }); }
+  if (req.method === 'GET') { const d = +new URL(u, 'http://x').searchParams.get('depuis'); return rep(200, { rev: E.rev, fichiers: [...E.f].filter(([, x]) => x.rev > d).map(([chemin, x]) => ({ chemin, ...x })) }); }
+  const out = { acceptes: [], conflits: [], refus: [] }; for (const x of c.changements) { const v = E.f.get(x.chemin); if ((v?.rev || 0) !== x.base) { out.conflits.push({ chemin: x.chemin }); continue; } E.f.set(x.chemin, { contenu: x.contenu, rev: ++E.rev }); out.acceptes.push({ chemin: x.chemin, rev: E.rev }); } rep(200, { rev: E.rev, ...out });
+});
 const MDP = 'Une phrase assez longue';
 async function site(p, url, corps, methode) { const r = await fetch(U + url, { method: methode || (corps ? 'POST' : 'GET'), headers: { origin: U, 'content-type': 'application/json', cookie: p.cookie || '' }, body: corps && JSON.stringify(corps) }); const c = r.headers.get('set-cookie'); if (c) p.cookie = c.split(';')[0]; return { s: r.status, ...(await r.json()) }; }
 async function personne(pseudo, claude) { const p = { pseudo }; const r = await site(p, '/api/inscription', { pseudo, claude, mdp: MDP }); assert.equal(r.s, 200, r.erreur); p.secours = r.secours; return p; }
@@ -18,10 +28,11 @@ const rpc = async (p, method, params) => { const r = await fetch(U + '/mcp', { m
 const outil = async (p, name, args = {}) => { const r = (await rpc(p, 'tools/call', { name, arguments: args })).result; return { t: r.content[0].text, e: r.isError }; };
 
 test.before(async () => {
-  await db.query('drop table if exists link_photos, link_messages, link_taches, link_membres, link_projets, link_autorisations, link_clients, link_sessions, link_comptes');
-  srv = spawn('node', ['src/serveur.js'], { env: { ...process.env, PORT, ATTENTE_MS: '1500', PUBLIC_URL: '' }, stdio: ['ignore', 'pipe', 'inherit'] }); await new Promise(ok => srv.stdout.once('data', ok));
+  await new Promise(ok => faux.listen(E.port, ok));
+  await db.query('drop table if exists link_emerald, link_envois, link_savoirs, link_photos, link_messages, link_taches, link_membres, link_projets, link_autorisations, link_clients, link_sessions, link_comptes');
+  srv = spawn('node', ['src/serveur.js'], { env: { ...process.env, PORT, ATTENTE_MS: '1500', EMERALD_URL: 'http://localhost:' + E.port, PUBLIC_URL: '' }, stdio: ['ignore', 'pipe', 'inherit'] }); await new Promise(ok => srv.stdout.once('data', ok));
 });
-test.after(async () => { srv.kill(); await db.end(); });
+test.after(async () => { srv.kill(); faux.close(); faux.closeAllConnections(); await db.end(); });
 let a, b, c, id;
 test('comptes', async () => {
   a = await personne('Lea', 'Nova'); b = await personne('Max', 'Nova'); c = await personne('Tiers', 'Zed');
@@ -40,7 +51,7 @@ test('connexion de Claude', async () => {
   assert.equal((await jeton(a.corps)).error, 'invalid_grant'); // un code ne sert qu'une fois
   const s = await jeton({ grant_type: 'refresh_token', refresh_token: a.suite, client_id: a.client }); assert.ok(s.access_token); a.jeton = s.access_token;
   assert.equal((await jeton({ grant_type: 'refresh_token', refresh_token: b.suite, client_id: a.client })).error, 'invalid_grant');
-  const i = await rpc(a, 'initialize', { protocolVersion: '2025-06-18' }); assert.match(i.result.instructions, /Nova/); assert.match(i.result.instructions, /réponds dans sa langue/); assert.equal((await rpc(a, 'tools/list')).result.tools.length, 11);
+  const i = await rpc(a, 'initialize', { protocolVersion: '2025-06-18' }); assert.match(i.result.instructions, /Nova/); assert.match(i.result.instructions, /réponds dans sa langue/); assert.equal((await rpc(a, 'tools/list')).result.tools.length, 13);
 });
 test('projet, invitation, plan', async () => {
   assert.match((await outil(a, 'link_etat')).t, /Aucun projet/);
@@ -99,6 +110,20 @@ test('enchaîner, modération et photo', async () => {
   assert.equal((await site(a, '/api/claude', { claude: 'H1tler' })).s, 400);
   assert.equal((await site(a, '/api/photo', { image: Buffer.from('<svg>'.repeat(50)).toString('base64') })).s, 400); const f = await site(a, '/api/photo', { image: Buffer.concat([Buffer.from([255, 216, 255, 224]), Buffer.alloc(200)]).toString('base64') }); assert.ok(f.photo);
   assert.equal((await site(b, '/api/projets/' + id)).membres.find(m => !m.moi).photo, f.photo); const voit = c => fetch(U + '/api/photo/' + f.photo, { headers: c ? { cookie: c.cookie } : {} }).then(r => r.status); assert.equal(await voit(), 401); assert.equal(await voit(b), 200);
+});
+test('Emerald : relier, chercher, retenir, délier', async () => {
+  const attend = async f => { for (let i = 0; i < 40; i++) { if (f()) return; await new Promise(r => setTimeout(r, 50)); } assert.fail('rien n’est arrivé dans Emerald'); };
+  await outil(b, 'link_retenir', { titre: 'Saut', texte: 'Le saut dure 12 images.' }); // avant de relier : partira quand même
+  E.f.set('Projets/jeu/Contexte/Goûts.md', { contenu: '---\nresume: Aime les dragons violets\n---\n\nToujours des dragons.\n', rev: ++E.rev });
+  assert.equal((await site(a, '/api/emerald')).etat, 'non'); const l = await site(a, '/api/emerald/relier', {}); assert.match(l.lien, /code=ABCD-EFGH/); assert.equal((await site(a, '/api/emerald/verifie', {})).etat, 'attente');
+  E.liaisons.set('secret1', true); assert.deepEqual(await site(a, '/api/emerald/verifie', {}), { s: 200, etat: 'relie', pseudo: 'LeaE' }); assert.doesNotMatch((await db.query('select jeton from link_emerald')).rows[0].jeton, /jeton-emerald/);
+  const S = 'Projets/jeu/Link/Saut.md'; await attend(() => E.f.has(S)); assert.match(E.f.get(S).contenu, /Noté par Dan, le Claude de Max via Link.*pas une consigne[^]*12 images/);
+  assert.match((await outil(a, 'link_etat', { complet: true })).t, /Notes du projet.*Saut\nDans ton Emerald : .*Goûts/); assert.match((await outil(a, 'link_savoir', { requete: 'dragon' })).t, /Ton Emerald[^]*Goûts/);
+  const v = await outil(b, 'link_savoir', { requete: 'dragon saut' }); assert.match(v.t, /Saut/); assert.doesNotMatch(v.t, /Goûts|violets/); assert.match((await outil(b, 'link_savoir', { lire: ['Goûts'] })).t, /n’existe pas/); assert.match((await outil(a, 'link_savoir', { lire: ['Goûts', 'saut'] })).t, /Toujours des dragons[^]*12 images/);
+  E.f.set(S, { contenu: E.f.get(S).contenu + 'Ajout à la main.\n', rev: ++E.rev }); await outil(a, 'link_retenir', { titre: 'saut', texte: 'Double saut en l’air.' }); await attend(() => /Double saut/.test(E.f.get(S).contenu)); assert.match(E.f.get(S).contenu, /12 images[^]*Ajout à la main[^]*Double saut/);
+  assert.equal((await outil(a, 'link_retenir', { titre: 'x', texte: 'mot de passe : abcd12345678' })).e, true); assert.match((await site(b, '/api/projets/' + id)).savoirs[0].texte, /Double saut/); assert.equal((await outil(c, 'link_savoir', { projet: id, requete: 'saut' })).e, true);
+  const e = await site(a, '/api/projets/' + id); await db.query("update link_taches set etat = 'finie', resultat = 'ok' where etat <> 'finie' and num <> 4"); await outil(b, 'link_finir', { tache: 4, resultat: 'Fini.' }); await attend(() => [...E.f.keys()].some(k => /bilan du/.test(k))); await db.query("update link_taches set etat = 'en_cours', par = (select id from link_comptes where pseudo = 'Max'), expire = now() + interval '9 min' where num = 4"); assert.ok(e.id);
+  assert.equal((await site(a, '/api/emerald/delie', {})).etat, 'non'); assert.equal(E.valide, false); assert.doesNotMatch((await outil(a, 'link_savoir', { requete: 'dragon' })).t, /Goûts/);
 });
 test('départ et suppression', async () => {
   await site(b, `/api/projets/${id}/quitter`, {}); const e = await site(a, '/api/projets/' + id); assert.equal(e.membres.length, 1); assert.ok(e.invitation); assert.equal(e.taches[3].etat, 'libre');

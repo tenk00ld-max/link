@@ -1,6 +1,6 @@
 'use strict';
 // Le cœur de Link. Chaque action verrouille la ligne du projet : deux réservations ne peuvent jamais passer en même temps.
-const { EventEmitter } = require('events'), { q, transaction } = require('./base'), { Erreur, code, limite } = require('./outils'), { normalise, recouvre } = require('./chemins'), { interdit } = require('./moderation');
+const { EventEmitter } = require('events'), { q, transaction } = require('./base'), { Erreur, code, limite } = require('./outils'), { normalise, recouvre } = require('./chemins'), { interdit } = require('./moderation'), { secretDans } = require('./emerald-texte');
 const signal = new EventEmitter(); signal.setMaxListeners(0);
 const BAIL = 30, UUID = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
 const txt = (v, n, quoi) => { const s = typeof v === 'string' ? v.trim() : ''; if (!s) throw new Erreur(400, `Il manque ${quoi}.`); if (s.length > n) throw new Erreur(400, `${quoi[0].toUpperCase() + quoi.slice(1)} dépasse ${n} caractères.`); return s; };
@@ -10,14 +10,19 @@ const libre = (v, n) => typeof v === 'string' ? v.trim().slice(0, n) : '';
 /* qui = { compte, claude, pseudo } ; parClaude = l'appel vient du Claude, pas du site */
 async function avec(qui, id, parClaude, f) {
   if (!UUID.test(id || '')) throw new Erreur(404, 'Projet introuvable.');
-  let bouge = false;
+  let bouge = false, livrer = null;
   const r = await transaction(async db => {
     const [p] = await db('select * from link_projets where id = $1 for update', [id]);
     const membres = p ? await db('select m.*, c.pseudo, c.claude, (select version from link_photos f where f.compte = c.id) as photo, m.vu > now() - $2 * interval \'1 minute\' as present, extract(epoch from now() - m.vu)::int as depuis from link_membres m join link_comptes c on c.id = m.compte where m.projet = $1 order by m.cree', [id, BAIL]) : [];
     const moi = membres.find(m => m.compte === qui.compte); if (!moi) throw new Erreur(404, 'Projet introuvable.');
     const x = { db, p, membres, moi, autre: membres.find(m => m !== moi), nom: c => membres.find(m => m.compte === c)?.claude || 'un ancien membre',
       async dit(genre, texte, de = null) { bouge = true; await db('insert into link_messages (projet, de, genre, texte) values ($1, $2, $3, $4)', [id, de, genre, texte]); },
-      remue() { bouge = true; }, taches: () => db('select * from link_taches where projet = $1 order by num', [id]) };
+      remue() { bouge = true; },
+      async retient(titre, texte, auteur) { // gardé dans le projet, et envoyé au coffre Emerald de chacun s'il en a relié un
+        const [d] = await db('select id, texte from link_savoirs where projet = $1 and lower(titre) = lower($2)', [id, titre]); if (d?.texte.includes(texte)) return;
+        if (d) await db('update link_savoirs set texte = $2 where id = $1', [d.id, (d.texte + '\n\n' + texte).slice(-12000)]); else await db('insert into link_savoirs (projet, titre, texte, auteur) values ($1, $2, $3, $4)', [id, titre, texte, auteur]);
+        await db('insert into link_envois (compte, projet, titre, texte, auteur) select e.compte, $2, $3, $4, $5 from link_emerald e join link_membres m on m.compte = e.compte where m.projet = $1 and e.jeton is not null', [id, p.nom, titre, texte, auteur]); livrer = membres.map(m => m.compte);
+      }, taches: () => db('select * from link_taches where projet = $1 order by num', [id]) };
     if (parClaude) {
       if (!moi.vu || moi.depuis > 60) bouge = true;
       await db('update link_membres set vu = now() where projet = $1 and compte = $2', [id, qui.compte]); moi.depuis = 0; moi.present = true;
@@ -27,7 +32,7 @@ async function avec(qui, id, parClaude, f) {
       await x.dit('evenement', `Tâche #${t.num} (${t.titre}) libérée : ${x.nom(t.ancien)} n’a plus donné signe de vie depuis ${BAIL} min.`);
     return f(x);
   });
-  if (bouge) signal.emit(id); return r;
+  if (bouge) signal.emit(id); if (livrer) require('./emerald').livre(livrer); return r;
 }
 const change = id => signal.emit(id);
 
@@ -76,6 +81,7 @@ async function etat(qui, id, parClaude, lit) {
     const r = { id, nom: x.p.nom, objectif: x.p.objectif, depot: x.p.depot, etat: x.p.etat, plan: x.p.plan, invitation: x.p.invitation, lu: +x.moi.lu,
       membres: x.membres.map(m => ({ claude: m.claude, pseudo: m.pseudo, moi: m === x.moi, photo: m.photo, accord: m.accord, agents: m.agents, continu: m.continu, vu: m.vu && m.depuis })),
       taches: taches.map(t => ({ num: t.num, titre: t.titre, detail: t.detail, fichiers: t.fichiers, depend: t.depend, etat: t.etat, agent: t.agent, etape: t.etape, resultat: t.resultat, par: t.par && x.nom(t.par), pour: t.pour && x.nom(t.pour), amoi: t.par === qui.compte, pourmoi: t.pour === qui.compte, blocage: t.etat === 'libre' ? blocage(t, taches, x) : null })),
+      savoirs: await x.db(`select titre, auteur${parClaude ? '' : ', texte'} from link_savoirs where projet = $1 order by id desc limit 200`, [id]),
       messages: msgs.map(m => message(m, x)) };
     if (lit && msgs.length) await x.db('update link_membres set lu = $3 where projet = $1 and compte = $2', [id, qui.compte, msgs.at(-1).id]);
     return r;
@@ -146,7 +152,12 @@ const clore = (qui, id, num, fini, mot) => avec(qui, id, true, async x => {
   if (fini) await x.db("update link_taches set etat = 'finie', resultat = $3, fini = now(), expire = null where projet = $1 and num = $2", [id, num, txt(mot, 3000, 'le résultat')]);
   else await x.db("update link_taches set etat = 'libre', par = null, agent = null, etape = null, expire = null, pour = null where projet = $1 and num = $2", [id, num]);
   await x.dit('evenement', `${x.moi.claude} a ${fini ? 'fini' : 'rendu'} #${num} (${t.titre})${mot ? ' : ' + libre(mot, 3000) : '.'}`, qui.compte);
-  return { reste: taches.filter(o => o.num !== num && o.etat !== 'finie').length + (fini ? 0 : 1) };
+  const reste = taches.filter(o => o.num !== num && o.etat !== 'finie').length + (fini ? 0 : 1);
+  if (!reste) { // dernière tâche : le bilan se range tout seul
+    const l = [...taches.filter(o => o.num !== num), { ...t, resultat: libre(mot, 3000) }].sort((a, b) => a.num - b.num).map(o => `- ${o.titre} : ${libre(o.resultat, 400).replace(/\s+/g, ' ')}`).filter(s => !secretDans(s));
+    await x.retient(`${x.p.nom.slice(0, 40)} - bilan du ${new Date().toISOString().slice(0, 10)}`, `${x.membres.map(m => `${m.claude} (${m.pseudo})`).join(' et ')} ont fini les ${taches.length} tâches.${x.p.depot && !secretDans(x.p.depot) ? '\nDépôt : ' + x.p.depot : ''}\n\n${l.join('\n')}`.slice(0, 11000), 'Link');
+  }
+  return { reste };
 });
 // Où en est une tâche en cours : l'étape s'affiche en direct sur le site.
 const avancer = (qui, id, num, etape, agent) => avec(qui, id, true, async x => {
@@ -160,6 +171,11 @@ const reglages = (qui, id, d) => avec(qui, id, false, async x => {
   return { ok: true };
 });
 const ecrire = (qui, id, texte, parClaude) => { limite('msg' + qui.compte, 200); return avec(qui, id, parClaude, async x => { await x.dit(parClaude ? 'claude' : 'humain', txt(texte, 4000, 'le message'), qui.compte); return { ok: true }; }); };
+
+/* ---------- Le savoir commun du projet ---------- */
+const retenir = (qui, id, d) => { limite('ret' + qui.compte, 60); const titre = txt(d.titre, 80, 'le titre').replace(/\s+/g, ' '), texte = txt(d.texte, 4000, 'le texte'), sec = secretDans(titre + '\n' + texte); if (sec) throw new Erreur(400, `Refusé : le texte contient ${sec}. Note où le trouver, jamais sa valeur.`);
+  return avec(qui, id, true, async x => { const [{ n }] = await x.db('select count(*)::int n from link_savoirs where projet = $1', [id]); if (n >= 200) throw new Erreur(400, 'Ce projet a déjà 200 savoirs. Complète un titre existant.'); await x.retient(titre, texte, `${x.moi.claude}, le Claude de ${x.moi.pseudo}`); await x.dit('debut', `${x.moi.claude} a retenu « ${titre} ».`, qui.compte); return { ok: true }; }); };
+const savoirs = (qui, id) => avec(qui, id, true, x => x.db('select titre, texte, auteur from link_savoirs where projet = $1 order by id desc', [id]));
 
 /* ---------- Attendre du nouveau : la réponse part dès que l'autre bouge ---------- */
 const nouveautes = (qui, id) => avec(qui, id, true, async x => {
@@ -180,4 +196,4 @@ async function attendre(qui, id, ms, coupe) {
     } finally { signal.off(id, f); }
   }
 }
-module.exports = { signal, liste, creer, rejoindre, quitter, etat, proposer, modifier, accepter, prendre, clore, avancer, reglages, ecrire, attendre, avec };
+module.exports = { signal, liste, creer, rejoindre, quitter, etat, proposer, modifier, accepter, prendre, clore, avancer, reglages, ecrire, retenir, savoirs, attendre, avec };

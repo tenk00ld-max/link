@@ -26,3 +26,17 @@ envoi($('#nommer'), async d => { moi.claude = (await api('/claude', d)).claude; 
 envoi($('#supprimer'), async d => { if (!confirm('Supprimer ton compte pour toujours ? Tu quitteras tous tes projets.')) return; await api('/compte/supprime', d); location.href = '/'; });
 $('#debrancher').onclick = () => api('/debrancher', {}).then(() => avis('Tous tes Claude sont débranchés'), e => avis(e.message));
 $('#sortir').onclick = () => api('/deconnexion', {}).then(() => location.href = '/', e => avis(e.message));
+/* Emerald : la personne accepte sur le site d'Emerald, cette page attend sa réponse. */
+let guette; const zone = $('#lienemerald'), rate = e => avis(e.message);
+function emerald(d) {
+  clearTimeout(guette); const avant = zone.etat; zone.etat = d.etat;
+  if (d.etat === 'relie') { zone.replaceChildren(el('p', { className: 'relie', textContent: `Relié au compte de ${d.pseudo}.` }), el('button', { className: 'lien danger', textContent: 'Délier Emerald', onclick: () => confirm('Délier Emerald ? Les étoiles déjà rangées y restent.') && api('/emerald/delie', {}).then(emerald, rate) })); if (avant === 'attente') avis('Emerald est relié'); return; }
+  if (d.etat === 'attente') {
+    if (avant !== 'attente' || zone.code !== d.code) { zone.code = d.code; zone.replaceChildren(el('p', { textContent: 'Vérifie que ce code est bien affiché sur Emerald, puis accepte :' }), el('p', { className: 'code', textContent: d.code }), el('a', { className: 'btn', href: d.lien, target: '_blank', rel: 'noopener', textContent: 'Accepter sur Emerald' })); }
+    guette = setTimeout(regarde, 3000); return;
+  }
+  const b = el('button', { className: 'btn', textContent: 'Relier Emerald', onclick: () => occupe(b, async () => emerald(await api('/emerald/relier', {}))).catch(rate) }); zone.replaceChildren(b); if (avant === 'attente') avis('La demande a expiré. Recommence.');
+}
+const regarde = () => document.hidden ? 0 : api('/emerald/verifie', {}).then(emerald, () => { guette = setTimeout(regarde, 8000); });
+document.addEventListener('visibilitychange', () => { if (!document.hidden && zone.etat === 'attente') { clearTimeout(guette); regarde(); } });
+api('/emerald').then(emerald, () => {});
