@@ -40,7 +40,7 @@ test('connexion de Claude', async () => {
   assert.equal((await jeton(a.corps)).error, 'invalid_grant'); // un code ne sert qu'une fois
   const s = await jeton({ grant_type: 'refresh_token', refresh_token: a.suite, client_id: a.client }); assert.ok(s.access_token); a.jeton = s.access_token;
   assert.equal((await jeton({ grant_type: 'refresh_token', refresh_token: b.suite, client_id: a.client })).error, 'invalid_grant');
-  const i = await rpc(a, 'initialize', { protocolVersion: '2025-06-18' }); assert.match(i.result.instructions, /Nova/); assert.match(i.result.instructions, /réponds-lui avec link_message/); assert.equal((await rpc(a, 'tools/list')).result.tools.length, 9);
+  const i = await rpc(a, 'initialize', { protocolVersion: '2025-06-18' }); assert.match(i.result.instructions, /Nova/); assert.match(i.result.instructions, /réponds-lui avec link_message/); assert.equal((await rpc(a, 'tools/list')).result.tools.length, 10);
 });
 test('projet, invitation, plan', async () => {
   assert.match((await outil(a, 'link_etat')).t, /Aucun projet/);
@@ -69,6 +69,14 @@ test('réservations sans chevauchement', async () => {
   await outil(g, 'link_rendre', { tache: 2, raison: 'non' });
   assert.match((await outil(a, 'link_prendre', { taches: [{ num: 3 }] })).t, /attribuée à Dan/); assert.match((await outil(a, 'link_prendre', { taches: [{ num: 4 }] })).t, /attend la fin/);
   const r = await outil(b, 'link_prendre', { taches: [{ num: 1 }, { num: 2 }, { num: 3, agent: 'son' }, { num: 99 }] }); assert.match(r.t, /REFUSÉE #1 : attribuée à Nova/); assert.match(r.t, /OBTENUE #2/); assert.match(r.t, /OBTENUE #3/); assert.match(r.t, /#99 : n’existe pas/);
+});
+test('agents, étapes et réglages', async () => {
+  const l = await outil(b, 'link_etat'); assert.match(l.t, /un agent par tâche/); assert.match(l.t, /ne termine pas ta réponse, continue/);
+  await outil(b, 'link_rendre', { tache: 3, raison: 'essai' }); const r = await outil(b, 'link_prendre', { taches: [{ num: 3 }] }); assert.match(r.t, /BRIEF #3/); assert.match(r.t, /lance maintenant un agent/);
+  assert.equal((await outil(a, 'link_avancer', { tache: 3, etape: 'x' })).e, true); await outil(b, 'link_avancer', { tache: 3, etape: 'écrit les sons', agent: 'son' });
+  const t = (await site(a, '/api/projets/' + id)).taches[2]; assert.equal(t.etape, 'écrit les sons'); assert.equal(t.agent, 'son');
+  await site(b, `/api/projets/${id}/reglages`, { continu: false, agents: false }); const e = (await outil(b, 'link_etat')).t; assert.match(e, /sans agents/); assert.match(e, /Finis tes tâches en cours, puis arrête-toi/); assert.doesNotMatch(e, /ne termine pas ta réponse/); assert.match((await outil(a, 'link_etat')).t, /ne termine pas ta réponse/);
+  await site(b, `/api/projets/${id}/reglages`, { continu: true, agents: true });
 });
 test('expiration et reprise', async () => {
   await db.query("update link_taches set expire = now() - interval '1 second' where num = 2");

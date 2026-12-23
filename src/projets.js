@@ -16,13 +16,13 @@ async function avec(qui, id, parClaude, f) {
     const moi = membres.find(m => m.compte === qui.compte); if (!moi) throw new Erreur(404, 'Projet introuvable.');
     const x = { db, p, membres, moi, autre: membres.find(m => m !== moi), nom: c => membres.find(m => m.compte === c)?.claude || 'un ancien membre',
       async dit(genre, texte, de = null) { bouge = true; await db('insert into link_messages (projet, de, genre, texte) values ($1, $2, $3, $4)', [id, de, genre, texte]); },
-      taches: () => db('select * from link_taches where projet = $1 order by num', [id]) };
+      remue() { bouge = true; }, taches: () => db('select * from link_taches where projet = $1 order by num', [id]) };
     if (parClaude) {
       if (!moi.vu || moi.depuis > 60) bouge = true;
       await db('update link_membres set vu = now() where projet = $1 and compte = $2', [id, qui.compte]); moi.depuis = 0; moi.present = true;
       await db("update link_taches set expire = now() + $3 * interval '1 minute' where projet = $1 and par = $2 and etat = 'en_cours' and expire > now()", [id, qui.compte, BAIL]);
     }
-    for (const t of await db("update link_taches t set etat = 'libre', par = null, agent = null, expire = null from link_taches a where t.projet = $1 and a.projet = t.projet and a.num = t.num and t.etat = 'en_cours' and t.expire <= now() returning t.num, t.titre, a.par as ancien", [id]))
+    for (const t of await db("update link_taches t set etat = 'libre', par = null, agent = null, etape = null, expire = null from link_taches a where t.projet = $1 and a.projet = t.projet and a.num = t.num and t.etat = 'en_cours' and t.expire <= now() returning t.num, t.titre, a.par as ancien", [id]))
       await x.dit('evenement', `Tâche #${t.num} (${t.titre}) libérée : ${x.nom(t.ancien)} n’a plus donné signe de vie depuis ${BAIL} min.`);
     return f(x);
   });
@@ -56,7 +56,7 @@ async function rejoindre(qui, brut) {
 }
 const quitter = (qui, id) => avec(qui, id, false, async x => {
   if (!x.autre) { await x.db('delete from link_projets where id = $1', [id]); return { ok: true }; }
-  await x.db("update link_taches set etat = 'libre', par = null, agent = null, expire = null where projet = $1 and par = $2 and etat = 'en_cours'", [id, qui.compte]);
+  await x.db("update link_taches set etat = 'libre', par = null, agent = null, etape = null, expire = null where projet = $1 and par = $2 and etat = 'en_cours'", [id, qui.compte]);
   await x.db('update link_taches set pour = null where projet = $1 and pour = $2', [id, qui.compte]);
   await x.db('delete from link_membres where projet = $1 and compte = $2', [id, qui.compte]); await x.db('update link_projets set invitation = $2 where id = $1', [id, code()]);
   await x.dit('evenement', `${x.moi.claude} a quitté le projet. Ses tâches en cours sont de nouveau libres.`); return { ok: true };
@@ -73,8 +73,8 @@ async function etat(qui, id, parClaude, lit) {
   return avec(qui, id, parClaude, async x => {
     const taches = await x.taches(), msgs = (await x.db('select * from (select * from link_messages where projet = $1 order by id desc limit $2) z order by id', [id, parClaude ? 15 : 80]));
     const r = { id, nom: x.p.nom, objectif: x.p.objectif, depot: x.p.depot, etat: x.p.etat, plan: x.p.plan, invitation: x.p.invitation,
-      membres: x.membres.map(m => ({ claude: m.claude, pseudo: m.pseudo, moi: m === x.moi, accord: m.accord, vu: m.vu && m.depuis })),
-      taches: taches.map(t => ({ num: t.num, titre: t.titre, detail: t.detail, fichiers: t.fichiers, depend: t.depend, etat: t.etat, agent: t.agent, resultat: t.resultat, par: t.par && x.nom(t.par), pour: t.pour && x.nom(t.pour), amoi: t.par === qui.compte, pourmoi: t.pour === qui.compte, blocage: t.etat === 'libre' ? blocage(t, taches, x) : null })),
+      membres: x.membres.map(m => ({ claude: m.claude, pseudo: m.pseudo, moi: m === x.moi, accord: m.accord, agents: m.agents, continu: m.continu, vu: m.vu && m.depuis })),
+      taches: taches.map(t => ({ num: t.num, titre: t.titre, detail: t.detail, fichiers: t.fichiers, depend: t.depend, etat: t.etat, agent: t.agent, etape: t.etape, resultat: t.resultat, par: t.par && x.nom(t.par), pour: t.pour && x.nom(t.pour), amoi: t.par === qui.compte, pourmoi: t.pour === qui.compte, blocage: t.etat === 'libre' ? blocage(t, taches, x) : null })),
       messages: msgs.map(m => message(m, x)) };
     if (lit && msgs.length) await x.db('update link_membres set lu = $3 where projet = $1 and compte = $2', [id, qui.compte, msgs.at(-1).id]);
     return r;
@@ -131,7 +131,7 @@ const prendre = (qui, id, d) => avec(qui, id, true, async x => {
     if (!t) { non('n’existe pas'); continue; } if (t.etat === 'finie') { non('déjà finie'); continue; } if (t.etat === 'en_cours') { non(t.par === qui.compte ? 'tu l’as déjà' : `déjà prise par ${x.nom(t.par)}`); continue; }
     const b = blocage(t, taches, x); if (b) { non(b); continue; }
     t.etat = 'en_cours'; t.par = qui.compte; const agent = libre(v.agent, 40) || null;
-    await x.db("update link_taches set etat = 'en_cours', par = $3, agent = $4, expire = now() + $5 * interval '1 minute' where projet = $1 and num = $2", [id, num, qui.compte, agent, BAIL]);
+    await x.db("update link_taches set etat = 'en_cours', par = $3, agent = $4, etape = null, expire = now() + $5 * interval '1 minute' where projet = $1 and num = $2", [id, num, qui.compte, agent, BAIL]);
     r.push({ num, pris: true, titre: t.titre, detail: t.detail, fichiers: t.fichiers }); await x.dit('evenement', `${x.moi.claude} commence #${num} (${t.titre})${agent ? ' avec l’agent ' + agent : ''}.`, qui.compte);
   }
   return r;
@@ -140,9 +140,20 @@ const clore = (qui, id, num, fini, mot) => avec(qui, id, true, async x => {
   const taches = await x.taches(), t = taches.find(t => t.num === num); if (!t) throw new Erreur(404, `La tâche #${num} n’existe pas.`);
   if (t.etat !== 'en_cours' || t.par !== qui.compte) throw new Erreur(409, t.etat === 'finie' ? `La tâche #${num} est déjà finie.` : t.etat === 'libre' ? `Tu n’as plus la tâche #${num} (réservation expirée ou jamais prise). Reprends-la avec link_prendre avant de la clore.` : `La tâche #${num} est maintenant chez ${x.nom(t.par)}. N’envoie pas ton travail avant de lui en parler.`);
   if (fini) await x.db("update link_taches set etat = 'finie', resultat = $3, fini = now(), expire = null where projet = $1 and num = $2", [id, num, txt(mot, 3000, 'le résultat')]);
-  else await x.db("update link_taches set etat = 'libre', par = null, agent = null, expire = null, pour = null where projet = $1 and num = $2", [id, num]);
+  else await x.db("update link_taches set etat = 'libre', par = null, agent = null, etape = null, expire = null, pour = null where projet = $1 and num = $2", [id, num]);
   await x.dit('evenement', `${x.moi.claude} a ${fini ? 'fini' : 'rendu'} #${num} (${t.titre})${mot ? ' : ' + libre(mot, 3000) : '.'}`, qui.compte);
   return { reste: taches.filter(o => o.num !== num && o.etat !== 'finie').length + (fini ? 0 : 1) };
+});
+// Où en est une tâche en cours : l'étape s'affiche en direct sur le site.
+const avancer = (qui, id, num, etape, agent) => avec(qui, id, true, async x => {
+  const t = (await x.taches()).find(t => t.num === num); if (!t || t.etat !== 'en_cours' || t.par !== qui.compte) throw new Erreur(409, `La tâche #${num} n’est pas en cours chez toi.`);
+  await x.db('update link_taches set etape = $3, agent = coalesce($4, agent) where projet = $1 and num = $2', [id, num, txt(etape, 80, 'l’étape'), libre(agent, 40) || null]); x.remue(); return { ok: true };
+});
+const reglages = (qui, id, d) => avec(qui, id, false, async x => {
+  for (const [k, oui, non] of [['agents', 'lance un agent par tâche', 'travaille sans agents'], ['continu', 'travaille en continu jusqu’à la dernière tâche', 'termine ses tâches en cours puis s’arrête']]) if (typeof d?.[k] === 'boolean' && d[k] !== x.moi[k]) {
+    await x.db(`update link_membres set ${k} = $3 where projet = $1 and compte = $2`, [id, qui.compte, d[k]]); await x.dit('evenement', `Réglage de ${x.moi.pseudo} : ${x.moi.claude} ${d[k] ? oui : non}.`);
+  }
+  return { ok: true };
 });
 const ecrire = (qui, id, texte, parClaude) => { limite('msg' + qui.compte, 200); return avec(qui, id, parClaude, async x => { await x.dit(parClaude ? 'claude' : 'humain', txt(texte, 4000, 'le message'), qui.compte); return { ok: true }; }); };
 
@@ -165,4 +176,4 @@ async function attendre(qui, id, ms, coupe) {
     } finally { signal.off(id, f); }
   }
 }
-module.exports = { signal, liste, creer, rejoindre, quitter, etat, proposer, modifier, accepter, prendre, clore, ecrire, attendre, avec };
+module.exports = { signal, liste, creer, rejoindre, quitter, etat, proposer, modifier, accepter, prendre, clore, avancer, reglages, ecrire, attendre, avec };

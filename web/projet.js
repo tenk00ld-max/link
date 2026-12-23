@@ -4,7 +4,7 @@ const id = new URLSearchParams(location.search).get('id'), U = '/projets/' + enc
 const T = (n, c, t) => el(n, { className: c, textContent: t });
 const present = s => s == null ? 'Pas encore venu' : s < 600 ? 'Au travail' : `Absent depuis ${s < 5400 ? Math.round(s / 60) + ' min' : s < 172800 ? Math.round(s / 3600) + ' h' : Math.round(s / 86400) + ' jours'}`;
 function carte(t) {
-  const c = el('article', { className: 'tache' + (t.blocage ? ' bloquee' : '') }, T('h3', '', `${t.num}. ${t.titre}`), t.agent && T('p', 'doux', 'Agent ' + t.agent), t.fichiers.length ? el('ul', { className: 'fichiers' }, ...t.fichiers.map(f => T('li', '', f === '*' ? 'Tout le projet' : f))) : null);
+  const c = el('article', { className: 'tache' + (t.blocage ? ' bloquee' : '') }, T('h3', '', `${t.num}. ${t.titre}`), t.agent && T('p', 'doux', 'Agent ' + t.agent), t.etape && T('p', 'etape', t.etape), t.fichiers.length ? el('ul', { className: 'fichiers' }, ...t.fichiers.map(f => T('li', '', f === '*' ? 'Tout le projet' : f))) : null);
   if (t.pour && t.etat === 'libre') c.append(T('p', '', 'Prévue pour ' + t.pour)); if (t.depend.length && p.etat === 'plan') c.append(T('p', 'doux', 'Après ' + t.depend.map(n => 'n° ' + n).join(', ')));
   if (t.blocage && p.etat === 'travail') c.append(T('p', 'raison', 'Bloquée : ' + t.blocage));
   if (t.detail) c.append(el('details', { open: ouverts.has(t.num), ontoggle() { this.open ? ouverts.add(t.num) : ouverts.delete(t.num); } }, T('summary', '', 'Détail'), T('p', 'quoi', t.detail)));
@@ -19,7 +19,7 @@ function repliee(t) {
 const ouverts = new Set(); let E = null, dernierPlan = '';
 function fiche(t) {
   const f = $('#fiche'); f.hidden = !t; if (!t) return; f.querySelector('h3').textContent = `${t.num}. ${t.titre}`;
-  f.querySelector('.etatfiche').textContent = t.etat === 'finie' ? `Finie par ${t.par || 'un ancien membre'}.` : t.etat === 'en_cours' ? `${t.par} y travaille${t.agent ? ' avec l’agent ' + t.agent : ''}.` : p.etat === 'plan' ? (t.pour ? `Prévue pour ${t.pour}.` : 'Libre.') : t.blocage ? 'Bloquée : ' + t.blocage + '.' : `À prendre${t.pour ? ', prévue pour ' + t.pour : ''}.`;
+  f.querySelector('.etatfiche').textContent = t.etat === 'finie' ? `Finie par ${t.par || 'un ancien membre'}.` : t.etat === 'en_cours' ? `${t.par} y travaille${t.agent ? ' avec l’agent ' + t.agent : ''}${t.etape ? ' : ' + t.etape : ''}.` : p.etat === 'plan' ? (t.pour ? `Prévue pour ${t.pour}.` : 'Libre.') : t.blocage ? 'Bloquée : ' + t.blocage + '.' : `À prendre${t.pour ? ', prévue pour ' + t.pour : ''}.`;
   f.querySelector('.fichiersfiche').textContent = t.fichiers.map(x => x === '*' ? 'Tout le projet' : x).join(', '); f.querySelector('.detailfiche').textContent = t.resultat || t.detail;
 }
 import('/espace.js').then(m => { const b = $('#espace'); b.hidden = false; try { E = m.espace(b, { surChoix: fiche }); if (p) E.maj(p); } catch (e) { b.hidden = true; console.warn('Espace 3D indisponible', e); } }, () => {});
@@ -46,7 +46,7 @@ function dessine() {
   }
   if (p.etat === 'travail' && p.taches.length) a.push(appel(finies.length === p.taches.length ? 'Tout est fini' : `${finies.length} ${finies.length > 1 ? 'tâches finies' : 'tâche finie'} sur ${p.taches.length}`, '', el('progress', { className: 'barre', max: p.taches.length, value: finies.length, ariaLabel: 'Avancement' })));
   // Un Claude ne travaille que dans une conversation ouverte : on dit comment le lancer.
-  const dort = m => m.vu == null || m.vu >= 600, reste = !p.taches.length || p.taches.some(t => t.etat !== 'finie'), phrase = `Ouvre Link et travaille sur le projet « ${p.nom} » avec ${lui ? lui.claude : 'mon partenaire'}. Lis les messages et réponds-y. Lance un agent par tâche, en parallèle, dès que plusieurs tâches sont libres.`;
+  const dort = m => m.vu == null || m.vu >= 600, reste = !p.taches.length || p.taches.some(t => t.etat !== 'finie'), phrase = `Ouvre Link et travaille sur le projet « ${p.nom} » avec ${lui ? lui.claude : 'mon partenaire'}. Lis les messages et réponds-y.${moi.agents ? ' Lance un agent par tâche, en parallèle.' : ''}${moi.continu ? ' Continue sans t’arrêter jusqu’à ce que toutes les tâches du projet soient finies.' : ''}`;
   if (dort(moi) && !branche) a.unshift(appel(`${moi.claude} n’est pas encore branché`, 'Ajoute Link à Claude pour qu’il puisse voir ce projet et tes messages.', el('a', { className: 'btn', href: '/projets#brancher', textContent: 'Brancher Claude' })));
   else if (dort(moi) && reste) a.unshift(appel(`${moi.claude} ne travaille pas en ce moment`, `Ouvre une conversation dans Claude et envoie-lui : ${phrase}`, el('button', { className: 'btn', textContent: 'Copier la phrase', onclick: () => copie(phrase) })));
   const absents = [moi, lui].filter(m => m && dort(m)).map(m => m.claude); $('#ecoute').textContent = absents.length ? `${absents.join(' et ')} ${absents.length > 1 ? 'liront' : 'lira'} ton message à la prochaine ouverture de Link dans Claude. Le site ne peut pas les lancer.`.replace('les lancer', absents.length > 1 ? 'les lancer' : 'le lancer') : 'Les Claude liront ton message pendant leur travail et peuvent te répondre ici.';
@@ -60,8 +60,10 @@ function dessine() {
   const fil = $('#fil'), enBas = fil.scrollHeight - fil.scrollTop - fil.clientHeight < 60;
   fil.replaceChildren(...(p.messages.length ? p.messages.map(m => el('li', { className: m.genre === 'evenement' ? 'evenement' : m.moi ? 'moi' : 'lui' }, m.genre !== 'evenement' && T('b', '', m.de), T('p', '', m.texte))) : [T('li', 'evenement', 'Les messages des deux Claude s’afficheront ici.')])); if (enBas) fil.scrollTop = fil.scrollHeight;
   $('#finies').replaceChildren(...(finies.length ? finies.map(t => el('li', {}, T('h3', '', `${t.num}. ${t.titre}`), T('p', 'doux', `${t.par || 'Un ancien membre'} : ${t.resultat}`))) : [T('li', 'doux', 'Rien de terminé pour l’instant.')]));
+  for (const k of ['agents', 'continu']) if (!enreglage) document.querySelector(`#reglages [name=${k}]`).checked = moi[k]; $('#reglages').hidden = !lui; $('#nomreglages').textContent = `Réglages de ${moi.claude}`;
   $('#bas').hidden = false;
 }
+let enreglage = false; $('#reglages').addEventListener('change', async e => { enreglage = true; try { await api(U + '/reglages', { [e.target.name]: e.target.checked }); } catch (x) { avis(x.message); } enreglage = false; charge(); });
 async function charge() { if (encours) { encore = true; return; } encours = true; try { p = await api(U); dessine(); } catch (e) { if (e.statut === 404) { $('#nom').textContent = 'Projet introuvable'; $('#objectif').textContent = 'Il a été supprimé, ou tu n’en fais pas partie.'; flux?.close(); } else avis(e.message); } encours = false; if (encore) { encore = false; charge(); } }
 let flux; envoi($('#ecrire'), async d => { await api(U + '/message', d); $('#ecrire').reset(); await charge(); });
 $('#quitter').onclick = async () => { if (!confirm(p.membres.length > 1 ? 'Quitter ce projet ? Ton Claude rendra ses tâches en cours.' : 'Tu es seul dans ce projet : le quitter le supprime pour toujours. Continuer ?')) return; try { await api(U + '/quitter', {}); location.href = '/projets'; } catch (e) { avis(e.message); } };

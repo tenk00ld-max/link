@@ -11,3 +11,13 @@ async function api(url, corps) {
 function envoi(f, action) { f.addEventListener('submit', async e => { e.preventDefault(); const b = f.querySelector('button:not([type=button])'), err = f.querySelector('.erreur'); b.disabled = true; err.textContent = ''; try { await action(Object.fromEntries(new FormData(f))); } catch (x) { err.textContent = x.message; } b.disabled = false; }); }
 async function copie(t) { try { await navigator.clipboard.writeText(t); avis('Copié'); } catch { avis('Copie impossible : sélectionne le texte'); } }
 document.addEventListener('click', e => { const b = e.target.closest('[data-copie]'); if (b) copie($('#' + b.dataset.copie).textContent); });
+
+// Un ciel discret derrière les pages : des étoiles qui scintillent et suivent un peu le défilement.
+if (!document.body.classList.contains('scene')) {
+  const c = el('canvas', { id: 'ciel', ariaHidden: 'true' }), x = c.getContext('2d'), calme = matchMedia('(prefers-reduced-motion:reduce)').matches; document.body.prepend(c); let W, H, l = [], f = null, suite = 3, der = 0;
+  const taille = () => { const d = Math.min(devicePixelRatio || 1, 2); if (W === innerWidth && Math.abs(H - innerHeight) < 120) return; W = innerWidth; H = innerHeight; c.width = W * d; c.height = H * d; x.setTransform(d, 0, 0, d, 0, 0); l = Array.from({ length: Math.min(190, W * H / 5200) }, () => ({ x: Math.random() * W, y: Math.random() * H, p: Math.random() ** 3, h: Math.random() * 9, c: ['255,255,255', '150,172,255', '255,170,150'][Math.random() * 3 | 0] })); };
+  const peint = ms => { if (!calme) requestAnimationFrame(peint); if (document.hidden || ms - der < 32) return; const dt = Math.min(.1, (ms - der) / 1000), t = ms / 1000; der = ms; x.clearRect(0, 0, W, H);
+    for (const e of l) { const y = (((e.y - scrollY * (.04 + e.p * .16)) % H) + H) % H; x.fillStyle = `rgba(${e.c},${(.18 + .6 * e.p) * (.65 + .35 * Math.sin(t * (.5 + e.p) + e.h))})`; x.beginPath(); x.arc((e.x + t * (1 + e.p * 3)) % W, y, .5 + e.p * 1.1, 0, 7); x.fill(); }
+    if (!f && t > suite) f = { x: Math.random() * W * .8, y: Math.random() * H * .4, a: 0 }; if (f) { f.a += dt / .9; const u = f.a * 330, g = x.createLinearGradient(f.x + u, f.y + u * .45, f.x + u - 120, f.y + u * .45 - 54); g.addColorStop(0, `rgba(255,255,255,${.8 * Math.sin(Math.min(1, f.a) * Math.PI)})`); g.addColorStop(1, 'transparent'); x.strokeStyle = g; x.lineWidth = 1.5; x.beginPath(); x.moveTo(f.x + u, f.y + u * .45); x.lineTo(f.x + u - 120, f.y + u * .45 - 54); x.stroke(); if (f.a >= 1) { f = null; suite = t + 6 + Math.random() * 10; } } };
+  taille(); addEventListener('resize', () => { taille(); if (calme) { der = 0; peint(99); } }); if (calme) peint(99); else requestAnimationFrame(peint);
+}

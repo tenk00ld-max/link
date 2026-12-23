@@ -20,7 +20,10 @@ create table if not exists link_membres (projet uuid not null references link_pr
 create index if not exists link_membres_compte on link_membres (compte);
 create table if not exists link_taches (projet uuid not null references link_projets on delete cascade, num int not null, titre text not null, detail text not null default '', fichiers text[] not null default '{}', depend int[] not null default '{}', etat text not null default 'libre', pour uuid references link_comptes on delete set null, par uuid references link_comptes on delete set null, agent text, resultat text, expire timestamptz, fini timestamptz, primary key (projet, num));
 create table if not exists link_messages (id bigint generated always as identity primary key, projet uuid not null references link_projets on delete cascade, de uuid references link_comptes on delete set null, genre text not null, texte text not null, cree timestamptz not null default now());
-create index if not exists link_messages_projet on link_messages (projet, id);`;
+create index if not exists link_messages_projet on link_messages (projet, id);
+alter table link_membres add column if not exists agents boolean not null default true;
+alter table link_membres add column if not exists continu boolean not null default true;
+alter table link_taches add column if not exists etape text;`;
 async function prepare() { // la base gratuite peut dormir : on insiste un peu
   for (let i = 1; ; i++) try { await pool.query(TABLES); return; } catch (e) { if (i >= 6) throw e; console.error('Base pas encore prête : ' + e.message); await new Promise(r => setTimeout(r, i * 2000)); }
 }
