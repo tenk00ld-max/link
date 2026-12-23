@@ -5,7 +5,7 @@
   const cree = c => { const d = document.createElement('div'); d.className = c; d.setAttribute('aria-hidden', 'true'); document.body.append(d); return d; };
   /* ---------- Boutons aimantés : le bouton se penche, son texte un peu plus ---------- */
   let aimants = [], prevu = 0; const force = new WeakMap();
-  const habille = () => { prevu = 0; aimants = [...document.querySelectorAll(AIMANTS)]; for (const a of aimants) if (!a.firstElementChild && a.textContent) { const s = document.createElement('span'); s.className = 'mag'; s.append(...a.childNodes); a.append(s); } };
+  const habille = () => { prevu = 0; const tous = [...document.querySelectorAll(AIMANTS)]; aimants = tous.filter(a => !a.closest('.vues')); for (const a of tous) if (!a.firstElementChild && a.textContent) { const s = document.createElement('span'); s.className = 'mag'; s.append(...a.childNodes); a.append(s); } };
   habille(); new MutationObserver(() => prevu ||= requestAnimationFrame(habille)).observe(document.body, { childList: true, subtree: true });
   function penche(a, x, y, marge, k) {
     const r = a.getBoundingClientRect(), f = force.get(a) || [0, 0]; if (!r.width || a.disabled) return false; const dx = x - (r.left - f[0] + r.width / 2), dy = y - (r.top - f[1] + r.height / 2);
@@ -25,7 +25,8 @@
   addEventListener('scroll', () => { if (cible) { cible = null; bulle.classList.remove('la'); } }, { passive: true });
   /* ---------- Au doigt : le bouton suit le doigt tant qu'il appuie, puis revient comme un ressort ---------- */
   let tenu = null; addEventListener('pointerdown', e => {
-    const a = e.target.closest?.(AIMANTS); if (!a || a.disabled) return; const r = a.getBoundingClientRect(); a.style.setProperty('--px', e.clientX - r.left + 'px'); a.style.setProperty('--py', e.clientY - r.top + 'px'); a.classList.remove('appui'); void a.offsetWidth; a.classList.add('appui'); setTimeout(() => a.classList.remove('appui'), 700);
+    const a = e.target.closest?.(AIMANTS); if (!a || a.disabled || a.closest('.vues')) return; // dans le menu glissant, seul le blanc bouge
+    const r = a.getBoundingClientRect(); a.style.setProperty('--px', e.clientX - r.left + 'px'); a.style.setProperty('--py', e.clientY - r.top + 'px'); a.classList.remove('appui'); void a.offsetWidth; a.classList.add('appui'); setTimeout(() => a.classList.remove('appui'), 700);
     if (e.pointerType !== 'mouse' && !calme) { tenu = a; penche(a, e.clientX, e.clientY, 60, 1.5); }
   }, { passive: true });
   addEventListener('touchmove', e => { if (tenu) penche(tenu, e.touches[0].clientX, e.touches[0].clientY, 60, 1.5) || (tenu = null); }, { passive: true });
@@ -38,7 +39,7 @@
   };
   /* ---------- Les blocs se dévoilent quand on arrive dessus ---------- */
   if (!calme && !scene && 'IntersectionObserver' in window) {
-    const o = new IntersectionObserver(l => l.forEach(({ isIntersecting: i, target: t }) => { if (!i) return; o.unobserve(t); t.classList.remove('attend'); t.classList.add('vu'); t.addEventListener('animationend', e => e.target === t && t.classList.remove('vu')); }));
+    const o = new IntersectionObserver(l => l.forEach(({ isIntersecting: i, target: t }) => { if (!i) return; o.unobserve(t); t.classList.remove('attend'); t.classList.add('devoile'); t.addEventListener('animationend', e => e.target === t && t.classList.remove('devoile')); }));
     document.querySelectorAll('.entete,.volet,.bas,.etroit:not(.profilpage),.profilpage>section,.deux section').forEach((e, i) => { e.style.setProperty('--d', Math.min(i, 5) * .07 + 's'); e.classList.add('attend'); o.observe(e); });
   }
 }
