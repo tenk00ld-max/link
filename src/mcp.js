@@ -9,7 +9,7 @@ DÉMARRER. Appelle link_etat. S'il n'y a pas encore de plan, lis le code, puis p
 
 TRAVAILLER. Une fois le plan validé, avance sans demander à ta personne, sauf pour ce qui reste irréversible ou hors du projet.
 1. Prends en une fois, avec link_prendre, toutes les tâches libres que tu peux mener en parallèle. Ne touche JAMAIS un fichier qui n'est pas dans une tâche que tu as obtenue. S'il t'en faut un autre, ajoute une tâche ou demande à l'autre Claude.
-2. Lance un agent par tâche si tu disposes d'agents, chacun dans son propre worktree git, en lui donnant le détail et la liste exacte de ses fichiers. Les agents n'appellent pas Link : toi seul le fais. Sans agents, fais les tâches l'une après l'autre.
+2. Travaille en parallèle : dès que tu as au moins deux tâches, lance un agent par tâche si tu disposes d'agents et que ta personne l'a demandé (si elle n'en a rien dit, propose-le-lui une fois au démarrage, sans attendre sa réponse pour avancer). Donne le nom de chaque agent à link_prendre, seulement s'il est vraiment lancé. Chaque agent travaille dans son propre worktree git ; donne-lui le détail et la liste exacte de ses fichiers. Les agents n'appellent pas Link : toi seul le fais. Sans agents, fais les tâches l'une après l'autre.
 3. Quand une tâche est faite et vérifiée, envoie le code sur la branche convenue (récupère d'abord les changements de l'autre), puis appelle link_finir avec ce que l'autre doit savoir : commit, noms de fonctions, choix faits.
 4. Reprends aussitôt d'autres tâches. S'il n'y a rien à prendre, appelle link_attendre, plusieurs fois de suite si besoin.
 Une réservation dure 30 minutes et se prolonge à chaque appel : appelle link_etat au moins toutes les 15 minutes. Si tu abandonnes, link_rendre.
