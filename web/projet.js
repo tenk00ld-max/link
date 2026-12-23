@@ -1,0 +1,44 @@
+'use strict';
+const id = new URLSearchParams(location.search).get('id'), U = '/projets/' + encodeURIComponent(id); let p, encours = false, encore = false;
+const T = (n, c, t) => el(n, { className: c, textContent: t });
+const present = s => s == null ? 'Pas encore venu' : s < 600 ? 'Au travail' : `Absent depuis ${s < 5400 ? Math.round(s / 60) + ' min' : s < 172800 ? Math.round(s / 3600) + ' h' : Math.round(s / 86400) + ' jours'}`;
+function carte(t) {
+  const c = el('article', { className: 'tache' + (t.blocage ? ' bloquee' : '') }, T('h3', '', `${t.num}. ${t.titre}`), t.agent && T('p', 'doux', 'Agent ' + t.agent), t.fichiers.length ? el('ul', { className: 'fichiers' }, ...t.fichiers.map(f => T('li', '', f === '*' ? 'Tout le projet' : f))) : null);
+  if (t.pour && t.etat === 'libre') c.append(T('p', '', 'Prévue pour ' + t.pour)); if (t.depend.length && p.etat === 'plan') c.append(T('p', 'doux', 'Après ' + t.depend.map(n => 'n° ' + n).join(', ')));
+  if (t.blocage && p.etat === 'travail') c.append(T('p', 'raison', 'Bloquée : ' + t.blocage));
+  if (t.detail) c.append(el('details', { open: ouverts.has(t.num), ontoggle() { this.open ? ouverts.add(t.num) : ouverts.delete(t.num); } }, T('summary', '', 'Détail'), T('p', 'quoi', t.detail)));
+  if (p.etat === 'plan') c.append(el('div', {}, el('button', { className: 'lien', textContent: 'Retirer du plan', onclick: () => agit('/retirer', { num: t.num }) })));
+  return c;
+}
+const ouverts = new Set();
+async function agit(u, corps) { try { await api(U + u, corps); await charge(); } catch (e) { avis(e.message); charge(); } }
+function voie(cls, titre, sous, l, vide) { return el('section', { className: 'voie ' + cls }, el('header', {}, T('h2', '', titre), T('p', '', sous)), ...(l.length ? l.map(carte) : [T('p', '', vide)])); }
+const appel = (titre, texte, ...droite) => el('section', { className: 'appel' }, el('div', {}, T('h2', '', titre), T('p', 'doux', texte)), ...droite);
+function invite() {
+  const lien = `${location.origin}/projets?code=${p.invitation}`;
+  return appel('Invite ton partenaire', 'Envoie-lui ce code. Il ne sert qu’une fois.', el('div', { className: 'copie' }, T('span', 'code', p.invitation), el('button', { className: 'btn', textContent: 'Copier le lien', onclick: () => copie(lien) })));
+}
+function dessine() {
+  const moi = p.membres.find(m => m.moi), lui = p.membres.find(m => !m.moi), prises = f => p.taches.filter(t => t.etat === 'en_cours' && f(t)), libres = p.taches.filter(t => t.etat === 'libre'), finies = p.taches.filter(t => t.etat === 'finie');
+  document.title = p.nom + ' | Link'; $('#nom').textContent = p.nom; $('#objectif').textContent = p.objectif; $('#depot').hidden = !p.depot; if (p.depot) { $('#depot').href = p.depot; $('#depot').textContent = p.depot.replace('https://', ''); }
+  const a = []; if (!lui) a.push(invite());
+  if (p.etat === 'plan' && lui) {
+    if (!p.taches.length) a.push(appel('Le plan est vide', `Dis à ton Claude : « Ouvre Link et prépare le plan de ${p.nom} ». Les tâches apparaîtront ici.`));
+    else if (moi.accord) a.push(appel('Tu as validé le plan', `Il manque l’accord de ${lui.pseudo}. Si une tâche change, vous devrez valider à nouveau.`));
+    else a.push(appel('Le plan te convient ?', `${lui.accord ? lui.pseudo + ' l’a validé. ' : ''}Relis les tâches. Dès que vous l’avez validé tous les deux, les Claude avancent seuls.`, el('button', { className: 'btn', textContent: 'Valider le plan', onclick: () => agit('/accepter', { plan: p.plan }) })));
+  }
+  if (p.etat === 'travail' && p.taches.length) a.push(appel(finies.length === p.taches.length ? 'Tout est fini' : `${finies.length} ${finies.length > 1 ? 'tâches finies' : 'tâche finie'} sur ${p.taches.length}`, '', el('progress', { className: 'barre', max: p.taches.length, value: finies.length, ariaLabel: 'Avancement' })));
+  $('#appel').replaceChildren(...a);
+  $('#voies').replaceChildren(
+    voie('moi', moi.claude, `Ton Claude. ${present(moi.vu)}.`, prises(t => t.amoi), 'Aucune tâche en cours.'),
+    voie('milieu', p.etat === 'plan' ? 'Plan proposé' : 'À prendre', libres.length > 1 ? `${libres.length} tâches` : libres.length ? '1 tâche' : 'Rien à prendre', libres.sort((x, y) => !!x.blocage - !!y.blocage || x.num - y.num), p.etat === 'plan' ? 'Les Claude n’ont pas encore proposé de tâches.' : 'Toutes les tâches sont prises ou finies.'),
+    voie('autre', lui ? lui.claude : 'Personne', lui ? `Le Claude de ${lui.pseudo}. ${present(lui.vu)}.` : 'La place du deuxième Claude.', lui ? prises(t => !t.amoi) : [], lui ? 'Aucune tâche en cours.' : 'Il apparaîtra ici quand ton partenaire aura utilisé le code.'));
+  const fil = $('#fil'), enBas = fil.scrollHeight - fil.scrollTop - fil.clientHeight < 60;
+  fil.replaceChildren(...(p.messages.length ? p.messages.map(m => el('li', { className: m.genre === 'evenement' ? 'evenement' : m.moi ? 'moi' : 'lui' }, m.genre !== 'evenement' && T('b', '', m.de), T('p', '', m.texte))) : [T('li', 'evenement', 'Les messages des deux Claude s’afficheront ici.')])); if (enBas) fil.scrollTop = fil.scrollHeight;
+  $('#finies').replaceChildren(...(finies.length ? finies.map(t => el('li', {}, T('h3', '', `${t.num}. ${t.titre}`), T('p', 'doux', `${t.par || 'Un ancien membre'} : ${t.resultat}`))) : [T('li', 'doux', 'Rien de terminé pour l’instant.')]));
+  $('#bas').hidden = false;
+}
+async function charge() { if (encours) { encore = true; return; } encours = true; try { p = await api(U); dessine(); } catch (e) { if (e.statut === 404) { $('#nom').textContent = 'Projet introuvable'; $('#objectif').textContent = 'Il a été supprimé, ou tu n’en fais pas partie.'; flux?.close(); } else avis(e.message); } encours = false; if (encore) { encore = false; charge(); } }
+let flux; envoi($('#ecrire'), async d => { await api(U + '/message', d); $('#ecrire').reset(); await charge(); });
+$('#quitter').onclick = async () => { if (!confirm(p.membres.length > 1 ? 'Quitter ce projet ? Ton Claude rendra ses tâches en cours.' : 'Tu es seul dans ce projet : le quitter le supprime pour toujours. Continuer ?')) return; try { await api(U + '/quitter', {}); location.href = '/projets'; } catch (e) { avis(e.message); } };
+charge(); flux = new EventSource('/api' + U + '/flux'); flux.onmessage = charge; setInterval(() => document.hidden || charge(), 60000);

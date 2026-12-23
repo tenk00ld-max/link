@@ -1,0 +1,16 @@
+# Mise en ligne sur Render (offre gratuite). Guide : docs/METTRE-EN-LIGNE.md
+services:
+  - type: web
+    name: link
+    runtime: node
+    plan: free
+    region: frankfurt
+    buildCommand: npm ci --omit=dev
+    startCommand: node src/serveur.js
+    healthCheckPath: /api/etat
+    autoDeploy: true
+    envVars:
+      - key: NODE_VERSION
+        value: "22"
+      - key: DATABASE_URL
+        sync: false
