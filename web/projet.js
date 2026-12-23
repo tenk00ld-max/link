@@ -30,7 +30,7 @@ addEventListener('popstate', () => agrandit(!!history.state?.espace)); addEventL
 $('#suite').onclick = () => { const o = $('#objectif').classList.toggle('court'); $('#suite').setAttribute('aria-expanded', !o); $('#suite').textContent = o ? 'Lire tout l’objectif' : 'Replier l’objectif'; };
 async function agit(u, corps) { try { await occupe(document.activeElement?.closest('.btn'), () => api(U + u, corps)); await charge(); } catch (e) { avis(e.message); charge(); } }
 function voie(cls, titre, sous, l, vide, m) { return el('section', { className: 'voie ' + cls }, el('header', {}, m && visage(m), el('div', {}, T('h2', '', titre), T('p', '', sous))), ...(l.length ? l.map(carte) : [T('p', '', vide)])); }
-const appel = (titre, texte, ...droite) => el('section', { className: 'appel' }, el('div', {}, T('h2', '', titre), T('p', 'doux', texte)), ...droite);
+const appel = (titre, texte, ...droite) => el('section', { className: 'appel' }, el('div', {}, T('h2', '', titre), T('p', 'doux', texte)), ...droite.filter(Boolean));
 function invite() {
   const lien = `${location.origin}/projets?code=${p.invitation}`;
   return appel('Invite ton partenaire', 'Envoie-lui ce code. Il ne sert qu’une fois.', el('div', { className: 'copie' }, T('span', 'code', p.invitation), el('button', { className: 'btn', textContent: 'Copier le lien', onclick: () => copie(lien) })));
@@ -40,11 +40,12 @@ function recu(m) { const non = p.membres.map(o => o.claude).filter(n => !m.recu.
 function dessine() {
   const moi = p.membres.find(m => m.moi), lui = p.membres.find(m => !m.moi), prises = f => p.taches.filter(t => t.etat === 'en_cours' && f(t)), libres = p.taches.filter(t => t.etat === 'libre'), finies = p.taches.filter(t => t.etat === 'finie');
   document.title = p.nom + ' | Link'; $('#nom').textContent = p.nom; if ($('#objectif').textContent !== p.objectif) { $('#objectif').textContent = p.objectif; const o = $('#objectif'); $('#suite').hidden = o.classList.contains('court') && o.scrollHeight <= o.clientHeight + 4; } $('#depot').hidden = !p.depot; if (p.depot) { $('#depot').href = p.depot; $('#depot').textContent = p.depot.replace('https://', ''); }
+  const toujours = () => el('button', { className: 'btn second', textContent: 'Toujours valider', onclick: () => agit('/reglages', { auto: true }) });
   const a = []; if (!lui) a.push(invite());
   if (p.etat === 'plan' && lui) {
     if (!p.taches.length) a.push(appel('Le plan est vide', `Dis à ton Claude : « Ouvre Link et prépare le plan de ${p.nom} ». Les tâches apparaîtront ici.`));
-    else if (moi.accord) a.push(appel('Tu as validé le plan', `Il manque l’accord de ${lui.pseudo}. Si une tâche change, vous devrez valider à nouveau.`));
-    else a.push(appel('Le plan te convient ?', `${lui.accord ? lui.pseudo + ' l’a validé. ' : ''}Relis les tâches. Dès que vous l’avez validé tous les deux, les Claude avancent seuls.`, el('div', { className: 'duo' }, el('button', { className: 'btn second', textContent: 'Voir le plan', onclick: () => { $('#volet').open = true; $('#volet').scrollIntoView({ behavior: 'smooth' }); } }), el('button', { className: 'btn', textContent: 'Valider le plan', onclick: () => agit('/accepter', { plan: p.plan }) }))));
+    else if (moi.accord) a.push(appel(moi.auto ? 'Tu valides toujours le plan' : 'Tu as validé le plan', `Il manque l’accord de ${lui.pseudo}. Pour que tu puisses lancer le travail sans l’attendre, ${lui.pseudo} doit toucher « Toujours valider » sur sa page.${moi.auto ? '' : ' Si une tâche change, tu devras valider à nouveau.'}`, !moi.auto && toujours()));
+    else a.push(appel('Le plan te convient ?', `${lui.auto ? `${lui.pseudo} valide toujours : ton accord suffit. ` : lui.accord ? lui.pseudo + ' l’a validé. ' : ''}Relis les tâches.${lui.accord ? ' Dès que tu valides, les Claude avancent seuls.' : ' Dès que vous l’avez validé tous les deux, les Claude avancent seuls.'}`, el('div', { className: 'duo' }, el('button', { className: 'btn second', textContent: 'Voir le plan', onclick: () => { $('#volet').open = true; $('#volet').scrollIntoView({ behavior: 'smooth' }); } }), toujours(), el('button', { className: 'btn', textContent: 'Valider le plan', onclick: () => agit('/accepter', { plan: p.plan }) }))));
   }
   if (p.etat === 'travail' && p.taches.length) a.push(appel(finies.length === p.taches.length ? 'Tout est fini' : `${finies.length} ${finies.length > 1 ? 'tâches finies' : 'tâche finie'} sur ${p.taches.length}`, '', el('progress', { className: 'barre', max: p.taches.length, value: finies.length, ariaLabel: 'Avancement' })));
   // Un Claude ne travaille que dans une conversation ouverte : on dit comment le lancer.
@@ -63,7 +64,7 @@ function dessine() {
   const fil = $('#fil'), enBas = fil.scrollHeight - fil.scrollTop - fil.clientHeight < 60;
   fil.replaceChildren(...(p.messages.length ? p.messages.map(m => el('li', { className: m.genre === 'evenement' ? 'evenement' : m.moi ? 'moi' : 'lui' }, m.genre !== 'evenement' && T('b', '', m.de), T('p', '', m.texte), m.recu && recu(m))) : [T('li', 'evenement', 'Les messages des deux Claude s’afficheront ici.')])); if (enBas) fil.scrollTop = fil.scrollHeight;
   $('#finies').replaceChildren(...(finies.length ? finies.map(t => el('li', {}, T('h3', '', `${t.num}. ${t.titre}`), T('p', 'doux', `${t.par || 'Un ancien membre'} : ${t.resultat}`))) : [T('li', 'doux', 'Rien de terminé pour l’instant.')]));
-  for (const k of ['agents', 'continu']) if (!enreglage) document.querySelector(`#reglages [name=${k}]`).checked = moi[k]; $('#reglages').hidden = !lui; $('#nomreglages').textContent = `Réglages de ${moi.claude}`;
+  for (const k of ['agents', 'continu', 'auto']) if (!enreglage) document.querySelector(`#reglages [name=${k}]`).checked = moi[k]; $('#reglages').hidden = !lui; $('#nomreglages').textContent = `Réglages de ${moi.claude}`;
   setTimeout(() => [$('#appel'), $('#voies')].forEach(e => e.classList.add('deja')), 1200); glisseVues();
   $('#bas').hidden = false;
 }

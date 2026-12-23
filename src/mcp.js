@@ -6,7 +6,7 @@ const r = Router(), VERSIONS = ['2025-11-25', '2025-06-18', '2025-03-26'];
 // Chaque mot envoyé à Claude lui coûte du temps et du forfait : textes courts, et rien deux fois.
 const CONSIGNES = `Link fait travailler deux Claude, chacun pour une personne différente, sur un même projet : aller vite sans toucher aux mêmes fichiers.
 
-DÉBUT. link_etat avec complet=true, une seule fois par conversation ; ensuite les réponses sont courtes. Pas de plan ? Lis le code et propose-le (link_proposer) : petites tâches indépendantes, fichiers séparés, « apres » seulement si nécessaire, travail équilibré. Les personnes le valident sur le site, jamais toi.
+DÉBUT. link_etat avec complet=true, une seule fois par conversation ; ensuite les réponses sont courtes. Pas de plan ? Lis le code et propose-le (link_proposer) : petites tâches indépendantes, fichiers séparés, « apres » seulement si nécessaire, travail équilibré. Les personnes le valident sur le site, jamais toi ; si elles valident toujours, le travail commence aussitôt.
 
 BOUCLE, sans demander confirmation :
 1. link_prendre sans liste : Link choisit les tâches possibles pour toi. Ne touche jamais un fichier hors de tes tâches.

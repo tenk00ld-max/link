@@ -72,6 +72,14 @@ test('projet, invitation, plan', async () => {
   const e = await site(b, '/api/projets/' + id); assert.ok(e.membres.every(m => !m.accord));
   await site(b, `/api/projets/${id}/accepter`, { plan: e.plan }); assert.equal((await site(a, `/api/projets/${id}/accepter`, { plan: e.plan })).etat, 'travail');
 });
+test('toujours valider : un seul accord suffit', async () => {
+  const { id: n, invitation } = await site(a, '/api/projets', { nom: 'Solo', objectif: 'x' }), R = d => site(b, `/api/projets/${n}/reglages`, d), etat = async () => (await site(a, '/api/projets/' + n)); await site(b, '/api/projets/rejoindre', { code: invitation });
+  const un = titre => outil(a, 'link_proposer', { projet: n, taches: [{ titre, fichiers: [titre] }] }); await un('u1'); let e = await etat(); assert.equal(e.etat, 'plan');
+  await R({ auto: true }); e = await etat(); assert.equal(e.etat, 'plan'); await un('u2'); e = await etat(); assert.equal(e.membres.find(m => m.auto).accord, true); assert.equal(e.membres.find(m => !m.auto).accord, false); // un Claude ne valide jamais seul
+  await R({ auto: false }); assert.equal((await site(a, `/api/projets/${n}/accepter`, { plan: e.plan })).etat, 'plan'); await R({ auto: true }); assert.equal((await etat()).etat, 'travail');
+  const s = await site(a, '/api/projets', { nom: 'Duo', objectif: 'x' }); await site(b, '/api/projets/rejoindre', { code: s.invitation }); for (const x of [a, b]) await site(x, `/api/projets/${s.id}/reglages`, { auto: true });
+  assert.match((await outil(a, 'link_proposer', { projet: s.id, taches: [{ titre: 'v', fichiers: ['v'] }] })).t, /link_prendre/); for (const i of [n, s.id]) for (const x of [a, b]) await site(x, `/api/projets/${i}/quitter`, {});
+});
 test('réservations sans chevauchement', async () => {
   const l = await Promise.all([outil(a, 'link_prendre', { taches: [{ num: 2 }] }), outil(b, 'link_prendre', { taches: [{ num: 2 }] })]); assert.equal(l.filter(r => /OBTENUE/.test(r.t)).length, 1);
   const g = /OBTENUE/.test(l[0].t) ? a : b, autre = g === a ? b : a;

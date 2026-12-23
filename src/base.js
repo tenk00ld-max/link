@@ -24,6 +24,7 @@ create index if not exists link_messages_projet on link_messages (projet, id);
 alter table link_membres add column if not exists agents boolean not null default true;
 alter table link_membres add column if not exists continu boolean not null default true;
 alter table link_taches add column if not exists etape text;
+alter table link_membres add column if not exists auto boolean not null default false;
 alter table link_membres add column if not exists recu bigint;
 alter table link_membres add column if not exists repondu bigint;
 create table if not exists link_photos (compte uuid primary key references link_comptes on delete cascade, version text not null, image bytea not null);
