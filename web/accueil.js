@@ -8,7 +8,7 @@ function va(n, focus) {
   n = Math.max(0, Math.min(panneaux.length - 1, n)); etape = n; document.body.dataset.etape = n;
   panneaux.forEach((p, i) => { p.classList.toggle('la', i === n); p.inert = i !== n; }); liens.forEach(a => { const ici = +a.dataset.va === n; a.classList.toggle('ici', ici); a.closest('nav') && (ici ? a.setAttribute('aria-current', 'step') : a.removeAttribute('aria-current')); });
   $$('.point').forEach(e => e.hidden = !S || n !== 0); $$('.nom').forEach(e => e.hidden = !S || n === 0 || n === 5); $('#moins').disabled = !n; $('#plus').disabled = n === panneaux.length - 1; glisse();
-  S?.etape(n); S?.agents(n === 4 ? +$('#nb').value : 1); eclaire(); history.replaceState(null, '', n ? '#' + panneaux[n].id : location.pathname); if (focus) panneaux[n].querySelector('h1,h2').focus({ preventScroll: true });
+  S?.etape(n); S?.agents(n === 4 ? +$('#nb').value : 1); eclaire(); try { history.replaceState(null, '', n ? '#' + panneaux[n].id : location.pathname); } catch {} if (focus) panneaux[n].querySelector('h1,h2').focus({ preventScroll: true });
 }
 function glisse() { const a = $('header nav .ici'), g = $('header .glisseur'); if (a?.offsetWidth) { g.style.width = a.offsetWidth + 'px'; g.style.transform = `translateX(${a.offsetLeft}px)`; } }
 addEventListener('resize', glisse); document.fonts.ready.then(glisse);
