@@ -87,7 +87,8 @@ async function etat(qui, id, parClaude, lit) {
     return r;
   });
 }
-const message = (m, x) => ({ id: +m.id, genre: m.genre === 'debut' ? 'evenement' : m.genre, bruit: m.genre === 'debut', de: m.de ? (m.genre === 'humain' ? x.membres.find(o => o.compte === m.de)?.pseudo || 'un ancien membre' : x.nom(m.de)) : null, moi: m.de === x.moi.compte, texte: m.texte, cree: m.cree });
+const message = (m, x) => ({ id: +m.id, genre: m.genre === 'debut' ? 'evenement' : m.genre, bruit: m.genre === 'debut', de: m.de ? (m.genre === 'humain' ? x.membres.find(o => o.compte === m.de)?.pseudo || 'un ancien membre' : x.nom(m.de)) : null, moi: m.de === x.moi.compte, texte: m.texte, cree: m.cree,
+  ...(m.genre === 'humain' && { recu: x.membres.filter(o => +o.recu >= +m.id || (+o.lu >= +m.id && o.cree < m.cree)).map(o => o.claude) }) });
 
 /* ---------- Le plan ---------- */
 const fichiers = v => { if (v != null && !Array.isArray(v)) throw new Erreur(400, 'fichiers doit être une liste.'); if ((v || []).length > 40) throw new Erreur(400, 'Trop de fichiers pour une seule tâche : réserve un dossier ou découpe-la.'); return [...new Set((v || []).map(normalise))]; };
@@ -170,7 +171,14 @@ const reglages = (qui, id, d) => avec(qui, id, false, async x => {
   }
   return { ok: true };
 });
-const ecrire = (qui, id, texte, parClaude) => { limite('msg' + qui.compte, 200); return avec(qui, id, parClaude, async x => { await x.dit(parClaude ? 'claude' : 'humain', txt(texte, 4000, 'le message'), qui.compte); return { ok: true }; }); };
+// Les messages des personnes restent signalés à un Claude tant qu'il n'y a pas répondu après les avoir reçus.
+const REPONDU = "coalesce(repondu, (select max(id) from link_messages where projet = $1 and de = $2 and genre = 'claude'), 0)";
+const courrier = (qui, id) => avec(qui, id, true, async x => {
+  const l = (await x.db(`select * from link_messages where projet = $1 and genre = 'humain' and cree > now() - interval '7 days' and cree > $3 and id > (select ${REPONDU} from link_membres where projet = $1 and compte = $2) order by id desc limit 5`, [id, qui.compte, x.moi.cree])).reverse();
+  const avant = +x.moi.recu || 0; if (l.length && +l.at(-1).id > avant) { await x.db('update link_membres set recu = $3 where projet = $1 and compte = $2', [id, qui.compte, l.at(-1).id]); x.remue(); }
+  return l.map(m => ({ ...message(m, x), rappel: +m.id <= avant }));
+});
+const ecrire = (qui, id, texte, parClaude) => { limite('msg' + qui.compte, 200); return avec(qui, id, parClaude, async x => { if (parClaude) await x.db(`update link_membres set repondu = greatest(coalesce(recu, 0), ${REPONDU}) where projet = $1 and compte = $2`, [id, qui.compte]); await x.dit(parClaude ? 'claude' : 'humain', txt(texte, 4000, 'le message'), qui.compte); return { ok: true }; }); };
 
 /* ---------- Le savoir commun du projet ---------- */
 const retenir = (qui, id, d) => { limite('ret' + qui.compte, 60); const titre = txt(d.titre, 80, 'le titre').replace(/\s+/g, ' '), texte = txt(d.texte, 4000, 'le texte'), sec = secretDans(titre + '\n' + texte); if (sec) throw new Erreur(400, `Refusé : le texte contient ${sec}. Note où le trouver, jamais sa valeur.`);
@@ -196,4 +204,4 @@ async function attendre(qui, id, ms, coupe) {
     } finally { signal.off(id, f); }
   }
 }
-module.exports = { signal, liste, creer, rejoindre, quitter, etat, proposer, modifier, accepter, prendre, clore, avancer, reglages, ecrire, retenir, savoirs, attendre, avec };
+module.exports = { signal, liste, creer, rejoindre, quitter, etat, proposer, modifier, accepter, prendre, clore, avancer, reglages, ecrire, courrier, retenir, savoirs, attendre, avec };

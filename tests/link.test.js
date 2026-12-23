@@ -51,7 +51,7 @@ test('connexion de Claude', async () => {
   assert.equal((await jeton(a.corps)).error, 'invalid_grant'); // un code ne sert qu'une fois
   const s = await jeton({ grant_type: 'refresh_token', refresh_token: a.suite, client_id: a.client }); assert.ok(s.access_token); a.jeton = s.access_token;
   assert.equal((await jeton({ grant_type: 'refresh_token', refresh_token: b.suite, client_id: a.client })).error, 'invalid_grant');
-  const i = await rpc(a, 'initialize', { protocolVersion: '2025-06-18' }); assert.match(i.result.instructions, /Nova/); assert.match(i.result.instructions, /réponds dans sa langue/); assert.equal((await rpc(a, 'tools/list')).result.tools.length, 13);
+  const i = await rpc(a, 'initialize', { protocolVersion: '2025-06-18' }); assert.match(i.result.instructions, /Nova/); assert.match(i.result.instructions, /réponds-lui toujours/); assert.equal((await rpc(a, 'tools/list')).result.tools.length, 13);
 });
 test('projet, invitation, plan', async () => {
   assert.match((await outil(a, 'link_etat')).t, /Aucun projet/);
@@ -100,6 +100,15 @@ test('messages et attente', async () => {
   assert.match((await at).t, /Dan \(l’autre Claude.*saute/); assert.ok(Date.now() - t < 1300);
   await site(a, `/api/projets/${id}/message`, { texte: 'Allez !' }); assert.match((await outil(a, 'link_attendre')).t, /Lea \(ta personne/); assert.match((await outil(b, 'link_attendre')).t, /Lea \(l’autre personne/);
   assert.match((await outil(a, 'link_finir', { tache: 1, resultat: 'fait, abc123' })).t, /finie/); await outil(b, 'link_finir', { tache: 3, resultat: 'ok' }); assert.match((await outil(b, 'link_prendre', { taches: [{ num: 4 }] })).t, /OBTENUE/);
+});
+test('un message d’une personne attend toujours une réponse', async () => {
+  const etat = async () => (await site(a, '/api/projets/' + id)).messages.filter(m => m.genre === 'humain').at(-1).recu, R = /À RÉPONDRE MAINTENANT/;
+  await outil(a, 'link_message', { texte: 'ok' }); await outil(b, 'link_message', { texte: 'ok' }); assert.doesNotMatch((await outil(a, 'link_etat')).t, R);
+  await site(a, `/api/projets/${id}/message`, { texte: 'Vous m’entendez ?' }); assert.deepEqual(await etat(), []);
+  await outil(b, 'link_avancer', { tache: 4, etape: 'teste' }); assert.deepEqual(await etat(), []); // un agent ne prend pas le message
+  await outil(b, 'link_message', { texte: 'autre sujet' }); assert.deepEqual(await etat(), ['Dan']); assert.match((await outil(b, 'link_etat')).t, R); // écrit avant de l'avoir reçu : ce n'était pas une réponse
+  assert.match((await outil(b, 'link_attendre')).t, /À RÉPONDRE[^]*Vous m’entendez/); await outil(b, 'link_message', { texte: 'Bien reçu' }); assert.doesNotMatch((await outil(b, 'link_etat')).t, R);
+  assert.match((await outil(a, 'link_etat')).t, /Lea \(ta personne.*m’entendez/); assert.deepEqual((await etat()).sort(), ['Dan', 'Nova']); await outil(a, 'link_message', { texte: 'Bien reçu' }); assert.doesNotMatch((await outil(a, 'link_etat')).t, R);
 });
 test('enchaîner, modération et photo', async () => {
   await outil(a, 'link_proposer', { taches: [{ titre: 'Neuf A', fichiers: ['n/a.js'], pour: 'moi' }, { titre: 'Neuf B', fichiers: ['n/a.js'] }, { titre: 'Neuf C', fichiers: ['n/c.js'] }] });

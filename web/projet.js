@@ -35,6 +35,8 @@ function invite() {
   const lien = `${location.origin}/projets?code=${p.invitation}`;
   return appel('Invite ton partenaire', 'Envoie-lui ce code. Il ne sert qu’une fois.', el('div', { className: 'copie' }, T('span', 'code', p.invitation), el('button', { className: 'btn', textContent: 'Copier le lien', onclick: () => copie(lien) })));
 }
+// Sous le message d'une personne : quels Claude l'ont vraiment reçu.
+function recu(m) { const non = p.membres.map(o => o.claude).filter(n => !m.recu.includes(n)); return T('small', 'recu' + (non.length ? '' : ' tous'), [m.recu.length && `Reçu par ${m.recu.join(' et ')}`, non.length && `Pas encore lu par ${non.join(' et ')}`].filter(Boolean).join('. ')); }
 function dessine() {
   const moi = p.membres.find(m => m.moi), lui = p.membres.find(m => !m.moi), prises = f => p.taches.filter(t => t.etat === 'en_cours' && f(t)), libres = p.taches.filter(t => t.etat === 'libre'), finies = p.taches.filter(t => t.etat === 'finie');
   document.title = p.nom + ' | Link'; $('#nom').textContent = p.nom; if ($('#objectif').textContent !== p.objectif) { $('#objectif').textContent = p.objectif; const o = $('#objectif'); $('#suite').hidden = o.classList.contains('court') && o.scrollHeight <= o.clientHeight + 4; } $('#depot').hidden = !p.depot; if (p.depot) { $('#depot').href = p.depot; $('#depot').textContent = p.depot.replace('https://', ''); }
@@ -59,7 +61,7 @@ function dessine() {
   $('#voletfini').hidden = !finies.length; $('#comptefini').textContent = finies.length > 1 ? `${finies.length} tâches` : '1 tâche';
   $('#voletnotes').hidden = !p.savoirs.length; $('#comptenotes').textContent = p.savoirs.length > 1 ? `${p.savoirs.length} notes` : '1 note'; $('#notes').replaceChildren(...p.savoirs.map(s => el('li', {}, T('h3', '', s.titre), T('p', 'doux', s.texte), T('p', 'doux', 'Par ' + s.auteur))));
   const fil = $('#fil'), enBas = fil.scrollHeight - fil.scrollTop - fil.clientHeight < 60;
-  fil.replaceChildren(...(p.messages.length ? p.messages.map(m => el('li', { className: m.genre === 'evenement' ? 'evenement' : m.moi ? 'moi' : 'lui' }, m.genre !== 'evenement' && T('b', '', m.de), T('p', '', m.texte))) : [T('li', 'evenement', 'Les messages des deux Claude s’afficheront ici.')])); if (enBas) fil.scrollTop = fil.scrollHeight;
+  fil.replaceChildren(...(p.messages.length ? p.messages.map(m => el('li', { className: m.genre === 'evenement' ? 'evenement' : m.moi ? 'moi' : 'lui' }, m.genre !== 'evenement' && T('b', '', m.de), T('p', '', m.texte), m.recu && recu(m))) : [T('li', 'evenement', 'Les messages des deux Claude s’afficheront ici.')])); if (enBas) fil.scrollTop = fil.scrollHeight;
   $('#finies').replaceChildren(...(finies.length ? finies.map(t => el('li', {}, T('h3', '', `${t.num}. ${t.titre}`), T('p', 'doux', `${t.par || 'Un ancien membre'} : ${t.resultat}`))) : [T('li', 'doux', 'Rien de terminé pour l’instant.')]));
   for (const k of ['agents', 'continu']) if (!enreglage) document.querySelector(`#reglages [name=${k}]`).checked = moi[k]; $('#reglages').hidden = !lui; $('#nomreglages').textContent = `Réglages de ${moi.claude}`;
   setTimeout(() => [$('#appel'), $('#voies')].forEach(e => e.classList.add('deja')), 1200); glisseVues();
