@@ -1,4 +1,5 @@
 'use strict';
+let branche = true; api('/moi').then(m => { branche = m.branche; if (p) dessine(); }, () => {});
 const id = new URLSearchParams(location.search).get('id'), U = '/projets/' + encodeURIComponent(id); let p, encours = false, encore = false;
 const T = (n, c, t) => el(n, { className: c, textContent: t });
 const present = s => s == null ? 'Pas encore venu' : s < 600 ? 'Au travail' : `Absent depuis ${s < 5400 ? Math.round(s / 60) + ' min' : s < 172800 ? Math.round(s / 3600) + ' h' : Math.round(s / 86400) + ' jours'}`;
@@ -28,6 +29,11 @@ function dessine() {
     else a.push(appel('Le plan te convient ?', `${lui.accord ? lui.pseudo + ' l’a validé. ' : ''}Relis les tâches. Dès que vous l’avez validé tous les deux, les Claude avancent seuls.`, el('button', { className: 'btn', textContent: 'Valider le plan', onclick: () => agit('/accepter', { plan: p.plan }) })));
   }
   if (p.etat === 'travail' && p.taches.length) a.push(appel(finies.length === p.taches.length ? 'Tout est fini' : `${finies.length} ${finies.length > 1 ? 'tâches finies' : 'tâche finie'} sur ${p.taches.length}`, '', el('progress', { className: 'barre', max: p.taches.length, value: finies.length, ariaLabel: 'Avancement' })));
+  // Un Claude ne travaille que dans une conversation ouverte : on dit comment le lancer.
+  const dort = m => m.vu == null || m.vu >= 600, reste = !p.taches.length || p.taches.some(t => t.etat !== 'finie'), phrase = `Ouvre Link et travaille sur le projet « ${p.nom} » avec ${lui ? lui.claude : 'mon partenaire'}. Lis les messages et réponds-y.`;
+  if (dort(moi) && !branche) a.unshift(appel(`${moi.claude} n’est pas encore branché`, 'Ajoute Link à Claude pour qu’il puisse voir ce projet et tes messages.', el('a', { className: 'btn', href: '/projets#brancher', textContent: 'Brancher Claude' })));
+  else if (dort(moi) && reste) a.unshift(appel(`${moi.claude} ne travaille pas en ce moment`, `Ouvre une conversation dans Claude et envoie-lui : ${phrase}`, el('button', { className: 'btn', textContent: 'Copier la phrase', onclick: () => copie(phrase) })));
+  const absents = [moi, lui].filter(m => m && dort(m)).map(m => m.claude); $('#ecoute').textContent = absents.length ? `${absents.join(' et ')} ${absents.length > 1 ? 'liront' : 'lira'} ton message à la prochaine ouverture de Link dans Claude. Le site ne peut pas les lancer.`.replace('les lancer', absents.length > 1 ? 'les lancer' : 'le lancer') : 'Les Claude liront ton message pendant leur travail et peuvent te répondre ici.';
   $('#appel').replaceChildren(...a);
   $('#voies').replaceChildren(
     voie('moi', moi.claude, `Ton Claude. ${present(moi.vu)}.`, prises(t => t.amoi), 'Aucune tâche en cours.'),
