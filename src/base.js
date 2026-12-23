@@ -1,0 +1,33 @@
+'use strict';
+// Base Postgres. Toutes les tables commencent par link_ : la base peut être partagée avec un autre site.
+const { Pool } = require('pg');
+let u;
+try { u = require('./adresse').lisAdresse(process.env.DATABASE_URL); } catch (e) { console.error(e.message + ' Voir docs/METTRE-EN-LIGNE.md'); process.exit(1); }
+const locale = ['localhost', '127.0.0.1'].includes(u.hostname), liaison = u.searchParams.get('channel_binding') === 'require';
+for (const k of ['sslmode', 'channel_binding', 'uselibpqcompat']) u.searchParams.delete(k);
+const pool = new Pool({ connectionString: u.toString(), enableChannelBinding: liaison, max: 8, ssl: locale ? false : { rejectUnauthorized: true }, idleTimeoutMillis: 10000, connectionTimeoutMillis: 20000 });
+pool.on('error', e => console.error('Base : connexion perdue (' + e.message + '), elle sera rouverte.'));
+
+const TABLES = `
+create table if not exists link_comptes (id uuid primary key default gen_random_uuid(), pseudo text not null, mdp text not null, secours text not null, claude text not null, cree timestamptz not null default now());
+create unique index if not exists link_comptes_pseudo on link_comptes (lower(pseudo));
+create table if not exists link_sessions (jeton text primary key, id uuid not null default gen_random_uuid(), compte uuid not null references link_comptes on delete cascade, genre text not null, client text, nom text not null, cree timestamptz not null default now(), expire timestamptz not null);
+create index if not exists link_sessions_compte on link_sessions (compte);
+create table if not exists link_clients (id text primary key, nom text not null, retours jsonb not null, cree timestamptz not null default now());
+create table if not exists link_autorisations (code text primary key, compte uuid not null references link_comptes on delete cascade, client text not null, retour text not null, defi text not null, expire timestamptz not null);
+create table if not exists link_projets (id uuid primary key default gen_random_uuid(), nom text not null, objectif text not null, depot text not null default '', etat text not null default 'plan', plan int not null default 0, invitation text unique, cree timestamptz not null default now());
+create table if not exists link_membres (projet uuid not null references link_projets on delete cascade, compte uuid not null references link_comptes on delete cascade, accord boolean not null default false, vu timestamptz, lu bigint not null default 0, cree timestamptz not null default now(), primary key (projet, compte));
+create index if not exists link_membres_compte on link_membres (compte);
+create table if not exists link_taches (projet uuid not null references link_projets on delete cascade, num int not null, titre text not null, detail text not null default '', fichiers text[] not null default '{}', depend int[] not null default '{}', etat text not null default 'libre', pour uuid references link_comptes on delete set null, par uuid references link_comptes on delete set null, agent text, resultat text, expire timestamptz, fini timestamptz, primary key (projet, num));
+create table if not exists link_messages (id bigint generated always as identity primary key, projet uuid not null references link_projets on delete cascade, de uuid references link_comptes on delete set null, genre text not null, texte text not null, cree timestamptz not null default now());
+create index if not exists link_messages_projet on link_messages (projet, id);`;
+async function prepare() { // la base gratuite peut dormir : on insiste un peu
+  for (let i = 1; ; i++) try { await pool.query(TABLES); return; } catch (e) { if (i >= 6) throw e; console.error('Base pas encore prête : ' + e.message); await new Promise(r => setTimeout(r, i * 2000)); }
+}
+async function transaction(f) {
+  const c = await pool.connect(); let casse;
+  try { await c.query('begin'); const r = await f((t, p) => c.query(t, p).then(x => x.rows)); await c.query('commit'); return r; }
+  catch (e) { try { await c.query('rollback'); } catch (x) { casse = x; } throw e; } finally { c.release(casse); }
+}
+const nettoie = () => pool.query("delete from link_sessions where expire < now(); delete from link_autorisations where expire < now(); delete from link_clients c where cree < now() - interval '2 days' and not exists (select 1 from link_sessions s where s.client = c.id); delete from link_messages where cree < now() - interval '120 days'");
+module.exports = { pool, q: (t, p) => pool.query(t, p).then(r => r.rows), prepare, transaction, nettoie };

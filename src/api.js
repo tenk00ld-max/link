@@ -1,0 +1,20 @@
+'use strict';
+// Ce que le site demande au cœur.
+const { Router } = require('express'), P = require('./projets'), { connecte } = require('./comptes'), { base } = require('./oauth');
+const r = Router(); r.use('/api/projets', connecte);
+r.get('/api/adresse', (_q, res) => res.json({ mcp: base() + '/mcp' }));
+r.get('/api/projets', async (req, res) => res.json(await P.liste(req.s)));
+r.post('/api/projets', async (req, res) => res.json(await P.creer(req.s, req.body)));
+r.post('/api/projets/rejoindre', async (req, res) => res.json(await P.rejoindre(req.s, req.body.code)));
+r.get('/api/projets/:id', async (req, res) => res.json(await P.etat(req.s, req.params.id, false, false)));
+r.post('/api/projets/:id/accepter', async (req, res) => res.json(await P.accepter(req.s, req.params.id, req.body.plan)));
+r.post('/api/projets/:id/message', async (req, res) => res.json(await P.ecrire(req.s, req.params.id, req.body.texte, false)));
+r.post('/api/projets/:id/retirer', async (req, res) => res.json(await P.modifier(req.s, req.params.id, +req.body.num, { supprimer: true }, false)));
+r.post('/api/projets/:id/quitter', async (req, res) => res.json(await P.quitter(req.s, req.params.id)));
+r.get('/api/projets/:id/flux', async (req, res) => {
+  const id = req.params.id; await P.avec(req.s, id, false, async () => {});
+  res.set({ 'Content-Type': 'text/event-stream', 'Cache-Control': 'no-store', 'X-Accel-Buffering': 'no' }); res.write('retry: 3000\ndata: bonjour\n\n');
+  const f = () => res.write('data: change\n\n'), t = setInterval(() => res.write(': ici\n\n'), 25000); P.signal.on(id, f);
+  res.on('close', () => { P.signal.off(id, f); clearInterval(t); });
+});
+module.exports = { routes: r };
