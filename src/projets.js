@@ -183,6 +183,7 @@ const courrier = (qui, id) => avec(qui, id, true, async x => {
   const avant = +x.moi.recu || 0; if (l.length && +l.at(-1).id > avant) { await x.db('update link_membres set recu = $3 where projet = $1 and compte = $2', [id, qui.compte, l.at(-1).id]); x.remue(); }
   return l.map(m => ({ ...message(m, x), rappel: +m.id <= avant }));
 });
+const agentsEnCours = async (qui, id) => (await q("select 1 from link_taches where projet = $1 and par = $2 and etat = 'en_cours' and agent is not null limit 1", [id, qui.compte])).length > 0;
 const ecrire = (qui, id, texte, parClaude) => { limite('msg' + qui.compte, 200); return avec(qui, id, parClaude, async x => { if (parClaude) await x.db(`update link_membres set repondu = greatest(coalesce(recu, 0), ${REPONDU}) where projet = $1 and compte = $2`, [id, qui.compte]); await x.dit(parClaude ? 'claude' : 'humain', txt(texte, 4000, 'le message'), qui.compte); return { ok: true }; }); };
 
 /* ---------- Le savoir commun du projet ---------- */
@@ -209,4 +210,4 @@ async function attendre(qui, id, ms, coupe) {
     } finally { signal.off(id, f); }
   }
 }
-module.exports = { signal, liste, creer, rejoindre, quitter, etat, proposer, modifier, accepter, prendre, clore, avancer, reglages, ecrire, courrier, retenir, savoirs, attendre, avec };
+module.exports = { signal, liste, creer, rejoindre, quitter, etat, proposer, modifier, accepter, prendre, clore, avancer, reglages, ecrire, courrier, agentsEnCours, retenir, savoirs, attendre, avec };

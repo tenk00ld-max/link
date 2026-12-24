@@ -113,10 +113,14 @@ test('un message d’une personne attend toujours une réponse', async () => {
   const etat = async () => (await site(a, '/api/projets/' + id)).messages.filter(m => m.genre === 'humain').at(-1).recu, R = /À RÉPONDRE MAINTENANT/;
   await outil(a, 'link_message', { texte: 'ok' }); await outil(b, 'link_message', { texte: 'ok' }); assert.doesNotMatch((await outil(a, 'link_etat')).t, R);
   await site(a, `/api/projets/${id}/message`, { texte: 'Vous m’entendez ?' }); assert.deepEqual(await etat(), []);
-  await outil(b, 'link_avancer', { tache: 4, etape: 'teste' }); assert.deepEqual(await etat(), []); // un agent ne prend pas le message
+  assert.doesNotMatch((await outil(b, 'link_avancer', { tache: 4, etape: 'teste', agent: 'essai' })).t, R); assert.doesNotMatch((await outil(b, 'link_brief', { tache: 4 })).t, R); assert.deepEqual(await etat(), []); // un agent ne prend pas le message
   await outil(b, 'link_message', { texte: 'autre sujet' }); assert.deepEqual(await etat(), ['Dan']); assert.match((await outil(b, 'link_etat')).t, R); // écrit avant de l'avoir reçu : ce n'était pas une réponse
   assert.match((await outil(b, 'link_attendre')).t, /À RÉPONDRE[^]*Vous m’entendez/); await outil(b, 'link_message', { texte: 'Bien reçu' }); assert.doesNotMatch((await outil(b, 'link_etat')).t, R);
-  assert.match((await outil(a, 'link_etat')).t, /Lea \(ta personne.*m’entendez/); assert.deepEqual((await etat()).sort(), ['Dan', 'Nova']); await outil(a, 'link_message', { texte: 'Bien reçu' }); assert.doesNotMatch((await outil(a, 'link_etat')).t, R);
+  assert.match((await outil(a, 'link_savoir', { requete: 'x' })).t, /Lea \(ta personne.*m’entendez/); assert.deepEqual((await etat()).sort(), ['Dan', 'Nova']); await outil(a, 'link_message', { texte: 'Bien reçu' }); assert.doesNotMatch((await outil(a, 'link_etat')).t, R);
+});
+test('sans agents, link_avancer apporte les messages en pleine tâche', async () => {
+  await db.query('update link_taches set agent = null where num = 4'); await site(a, `/api/projets/${id}/message`, { texte: 'Et là ?' });
+  assert.match((await outil(b, 'link_avancer', { tache: 4, etape: 'relit' })).t, /^OK[^]*À RÉPONDRE[^]*Et là/); await outil(b, 'link_message', { texte: 'Reçu' }); assert.equal((await outil(b, 'link_avancer', { tache: 4, etape: 'finit' })).t, 'OK'); await outil(a, 'link_etat'); await outil(a, 'link_message', { texte: 'Reçu' });
 });
 test('enchaîner, modération et photo', async () => {
   await outil(a, 'link_proposer', { taches: [{ titre: 'Neuf A', fichiers: ['n/a.js'], pour: 'moi' }, { titre: 'Neuf B', fichiers: ['n/a.js'] }, { titre: 'Neuf C', fichiers: ['n/c.js'] }] });

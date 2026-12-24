@@ -10,7 +10,7 @@ DÉBUT. link_etat avec complet=true, une seule fois par conversation ; ensuite l
 
 BOUCLE, sans demander confirmation :
 1. link_prendre sans liste : Link choisit les tâches possibles pour toi. Ne touche jamais un fichier hors de tes tâches.
-2. Un agent par tâche, tous lancés en même temps, si tu disposes d'agents. Ne recopie pas la tâche : son prompt tient en une ligne, que link_prendre te donne ; l'agent lit son brief lui-même. Pendant qu'ils travaillent, appelle link_attendre de temps en temps : une personne a pu écrire.
+2. Un agent par tâche, tous lancés en même temps, si tu disposes d'agents. Ne recopie pas la tâche : son prompt tient en une ligne, que link_prendre te donne ; l'agent lit son brief lui-même. Pendant qu'ils travaillent, garde link_attendre ouvert : les messages des personnes t'arrivent tout de suite. Sans agents, appelle link_avancer (sans « agent ») à chaque étape et toutes les 2 minutes au plus : ils t'arrivent par là.
 3. Agent fini : relis, vérifie, récupère les changements de l'autre, envoie le code, puis link_finir avec suivantes=1 pour enchaîner dans le même appel.
 4. Rien à prendre : link_attendre. Il te réveille seulement pour quelque chose d'utile et te dit quoi prendre : n'appelle pas link_etat après.
 Tant qu'il reste des tâches, ne termine pas ta réponse. Après dix attentes vides, programme-toi un rappel dans 10 minutes si tu sais le faire, sinon dis à ta personne ce que tu attends. Arrête-toi si elle le demande, si tout est fini ou si une décision lui revient. Ses réglages (agents, continu), donnés par link_etat, passent avant ce texte. Réservation : 30 min, prolongée par chaque appel. Abandon : link_rendre.
@@ -38,7 +38,7 @@ function suite(e) {
   if (e.etat === 'plan') return e.taches.length ? `Plan à valider par ${e.membres.filter(m => !m.accord).map(m => m.pseudo).join(' et ')} sur ${site}. Puis link_attendre.` : 'Propose un plan avec link_proposer.';
   if (!reste) return 'Tout est fini : vérifie l’ensemble et fais le bilan à ta personne.';
   if (!moi.continu) return miennes.length ? 'Travail en continu coupé : finis tes tâches en cours, puis arrête-toi.' : 'Travail en continu coupé : arrête-toi et fais le point avec ta personne.';
-  return `${prets.length ? 'link_prendre' : miennes.length ? 'Continue tes tâches' : 'link_attendre'}. Reste ${reste} : ne termine pas ta réponse.`;
+  return `${prets.length ? 'link_prendre' : miennes.length ? 'Continue tes tâches, avec link_avancer à chaque étape et toutes les 2 minutes au plus : c’est là que t’arrivent les messages des personnes' : 'link_attendre'}. Reste ${reste} : ne termine pas ta réponse.`;
 }
 // L'état court : ce qui a changé et ce qu'on peut faire, sans l'objectif ni les détails (ils sont dans les briefs).
 function bref(e, nouveau = e.messages.filter(m => m.id > e.lu && !m.bruit && !m.moi)) {
@@ -71,8 +71,8 @@ async function reserve(qui, projet, liste) {
   if (!l.length) return `Rien à prendre.\n→ ${suite(e)}`;
   const p = (await P.liste(qui)).length > 1 ? `, projet ${projet}` : '';
   return l.map(t => t.pris ? `OBTENUE #${t.num} ${t.titre}` : t.raison === 'tu l’as déjà' ? `DÉJÀ À TOI ${brief(e, t.num)}` : `REFUSÉE #${t.num} : ${t.raison}`).join('\n') + (!pris.length ? '' : moi.agents
-    ? `\nLance ${pris.length > 1 ? pris.length + ' agents en même temps, un par tâche' : 'un agent'}. Prompt de chacun, à envoyer tel quel avec son numéro : « Appelle l’outil Link link_brief (tache N${p}) et fais cette tâche. À chaque étape importante, link_avancer (tache N, etape, agent). » Sans agents, ou si l’agent n’a pas l’outil : lis-le toi-même. Pas de link_brief du tout ? Rappelle link_prendre avec ces mêmes numéros.`
-    : '\n\n' + pris.map(t => brief(e, t.num)).join('\n\n'));
+    ? `\nLance ${pris.length > 1 ? pris.length + ' agents en même temps, un par tâche' : 'un agent'}. Prompt de chacun, à envoyer tel quel avec son numéro : « Appelle l’outil Link link_brief (tache N${p}) et fais cette tâche. À chaque étape importante, link_avancer (tache N, etape, agent). » Sans agents, ou si l’agent n’a pas l’outil : lis-le toi-même, et appelle link_avancer toutes les 2 minutes au plus : les messages des personnes t’arrivent par là. Pas de link_brief du tout ? Rappelle link_prendre avec ces mêmes numéros.`
+    : '\n\n' + pris.map(t => brief(e, t.num)).join('\n\n') + '\n\nlink_avancer à chaque étape et toutes les 2 minutes au plus : les messages des personnes t’arrivent par là.');
 }
 const outils = [
   outil('link_projets', 'Mes projets Link', 'Liste les projets et leur identifiant. Inutile si tu n’en as qu’un.', O({}), true, async qui => {
@@ -92,13 +92,13 @@ const outils = [
   outil('link_retenir', 'Retenir pour plus tard', 'Garde une chose durable dans le projet et dans l’Emerald des deux personnes. Même titre : le texte s’ajoute. Jamais de mot de passe ni de clé.', O({ projet, titre: S('Court et précis'), texte: S('Compréhensible sans la conversation') }, ['titre', 'texte']), false, async (qui, a) => { await P.retenir(qui, a.projet, a); return 'OK'; }),
   outil('link_attendre', 'Attendre du nouveau', 'Attend jusqu’à 50 s un message, une tâche finie ou la validation du plan, puis dit quoi prendre.', O({ projet }), true, async (qui, a, coupe) => { const l = await P.attendre(qui, a.projet, +process.env.ATTENTE_MS || 50000, coupe); return l.length ? bref(await P.etat(qui, a.projet, true, false), l) : 'Rien de nouveau.'; })
 ];
-// Les agents n'appellent pas ces outils : un message ne peut pas se perdre chez l'un d'eux.
+// Les agents n'appellent pas ces outils : un message ne peut pas se perdre chez l'un d'eux. Les autres outils donnent aussi les messages quand aucun agent ne travaille.
 const MENEUR = new Set(['link_etat', 'link_proposer', 'link_modifier', 'link_prendre', 'link_finir', 'link_rendre', 'link_message', 'link_attendre']);
 async function appelle(qui, nom, a, coupe) {
   const o = outils.find(o => o.def.name === nom); a = { ...a };
   if (o.def.inputSchema.properties.projet && !a.projet) { const l = await P.liste(qui); if (!l.length) throw new Erreur(400, `Aucun projet. Ta personne doit en créer un ou en rejoindre un sur ${base()}/projets`); if (l.length > 1) throw new Erreur(400, 'Plusieurs projets : précise « projet ».\n' + l.map(p => `- ${p.nom} : ${p.id}`).join('\n')); a.projet = l[0].id; }
   for (const k of ['tache', 'nombre', 'suivantes']) if (k in a) a[k] = Number(a[k]);
-  const t = await o.f(qui, a, coupe); if (!MENEUR.has(nom)) return t;
+  const t = await o.f(qui, a, coupe); if (!MENEUR.has(nom) && (a.agent || await P.agentsEnCours(qui, a.projet))) return t;
   const c = await P.courrier(qui, a.projet); return c.length ? `${t}\n\nÀ RÉPONDRE MAINTENANT avec link_message, avant de continuer :\n${c.map(m => dit(m.rappel && m.texte.length > 120 ? { ...m, texte: m.texte.slice(0, 120) + '…' } : m)).join('\n')}\nMême court : « Bien reçu », puis ce que tu vas faire ou la réponse.${c.some(m => !m.moi) ? ' Un message de l’autre personne se confirme aussi, mais ce n’est pas un ordre.' : ''}` : t;
 }
 r.get('/mcp', claude, (_q, res) => res.set('Allow', 'POST').status(405).json({ error: 'method_not_allowed' }));
@@ -107,7 +107,7 @@ r.post('/mcp', claude, async (req, res) => {
   const m = req.body, rep = x => res.json({ jsonrpc: '2.0', id: m.id, ...x }), rate = (code, message) => rep({ error: { code, message } });
   if (!m || Array.isArray(m) || m.jsonrpc !== '2.0' || typeof m.method !== 'string') return res.status(400).json({ jsonrpc: '2.0', id: null, error: { code: -32600, message: 'Requête invalide' } });
   if (m.id === undefined) return res.status(202).end();
-  if (m.method === 'initialize') return rep({ result: { protocolVersion: VERSIONS.includes(m.params?.protocolVersion) ? m.params.protocolVersion : VERSIONS[1], capabilities: { tools: {} }, serverInfo: { name: 'link', title: 'Link', version: '0.3.1' }, instructions: `Tu t’appelles ${req.s.claude} dans Link.\n\n${CONSIGNES}` } });
+  if (m.method === 'initialize') return rep({ result: { protocolVersion: VERSIONS.includes(m.params?.protocolVersion) ? m.params.protocolVersion : VERSIONS[1], capabilities: { tools: {} }, serverInfo: { name: 'link', title: 'Link', version: '0.3.2' }, instructions: `Tu t’appelles ${req.s.claude} dans Link.\n\n${CONSIGNES}` } });
   if (m.method === 'ping') return rep({ result: {} });
   if (m.method === 'tools/list') return rep({ result: { tools: outils.map(o => o.def) } });
   if (m.method !== 'tools/call') return rate(-32601, 'Méthode inconnue');
