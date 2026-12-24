@@ -27,6 +27,10 @@ alter table link_taches add column if not exists etape text;
 alter table link_membres add column if not exists auto boolean not null default false;
 alter table link_membres add column if not exists recu bigint;
 alter table link_membres add column if not exists repondu bigint;
+create table if not exists link_fichiers (id bigint generated always as identity primary key, projet uuid not null references link_projets on delete cascade, message bigint references link_messages on delete cascade, de uuid references link_comptes on delete set null, nom text not null, type text not null, taille int not null, contenu bytea not null, apercu bytea, cle text not null, cree timestamptz not null default now());
+alter table link_fichiers alter column contenu set storage external;
+create index if not exists link_fichiers_message on link_fichiers (message);
+create index if not exists link_fichiers_projet on link_fichiers (projet);
 alter table link_membres add column if not exists dort timestamptz;
 alter table link_membres add column if not exists motif text;
 alter table link_membres add column if not exists reveil timestamptz;
@@ -47,5 +51,5 @@ async function transaction(f) {
   try { await c.query('begin'); const r = await f((t, p) => c.query(t, p).then(x => x.rows)); await c.query('commit'); return r; }
   catch (e) { try { await c.query('rollback'); } catch (x) { casse = x; } throw e; } finally { c.release(casse); }
 }
-const nettoie = () => pool.query("delete from link_sessions where expire < now(); delete from link_autorisations where expire < now(); delete from link_clients c where cree < now() - interval '2 days' and not exists (select 1 from link_sessions s where s.client = c.id); delete from link_messages where cree < now() - interval '120 days'");
+const nettoie = () => pool.query("delete from link_sessions where expire < now(); delete from link_autorisations where expire < now(); delete from link_clients c where cree < now() - interval '2 days' and not exists (select 1 from link_sessions s where s.client = c.id); delete from link_messages where cree < now() - interval '120 days'; delete from link_fichiers where message is null and cree < now() - interval '1 day'");
 module.exports = { pool, q: (t, p) => pool.query(t, p).then(r => r.rows), prepare, transaction, nettoie };

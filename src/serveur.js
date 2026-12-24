@@ -5,21 +5,21 @@ app.disable('x-powered-by'); if (prod) app.set('trust proxy', 1);
 app.use((_q, res, next) => { res.set({ 'Content-Security-Policy': "default-src 'self'; img-src 'self' data:; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'", 'X-Content-Type-Options': 'nosniff', 'Referrer-Policy': 'same-origin', ...(prod && { 'Strict-Transport-Security': 'max-age=31536000' }) }); next(); });
 app.use('/api', (req, res, next) => {
   res.set('Cache-Control', 'no-store'); if (req.method === 'GET') return next();
-  if (!req.is('application/json')) throw new Erreur(415, 'Format attendu : JSON.');
+  if (!req.is('application/json') && !(/\/(fichiers|apercu)$/.test(req.path) && req.is('application/octet-stream'))) throw new Erreur(415, 'Format attendu : JSON.');
   // Une autre page web ne peut pas agir à la place de la personne connectée.
   let ok = false; try { ok = new URL(req.headers.origin).host === req.headers.host; } catch {} if (!ok) throw new Erreur(403, 'Requête refusée.');
   next();
 });
 app.use(express.json({ limit: '300kb' })); app.use('/api', (req, _res, next) => { req.body ??= {}; next(); });
 app.get('/api/etat', (_q, res) => res.json({ ok: true }));
-for (const m of ['./comptes', './oauth', './emerald', './mcp', './api']) app.use(require(m).routes);
+for (const m of ['./comptes', './oauth', './emerald', './fichiers', './mcp', './api']) app.use(require(m).routes);
 app.use('/api', () => { throw new Erreur(404, 'Adresse inconnue.'); });
 app.use(express.static(web, { extensions: ['html'], setHeaders: (res, f) => res.set('Cache-Control', f.endsWith('.woff2') ? 'public, max-age=604800' : 'no-cache') }));
 app.use((_q, res) => res.status(404).sendFile(path.join(web, '404.html')));
 app.use((e, _q, res, _n) => {
   if (res.headersSent) return res.end();
   if (e instanceof Erreur) return res.status(e.statut).json({ erreur: e.message, ...(e.champ && { champ: e.champ }) });
-  if (e.type || (e.status && e.status < 500)) return res.status(e.status || 400).json({ erreur: e.type === 'entity.too.large' ? 'Envoi trop gros.' : 'Requête illisible.' });
+  if (e.type || (e.status && e.status < 500)) return res.status(e.status || 400).json({ erreur: e.type === 'entity.too.large' ? 'Envoi trop gros : 20 Mo au plus par fichier.' : 'Requête illisible.' });
   console.error(e); res.status(500).json({ erreur: 'Erreur du serveur. Réessaie dans un instant.' });
 });
 prepare().then(() => {

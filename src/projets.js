@@ -17,7 +17,7 @@ async function avec(qui, id, parClaude, f) {
     const membres = p ? await db('select m.*, c.pseudo, c.claude, c.ia, (select version from link_photos f where f.compte = c.id) as photo, m.dort is null and m.vu > now() - $2 * interval \'1 minute\' as present, extract(epoch from now() - m.dort)::int as sommeil, extract(epoch from now() - m.vu)::int as depuis from link_membres m join link_comptes c on c.id = m.compte where m.projet = $1 order by m.cree', [id, BAIL]) : [];
     const moi = membres.find(m => m.compte === qui.compte); if (!moi) throw new Erreur(404, 'Projet introuvable.');
     const x = { db, p, membres, moi, autres: membres.filter(m => m !== moi), nom: c => membres.find(m => m.compte === c)?.claude || 'un ancien membre',
-      async dit(genre, texte, de = null, pour = null) { bouge = true; await db('insert into link_messages (projet, de, genre, texte, pour) values ($1, $2, $3, $4, $5)', [id, de, genre, texte, pour]); },
+      async dit(genre, texte, de = null, pour = null) { bouge = true; return (await db('insert into link_messages (projet, de, genre, texte, pour) values ($1, $2, $3, $4, $5) returning id', [id, de, genre, texte, pour]))[0].id; },
       remue() { bouge = true; },
       async reveille() { if (!moi.dort) return; await db('update link_membres set dort = null, motif = null, reveil = null where projet = $1 and compte = $2', [id, moi.compte]); leve = moi.motif === 'credit'; moi.dort = moi.motif = moi.reveil = null; await x.dit('evenement', `${moi.claude} est de retour.`); },
       async retient(titre, texte, auteur) { // gardé dans le projet, et envoyé au coffre Emerald de chacun s'il en a relié un
@@ -108,7 +108,7 @@ function blocage(t, taches, x) {
 }
 async function etat(qui, id, parClaude, lit) {
   return avec(qui, id, parClaude, async x => {
-    const taches = await x.taches(), msgs = (await x.db('select * from (select * from link_messages where projet = $1 and ($3::uuid is null or pour is null or pour = $3 or de = $3) order by id desc limit $2) z order by id', [id, parClaude ? 30 : 80, parClaude ? qui.compte : null]));
+    const taches = await x.taches(), msgs = (await x.db('select * from (select * from link_messages where projet = $1 and ($3::uuid is null or pour is null or pour = $3 or de = $3) order by id desc limit $2) z order by id', [id, parClaude ? 30 : 80, parClaude ? qui.compte : null])); await joints(x, msgs);
     const r = { id, nom: x.p.nom, objectif: x.p.objectif, depot: x.p.depot, etat: x.p.etat, plan: x.p.plan, invitation: x.p.invitation, ancien: x.membres[0] === x.moi, lu: +x.moi.lu,
       membres: x.membres.map(m => ({ claude: m.claude, ia: m.ia, pseudo: m.pseudo, moi: m === x.moi, photo: m.photo, accord: m.accord || m.auto, auto: m.auto, agents: m.agents, continu: m.continu, vu: m.vu && m.depuis, dort: m.dort ? { motif: m.motif, reveil: m.reveil } : null })),
       taches: taches.map(t => ({ num: t.num, titre: t.titre, detail: t.detail, fichiers: t.fichiers, depend: t.depend, etat: t.etat, agent: t.agent, etape: t.etape, resultat: t.resultat, reprise: t.reprise, par: t.par && x.nom(t.par), pour: t.pour && x.nom(t.pour), amoi: t.par === qui.compte, pourmoi: t.pour === qui.compte, blocage: t.etat === 'libre' ? blocage(t, taches, x) : null })),
@@ -118,7 +118,12 @@ async function etat(qui, id, parClaude, lit) {
     return r;
   });
 }
-const message = (m, x) => ({ id: +m.id, genre: m.genre === 'debut' ? 'evenement' : m.genre, bruit: m.genre === 'debut', de: m.de ? (m.genre === 'humain' ? x.membres.find(o => o.compte === m.de)?.pseudo || 'un ancien membre' : x.nom(m.de)) : null, moi: m.de === x.moi.compte, texte: m.texte, cree: m.cree, pour: m.pour && x.nom(m.pour), ...(m.genre === 'claude' && (o => o && { ia: o.ia, chez: o.pseudo })(x.membres.find(o => o.compte === m.de))),
+// Les pièces jointes de ces messages, sans leur contenu.
+async function joints(x, l) {
+  const h = l.filter(m => m.genre === 'humain'); if (!h.length) return l; const { genre } = require('./fichiers');
+  for (const f of await x.db('select id, message, nom, type, length(contenu) as taille, apercu is not null as vue from link_fichiers where message = any($1) order by id', [h.map(m => m.id)])) (h.find(m => m.id === f.message).fichiers ||= []).push({ id: +f.id, nom: f.nom, genre: genre(f.type), taille: f.taille }); return l;
+}
+const message = (m, x) => ({ id: +m.id, ...(m.fichiers && { fichiers: m.fichiers }), genre: m.genre === 'debut' ? 'evenement' : m.genre, bruit: m.genre === 'debut', de: m.de ? (m.genre === 'humain' ? x.membres.find(o => o.compte === m.de)?.pseudo || 'un ancien membre' : x.nom(m.de)) : null, moi: m.de === x.moi.compte, texte: m.texte, cree: m.cree, pour: m.pour && x.nom(m.pour), ...(m.genre === 'claude' && (o => o && { ia: o.ia, chez: o.pseudo })(x.membres.find(o => o.compte === m.de))),
   ...(m.genre === 'humain' && { recu: x.membres.filter(o => (!m.pour || o.compte === m.pour) && (+o.recu >= +m.id || (+o.lu >= +m.id && o.cree < m.cree))).map(o => o.claude) }) });
 
 /* ---------- Le plan ---------- */
@@ -211,12 +216,14 @@ const reglages = (qui, id, d) => avec(qui, id, false, async x => {
 // Les messages des personnes restent signalés à un Claude tant qu'il n'y a pas répondu après les avoir reçus.
 const REPONDU = "coalesce(repondu, (select max(id) from link_messages where projet = $1 and de = $2 and genre = 'claude'), 0)";
 const courrier = (qui, id) => avec(qui, id, true, async x => {
-  const l = (await x.db(`select * from link_messages where projet = $1 and genre = 'humain' and (pour is null or pour = $2) and cree > now() - interval '7 days' and cree > $3 and id > (select ${REPONDU} from link_membres where projet = $1 and compte = $2) order by id desc limit 5`, [id, qui.compte, x.moi.cree])).reverse();
+  const l = (await x.db(`select * from link_messages where projet = $1 and genre = 'humain' and (pour is null or pour = $2) and cree > now() - interval '7 days' and cree > $3 and id > (select ${REPONDU} from link_membres where projet = $1 and compte = $2) order by id desc limit 5`, [id, qui.compte, x.moi.cree])).reverse(); await joints(x, l);
   const avant = +x.moi.recu || 0; if (l.length && +l.at(-1).id > avant) { await x.db('update link_membres set recu = $3 where projet = $1 and compte = $2', [id, qui.compte, l.at(-1).id]); x.remue(); }
   return l.map(m => ({ ...message(m, x), rappel: +m.id <= avant }));
 });
 const agentsEnCours = async (qui, id) => (await q("select 1 from link_taches where projet = $1 and par = $2 and etat = 'en_cours' and agent is not null limit 1", [id, qui.compte])).length > 0;
-const ecrire = (qui, id, texte, parClaude, pour) => { limite('msg' + qui.compte, 200); return avec(qui, id, parClaude, async x => { if (parClaude) await x.db(`update link_membres set repondu = greatest(coalesce(recu, 0), ${REPONDU}) where projet = $1 and compte = $2`, [id, qui.compte]); await x.dit(parClaude ? 'claude' : 'humain', txt(texte, 4000, 'le message'), qui.compte, pourQui(pour, x)); return { ok: true }; }); };
+const ecrire = (qui, id, texte, parClaude, pour, fichiers = []) => { limite('msg' + qui.compte, 200); return avec(qui, id, parClaude, async x => { if (parClaude) await x.db(`update link_membres set repondu = greatest(coalesce(recu, 0), ${REPONDU}) where projet = $1 and compte = $2`, [id, qui.compte]); if (!parClaude && typeof texte === 'string' && texte.trim().length > 30000) throw new Erreur(400, `Ton message fait ${texte.trim().length} caractères, le maximum est 30000. Envoie-le en plusieurs fois, ou joins-le en fichier.`); const f = Array.isArray(fichiers) ? [...new Set(fichiers.map(Number).filter(Number.isSafeInteger))] : []; if (f.length > 10) throw new Erreur(400, 'Dix fichiers au plus par message.');
+  const n = await x.dit(parClaude ? 'claude' : 'humain', f.length && !libre(texte, 9) ? '' : txt(texte, parClaude ? 4000 : 30000, 'le message'), qui.compte, pourQui(pour, x));
+  if (f.length && (await x.db('update link_fichiers set message = $1 where id = any($2) and projet = $3 and de = $4 and message is null returning id', [n, f, id, qui.compte])).length !== f.length) throw new Erreur(400, 'Un des fichiers n’est plus là. Ajoute-le de nouveau.'); return { ok: true }; }); };
 
 /* ---------- Le savoir commun du projet ---------- */
 const retenir = (qui, id, d) => { limite('ret' + qui.compte, 60); const titre = txt(d.titre, 80, 'le titre').replace(/\s+/g, ' '), texte = txt(d.texte, 4000, 'le texte'), sec = secretDans(titre + '\n' + texte); if (sec) throw new Erreur(400, `Refusé : le texte contient ${sec}. Note où le trouver, jamais sa valeur.`);
@@ -227,7 +234,7 @@ const savoirs = (qui, id) => avec(qui, id, true, x => x.db('select titre, texte,
 const nouveautes = (qui, id) => avec(qui, id, true, async x => {
   const m = await x.db("select * from link_messages where projet = $1 and id > $2 and (pour is null or pour = $3 or de = $3) order by id limit 50", [id, x.moi.lu, qui.compte]);
   if (m.length) await x.db('update link_membres set lu = $3 where projet = $1 and compte = $2', [id, qui.compte, m.at(-1).id]);
-  return m.filter(m => m.genre !== 'debut' && (m.de !== qui.compte || m.genre === 'humain')).map(m => message(m, x));
+  await joints(x, m); return m.filter(m => m.genre !== 'debut' && (m.de !== qui.compte || m.genre === 'humain')).map(m => message(m, x));
 });
 async function attendre(qui, id, ms, coupe) {
   const fin = Date.now() + ms;

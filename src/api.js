@@ -8,7 +8,7 @@ r.post('/api/projets', async (req, res) => res.json(await P.creer(req.s, req.bod
 r.post('/api/projets/rejoindre', async (req, res) => res.json(await P.rejoindre(req.s, req.body.code)));
 r.get('/api/projets/:id', async (req, res) => res.json(await P.etat(req.s, req.params.id, false, false)));
 r.post('/api/projets/:id/accepter', async (req, res) => res.json(await P.accepter(req.s, req.params.id, req.body.plan)));
-r.post('/api/projets/:id/message', async (req, res) => res.json(await P.ecrire(req.s, req.params.id, req.body.texte, false, req.body.pour)));
+r.post('/api/projets/:id/message', async (req, res) => res.json(await P.ecrire(req.s, req.params.id, req.body.texte, false, req.body.pour, req.body.fichiers)));
 r.post('/api/projets/:id/retirer', async (req, res) => res.json(await P.modifier(req.s, req.params.id, +req.body.num, { supprimer: true }, false)));
 r.post('/api/projets/:id/reglages', async (req, res) => res.json(await P.reglages(req.s, req.params.id, req.body)));
 r.post('/api/projets/:id/invitation', async (req, res) => res.json(await P.inviter(req.s, req.params.id, req.body.ouvre === true)));

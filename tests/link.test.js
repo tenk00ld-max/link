@@ -29,7 +29,7 @@ const outil = async (p, name, args = {}) => { const r = (await rpc(p, 'tools/cal
 
 test.before(async () => {
   await new Promise(ok => faux.listen(E.port, ok));
-  await db.query('drop table if exists link_emerald, link_envois, link_savoirs, link_photos, link_messages, link_taches, link_membres, link_projets, link_autorisations, link_clients, link_sessions, link_comptes');
+  await db.query('drop table if exists link_fichiers, link_emerald, link_envois, link_savoirs, link_photos, link_messages, link_taches, link_membres, link_projets, link_autorisations, link_clients, link_sessions, link_comptes');
   srv = spawn('node', ['src/serveur.js'], { env: { ...process.env, PORT, ATTENTE_MS: '1500', EMERALD_URL: 'http://localhost:' + E.port, PUBLIC_URL: '' }, stdio: ['ignore', 'pipe', 'inherit'] }); await new Promise(ok => srv.stdout.once('data', ok));
 });
 test.after(async () => { srv.kill(); faux.close(); faux.closeAllConnections(); await db.end(); });
@@ -53,7 +53,7 @@ test('connexion de Claude', async () => {
   assert.equal((await jeton(a.corps)).error, 'invalid_grant'); // un code ne sert qu'une fois
   const s = await jeton({ grant_type: 'refresh_token', refresh_token: a.suite, client_id: a.client }); assert.ok(s.access_token); a.jeton = s.access_token;
   assert.equal((await jeton({ grant_type: 'refresh_token', refresh_token: b.suite, client_id: a.client })).error, 'invalid_grant');
-  const i = await rpc(a, 'initialize', { protocolVersion: '2025-06-18' }); assert.match(i.result.instructions, /Nova/); assert.match(i.result.instructions, /réponds-lui toujours/); assert.equal((await rpc(a, 'tools/list')).result.tools.length, 14);
+  const i = await rpc(a, 'initialize', { protocolVersion: '2025-06-18' }); assert.match(i.result.instructions, /Nova/); assert.match(i.result.instructions, /réponds-lui toujours/); assert.equal((await rpc(a, 'tools/list')).result.tools.length, 15);
 });
 test('projet, invitation, plan', async () => {
   assert.match((await outil(a, 'link_etat')).t, /Aucun projet/);
@@ -160,12 +160,25 @@ test('endormie : crédit, silence, reprise et réveil', async () => {
   for (const p of [a, b, c]) await site(p, T + '/quitter', {}); await site(b, `/api/projets/${autre.id}/quitter`, {});
   assert.equal((await site(a, '/api/projets/' + id)).taches.find(t => t.num === 4).etat, 'libre'); assert.match((await outil(b, 'link_prendre', { taches: [{ num: 4 }] })).t, /OBTENUE #4/); // son autre projet aussi avait été libéré
 });
+test('pièces jointes et messages longs', async () => {
+  const s = await site(a, '/api/projets', { nom: 'Fichiers', objectif: 'x' }), T = `/api/projets/${s.id}`; await site(b, '/api/projets/rejoindre', { code: s.invitation }); const o = (p, n, d) => outil(p, n, { projet: 'Fichiers', ...d });
+  const monte = async (p, nom, corps, plus) => { const r = await fetch(`${U}${T}/fichiers?nom=${encodeURIComponent(nom)}`, { method: 'POST', headers: { origin: U, 'content-type': 'application/octet-stream', cookie: p.cookie, ...plus }, body: corps }); return { s: r.status, ...(await r.json()) }; }, png = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==', 'base64'), son = crypto.randomBytes(2.5 * 1048576);
+  const i = await monte(a, '../hé«ros».png', png), w = await monte(a, 'saut.wav', son), t = await monte(a, 'notes.md', '# Idées\nligne 2'); assert.equal(i.genre, 'image'); assert.equal(i.nom, '.. hé ros .png'); assert.equal(w.genre, 'audio'); assert.equal(t.genre, 'text');
+  assert.equal((await monte(c, 'x.txt', 'x')).s, 404); assert.equal((await monte(a, 'x.txt', '')).s, 400); assert.equal((await monte(a, 'x.txt', 'x', { origin: 'https://mechant.fr' })).s, 403); assert.equal((await monte(a, 'gros.bin', Buffer.alloc(20 * 1048576 + 1))).s, 413);
+  assert.equal((await site(b, T + '/message', { texte: 'vol', fichiers: [i.id] })).s, 400); assert.equal((await site(a, T + '/message', { texte: '  ' })).s, 400); const long = 'Ligne 1\nLigne 2\n' + 'x'.repeat(29000); assert.match((await site(a, T + '/message', { texte: 'x'.repeat(30001) })).erreur, /30001.*30000/); assert.equal((await site(a, T + '/message', { texte: long, fichiers: [i.id, w.id, t.id] })).s, 200);
+  const m = (await site(b, T)).messages.at(-1); assert.equal(m.texte, long); assert.deepEqual(m.fichiers.map(f => f.id), [i.id, w.id, t.id]);
+  const lis = (p, id, h) => fetch(`${U}/api/fichiers/${id}`, { headers: { cookie: p.cookie, ...h } }); assert.deepEqual(Buffer.from(await (await lis(b, w.id)).arrayBuffer()), son); assert.equal((await lis(c, w.id)).status, 404); const bout = await lis(b, w.id, { range: 'bytes=10-19' }); assert.equal(bout.status, 206); assert.deepEqual(Buffer.from(await bout.arrayBuffer()), son.subarray(10, 20)); assert.match((await lis(b, t.id)).headers.get('content-disposition'), /^attachment/);
+  assert.match((await o(b, 'link_etat')).t, new RegExp(`fichier n° ${i.id} .*image.*fichier n° ${w.id} saut\\.wav, son, 2,5 Mo.*link_fichier`)); const im = (await rpc(b, 'tools/call', { name: 'link_fichier', arguments: { projet: 'Fichiers', fichier: i.id } })).result.content; assert.equal(im[1].type, 'image'); assert.equal(im[1].data, png.toString('base64')); assert.match((await o(b, 'link_fichier', { fichier: t.id })).t, /# Idées\nligne 2/);
+  const u = /http\S+\/f\/\S+/.exec((await o(b, 'link_fichier', { fichier: w.id })).t)[0].replace(/^https?:\/\/[^/]+/, U); assert.deepEqual(Buffer.from(await (await fetch(u)).arrayBuffer()), son); assert.equal((await fetch(u.slice(0, -1) + (u.endsWith('A') ? 'B' : 'A'))).status, 404); assert.equal((await fetch(u.replace(/\/(\d{10})\//, (_, n) => `/${+n + 999}/`))).status, 404);
+  const g = await monte(a, 'prive.txt', 'pour moi'); await site(a, T + '/message', { texte: '', pour: 'moi', fichiers: [g.id] }); assert.equal((await o(b, 'link_fichier', { fichier: g.id })).e, true); assert.equal((await site(b, `/api/fichiers/${g.id}/supprime`, {})).s, 404); assert.equal((await site(a, `/api/fichiers/${g.id}/supprime`, {})).s, 200); assert.equal((await lis(a, g.id)).status, 404);
+  for (const p of [a, b]) await site(p, T + '/quitter', {}); assert.equal((await db.query('select 1 from link_fichiers')).rowCount, 0);
+});
 test('un Codex et un Claude ensemble', async () => {
   const ia = async p => (await site(a, '/api/projets/' + id)).membres.find(m => m.pseudo === p.pseudo).ia, avant = b.jeton; assert.equal(await ia(b), 'Claude');
   await branche(b, 'http://127.0.0.1:41529/callback', 'Codex'); assert.match((await rpc(b, 'initialize', {})).result.instructions, /Claude, Codex ou ChatGPT/); assert.equal(await ia(b), 'Codex'); assert.equal(await ia(a), 'Claude'); assert.equal((await site(b, '/api/moi')).ia, 'Codex');
   assert.match((await outil(a, 'link_etat', { complet: true })).t, /\(Codex\), pour Max/); const l = await outil(b, 'link_projets'); assert.equal(l.e, false); assert.match(l.t, /le Codex de Max/);
   await outil(b, 'link_message', { texte: 'ici codex' }); assert.equal((await site(a, '/api/projets/' + id)).messages.at(-1).ia, 'Codex'); await outil(a, 'link_etat'); assert.equal((await site(b, '/api/ia', { ia: 'Autre' })).s, 400); assert.equal((await site(b, '/api/ia', { ia: 'Claude' })).ia, 'Claude'); assert.equal(await ia(b), 'Claude'); await outil(b, 'link_projets'); assert.equal(await ia(b), 'Codex');
-  for (const r of ['https://chatgpt.com/connector_platform_oauth_redirect', 'https://chatgpt.com/connector/oauth/aB-3_x']) { await branche(b, r, 'Un autre nom'); assert.equal((await rpc(b, 'tools/list')).result.tools.length, 14); assert.equal(await ia(b), 'ChatGPT'); }
+  for (const r of ['https://chatgpt.com/connector_platform_oauth_redirect', 'https://chatgpt.com/connector/oauth/aB-3_x']) { await branche(b, r, 'Un autre nom'); assert.equal((await rpc(b, 'tools/list')).result.tools.length, 15); assert.equal(await ia(b), 'ChatGPT'); }
   b.jeton = avant; await outil(b, 'link_projets'); assert.equal(await ia(b), 'Claude'); // l'IA affichée est la dernière utilisée
 });
 test('enchaîner, modération et photo', async () => {
