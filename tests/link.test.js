@@ -122,6 +122,13 @@ test('sans agents, link_avancer apporte les messages en pleine tâche', async ()
   await db.query('update link_taches set agent = null where num = 4'); await site(a, `/api/projets/${id}/message`, { texte: 'Et là ?' });
   assert.match((await outil(b, 'link_avancer', { tache: 4, etape: 'relit' })).t, /^OK[^]*À RÉPONDRE[^]*Et là/); await outil(b, 'link_message', { texte: 'Reçu' }); assert.equal((await outil(b, 'link_avancer', { tache: 4, etape: 'finit' })).t, 'OK'); await outil(a, 'link_etat'); await outil(a, 'link_message', { texte: 'Reçu' });
 });
+test('plusieurs projets : le nom suffit', async () => {
+  await outil(a, 'link_projets'); const s = await site(a, '/api/projets', { nom: 'Été  Test', objectif: 'x' });
+  let r = await outil(a, 'link_etat'); assert.equal(r.e, false); assert.match(r.t, /plusieurs projets[^]*- Jeu[^]*/); r = await outil(a, 'link_message', { texte: 'x' }); assert.equal(r.e, true); assert.match(r.t, /le nom suffit/);
+  for (const n of ['ete test', ' ÉTÉ TEST ', s.id, s.id.toUpperCase()]) { r = await outil(a, 'link_etat', { projet: n, complet: true }); assert.equal(r.e, false); assert.match(r.t, /Projet « Été  Test »/); }
+  r = await outil(a, 'link_etat', { projet: 'rien' }); assert.match(r.t, /Aucun projet « rien »/); r = await outil(b, 'link_etat', { projet: s.id }); assert.doesNotMatch(r.t, /Été/); // jamais le projet d'un autre
+  await site(a, `/api/projets/${s.id}/quitter`, {}); assert.equal((await outil(a, 'link_etat')).e, false);
+});
 test('un Codex et un Claude ensemble', async () => {
   const ia = async p => (await site(a, '/api/projets/' + id)).membres.find(m => m.pseudo === p.pseudo).ia, avant = b.jeton; assert.equal(await ia(b), 'Claude');
   await branche(b, 'http://127.0.0.1:41529/callback', 'Codex'); assert.match((await rpc(b, 'initialize', {})).result.instructions, /Claude, Codex ou ChatGPT/); assert.equal(await ia(b), 'Codex'); assert.equal(await ia(a), 'Claude'); assert.equal((await site(b, '/api/moi')).ia, 'Codex');
