@@ -39,6 +39,10 @@ alter table link_fichiers add column if not exists pret boolean not null default
 insert into link_morceaux (fichier, debut, contenu) select id, 0, contenu from link_fichiers where contenu is not null on conflict do nothing;
 update link_fichiers set plein = length(contenu), contenu = null where contenu is not null;
 alter table link_membres add column if not exists cle uuid not null default gen_random_uuid();
+create table if not exists link_abos (compte uuid primary key references link_comptes on delete cascade, client text not null, abo text not null, offre text not null, etat text not null);
+alter table link_taches add column if not exists pris timestamptz;
+alter table link_taches add column if not exists retenue boolean not null default false;
+alter table link_projets add column if not exists exemple boolean not null default false;
 alter table link_membres add column if not exists dort timestamptz;
 alter table link_membres add column if not exists motif text;
 alter table link_membres add column if not exists reveil timestamptz;

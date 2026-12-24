@@ -162,3 +162,12 @@ input[aria-invalid=true]{border-color:#ff6a4d!important;box-shadow:0 0 0 3px rgb
 .ecrire .joints li:not(.pret,.rate)::after{content:'';position:absolute;left:0;bottom:0;width:100%;height:3px;background:#8ba2ff;transform:scaleX(var(--av,0));transform-origin:0 0;transition:transform .2s}.joints .rate{box-shadow:inset 0 0 0 1.5px #ff6a4d!important}.joints .rate small{white-space:normal;color:var(--tcorail)}
 .oter{font:inherit;font-size:20px;line-height:1;flex:none;width:36px;height:36px;border:0;border-radius:50%;color:var(--encre);background:none;cursor:pointer;opacity:.7}.oter:hover{opacity:1;background:rgb(var(--l)/.12)}
 #fil .joints .vue{padding:0;background:none;box-shadow:none;border-radius:18px}.vue a{display:block}.vue :is(img,video){display:block;max-width:min(320px,calc(100vw - 74px));max-height:260px;border-radius:18px;background:rgb(var(--l)/.06)}.vue .oter{position:absolute;right:6px;top:6px;opacity:1;color:#fff;background:rgb(8 10 24/.66)}#fil .son{width:min(340px,100%)}.son .oter{margin-left:auto}.son audio{width:100%;height:42px}
+
+/* Le bilan : des faits, en grand */
+.bilan{display:flex;flex-wrap:wrap;gap:12px 40px;padding:18px 24px;border-radius:26px;background:var(--verre);box-shadow:inset 0 0 0 1px var(--trait)}.bilan li{display:grid;gap:2px}.bilan b{font-size:26px;font-weight:600;letter-spacing:-.02em}
+.finies a{color:var(--encre);overflow-wrap:anywhere}
+
+/* Les offres */
+.offres{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(270px,100%),1fr));gap:20px}.offre{display:grid;gap:16px;align-content:start;padding:28px;border-radius:28px;background:var(--verre);box-shadow:inset 0 0 0 1px var(--trait)}.offre.mienne{box-shadow:inset 0 0 0 2px var(--encre)}.offre .prix{display:flex;align-items:baseline;gap:8px}.offre .prix b{font-size:44px;font-weight:600;letter-spacing:-.03em}.offre ul{display:grid;gap:8px}.offre .btn{margin-top:6px;justify-self:start}
+.texte h2{margin-top:14px}
+.offres{margin:24px 0}.bilan{margin-bottom:12px}

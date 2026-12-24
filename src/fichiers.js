@@ -1,7 +1,7 @@
 'use strict';
 // Les pièces jointes des messages : images, sons, vidéos, documents, code. Gardées dans la base, lues par morceaux.
 const express = require('express'), crypto = require('crypto'), { q, transaction, VIEUX } = require('./base'), P = require('./projets'), { connecte } = require('./comptes'), { base } = require('./oauth'), { Erreur, jeton, limite, egal } = require('./outils');
-const MO = 1024 * 1024, MAX = 100 * MO, PROJET = 300 * MO, BASE = ((+process.env.BASE_MAX_MO || 512) - 40) * MO, TOTAL = (+process.env.FICHIERS_MAX_MO || 400) * MO, VUE = 3.5 * MO, BOUT = MO, PART = 4 * MO, r = express.Router();
+const MO = 1024 * 1024, BASE = ((+process.env.BASE_MAX_MO || 512) - 40) * MO, TOTAL = (+process.env.FICHIERS_MAX_MO || 400) * MO, VUE = 3.5 * MO, BOUT = MO, PART = 4 * MO, r = express.Router();
 const TYPES = { svg: 'image/svg+xml', mp3: 'audio/mpeg', wav: 'audio/wav', ogg: 'audio/ogg', oga: 'audio/ogg', opus: 'audio/ogg', m4a: 'audio/mp4', aac: 'audio/aac', flac: 'audio/flac', weba: 'audio/webm', mp4: 'video/mp4', m4v: 'video/mp4', mov: 'video/quicktime', webm: 'video/webm', pdf: 'application/pdf' };
 // Le contenu décide pour les images et le texte : un nom peut mentir.
 function type(nom, b) {
@@ -16,9 +16,9 @@ const nomPropre = v => (typeof v === 'string' ? v : '').normalize('NFC').replace
 const brut = express.raw({ type: 'application/octet-stream', limit: PART }), corps = req => { if (!Buffer.isBuffer(req.body) || !req.body.length) throw new Erreur(400, 'Ce fichier est vide.'); return req.body; };
 // La base est petite et partagée : on regarde la place qui reste vraiment avant d'accepter un fichier.
 async function ouvre(x, projet, compte, brutNom, taille) {
-  if (!Number.isSafeInteger(taille) || taille < 1) throw new Erreur(400, 'Ce fichier est vide.'); if (taille > MAX) throw new Erreur(413, 'Ce fichier dépasse 100 Mo. Mets plutôt un lien.');
+  if (!Number.isSafeInteger(taille) || taille < 1) throw new Erreur(400, 'Ce fichier est vide.'); const o = await require('./offres').limites(projet), PROJET = o.projet; if (taille > o.fichier) throw new Erreur(413, `Ce fichier dépasse ${poids(o.fichier).replace(',0', '')}. Mets plutôt un lien.`);
   await x("select pg_advisory_xact_lock(7340)"); await x(VIEUX); const [s] = await x("select coalesce(sum(taille), 0)::float8 as tout, coalesce(sum(taille) filter (where projet = $1), 0)::float8 as projet, (pg_database_size(current_database()) - pg_total_relation_size('link_fichiers') - pg_total_relation_size('link_morceaux'))::float8 as autre from link_fichiers", [projet]);
-  if (s.projet + taille > PROJET) throw new Erreur(413, `Ce projet garde 300 Mo de fichiers au plus : il reste ${poids(Math.max(0, PROJET - s.projet))}. Supprimes-en dans la conversation pour faire de la place.`);
+  if (s.projet + taille > PROJET) throw new Erreur(413, `Ce projet garde ${Math.round(PROJET / MO)} Mo de fichiers au plus : il reste ${poids(Math.max(0, PROJET - s.projet))}. Supprimes-en dans la conversation pour faire de la place.`);
   const reste = Math.min(TOTAL - s.tout, BASE - s.autre - s.tout); if (taille > reste) throw new Erreur(413, `Link n’a presque plus de place : il reste ${poids(Math.max(0, reste))}. Supprime des fichiers dans la conversation, ou mets un lien.`);
   const nom = nomPropre(brutNom), [f] = await x("insert into link_fichiers (projet, de, nom, type, taille, plein, pret, cle) values ($1, $2, $3, '', $4, $4, false, $5) returning id", [projet, compte, nom, taille, jeton()]); return { id: +f.id, nom, taille };
 }

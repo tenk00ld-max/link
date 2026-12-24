@@ -10,9 +10,9 @@ app.use('/api', (req, res, next) => {
   let ok = false; try { ok = new URL(req.headers.origin).host === req.headers.host; } catch {} if (!ok) throw new Erreur(403, 'Requête refusée.');
   next();
 });
-app.use(express.json({ limit: '300kb' })); app.use('/api', (req, _res, next) => { req.body ??= {}; next(); });
+app.use(require('./offres').entree); app.use(express.json({ limit: '300kb' })); app.use('/api', (req, _res, next) => { req.body ??= {}; next(); });
 app.get('/api/etat', (_q, res) => res.json({ ok: true }));
-for (const m of ['./comptes', './oauth', './emerald', './fichiers', './mcp', './api']) app.use(require(m).routes);
+for (const m of ['./comptes', './oauth', './emerald', './fichiers', './mcp', './offres', './api']) app.use(require(m).routes);
 app.use('/api', () => { throw new Erreur(404, 'Adresse inconnue.'); });
 app.use(express.static(web, { extensions: ['html'], setHeaders: (res, f) => res.set('Cache-Control', f.endsWith('.woff2') ? 'public, max-age=604800' : 'no-cache') }));
 app.use((_q, res) => res.status(404).sendFile(path.join(web, '404.html')));

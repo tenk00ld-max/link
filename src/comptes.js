@@ -67,7 +67,7 @@ r.post('/api/debrancher', connecte, async (req, res) => { await q("delete from l
 r.post('/api/compte/supprime', connecte, async (req, res) => {
   limite('suppr' + req.s.compte, 5); const [c] = await q('select mdp from link_comptes where id = $1', [req.s.compte]);
   if (!await verifieMdp(texte(req.body.mdp) && req.body.mdp, c?.mdp)) throw new Erreur(400, 'Mot de passe incorrect.');
-  const projets = require('./projets'); for (const p of await projets.liste(req.s)) await projets.quitter(req.s, p.id);
+  await require('./offres').sansAbo(req.s.compte); const projets = require('./projets'); for (const p of await projets.liste(req.s)) await projets.quitter(req.s, p.id);
   await require('./emerald').delie(req.s.compte); await q('delete from link_comptes where id = $1', [req.s.compte]); pose(res, '', 0); res.json({ ok: true });
 });
 module.exports = { routes: r, connecte, session, parJeton, texte };

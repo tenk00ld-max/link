@@ -65,7 +65,7 @@ const liste = qui => q(`select p.id, p.nom, p.etat, p.invitation, (select coales
 async function creer(qui, d) {
   const nom = txt(d.nom, 60, 'le nom du projet'), objectif = txt(d.objectif, 3000, 'l’objectif'), depot = libre(d.depot, 300);
   if (depot && !/^https:\/\/[^\s"'<>]+$/.test(depot)) throw new Erreur(400, 'L’adresse du dépôt doit commencer par https://');
-  limite('proj' + qui.compte, 20, 60);
+  limite('proj' + qui.compte, 20, 60); if (!d.taches) await require('./offres').peutCreer(qui.compte);
   return transaction(async db => { const [p] = await db('insert into link_projets (nom, objectif, depot, invitation) values ($1, $2, $3, $4) returning id, invitation', [nom, objectif, depot, code()]); await db('insert into link_membres (projet, compte) values ($1, $2)', [p.id, qui.compte]); return p; });
 }
 async function rejoindre(qui, brut) {
@@ -74,7 +74,7 @@ async function rejoindre(qui, brut) {
     const [p] = await db('select id from link_projets where invitation = $1 for update', [c]); if (!p) throw new Erreur(404, 'Code d’invitation inconnu, ou invitations fermées.');
     const m = await db('select m.compte, c.claude from link_membres m join link_comptes c on c.id = m.compte where projet = $1', [p.id]);
     if (m.some(x => x.compte === qui.compte)) throw new Erreur(400, 'Tu es déjà dans ce projet. Envoie ce code aux autres.');
-    if (m.length >= PLACES) throw new Erreur(400, `Ce projet a déjà ${PLACES} membres.`);
+    const { places } = await require('./offres').limites(p.id); if (m.length >= Math.min(PLACES, places)) throw new Erreur(400, `Ce projet a déjà ${Math.min(PLACES, places)} membres.${places < PLACES ? ' Un membre peut prendre une offre plus grande.' : ''}`);
     if (m.some(x => x.claude.toLowerCase() === qui.claude.toLowerCase())) throw new Erreur(400, `Une IA s’appelle déjà ${qui.claude} dans ce projet. Renomme la tienne dans ton profil, puis réessaie.`);
     await db('insert into link_membres (projet, compte, lu) values ($1, $2, coalesce((select max(id) from link_messages where projet = $1), 0))', [p.id, qui.compte]);
     await db('update link_membres set accord = false where projet = $1', [p.id]);
@@ -83,6 +83,17 @@ async function rejoindre(qui, brut) {
   change(id); return { id };
 }
 // Le code sert à tout le groupe, jusqu'à ce que quelqu'un ferme les invitations. Rouvrir donne un nouveau code.
+// Le projet d'exemple : ses tâches sont déjà là, et une personne seule peut le lancer.
+async function essayer(qui) {
+  const E = require('./exemple'), { id } = await creer(qui, E); await transaction(async db => { await db('update link_projets set exemple = true, plan = 1 where id = $1', [id]); let n = 0; for (const [titre, detail, f, depend] of E.taches) await db('insert into link_taches (projet, num, titre, detail, fichiers, depend) values ($1, $2, $3, $4, $5, $6)', [id, ++n, titre, detail, f.map(normalise), depend]); }); return { id };
+}
+/* Le bilan, à partir de ce qui s'est vraiment passé. « cumul » : la durée de chaque tâche finie, de sa réservation à sa fin.
+   « duree » : le temps écoulé pendant qu'au moins une avançait. L'écart, c'est le travail fait en même temps. */
+function bilan(taches) {
+  const l = taches.filter(t => t.etat === 'finie' && t.pris && t.fini).map(t => [+t.pris, +t.fini]).sort((a, b) => a[0] - b[0]); let cumul = 0, duree = 0, bout = 0;
+  for (const [a, z] of l) { cumul += z - a; duree += Math.max(0, z - Math.max(a, bout)); bout = Math.max(bout, z); }
+  return { taches: l.length, cumul: Math.round(cumul / 1000), duree: Math.round(duree / 1000), retenues: taches.filter(t => t.retenue).length };
+}
 const inviter = (qui, id, ouvre) => avec(qui, id, false, async x => { if (!!x.p.invitation === ouvre) return { ok: true }; await x.db('update link_projets set invitation = $2 where id = $1', [id, ouvre ? code() : null]); await x.dit('evenement', `${x.moi.pseudo} a ${ouvre ? 'ouvert' : 'fermé'} les invitations.`); return { ok: true }; });
 async function sort(x, id, m) {
   await x.db("update link_taches set etat = 'libre', par = null, agent = null, etape = null, expire = null where projet = $1 and par = $2 and etat = 'en_cours'", [id, m.compte]);
@@ -109,7 +120,7 @@ function blocage(t, taches, x) {
 async function etat(qui, id, parClaude, lit) {
   return avec(qui, id, parClaude, async x => {
     const taches = await x.taches(), msgs = (await x.db('select * from (select * from link_messages where projet = $1 and ($3::uuid is null or pour is null or pour = $3 or de = $3) order by id desc limit $2) z order by id', [id, parClaude ? 30 : 80, parClaude ? qui.compte : null])); await joints(x, msgs, parClaude);
-    const r = { id, nom: x.p.nom, objectif: x.p.objectif, depot: x.p.depot, etat: x.p.etat, plan: x.p.plan, invitation: x.p.invitation, ancien: x.membres[0] === x.moi, lu: +x.moi.lu,
+    const r = { id, nom: x.p.nom, objectif: x.p.objectif, depot: x.p.depot, etat: x.p.etat, plan: x.p.plan, invitation: x.p.invitation, ancien: x.membres[0] === x.moi, exemple: x.p.exemple, bilan: bilan(taches), lu: +x.moi.lu,
       membres: x.membres.map(m => ({ claude: m.claude, ia: m.ia, pseudo: m.pseudo, moi: m === x.moi, photo: m.photo, accord: m.accord || m.auto, auto: m.auto, agents: m.agents, continu: m.continu, vu: m.vu && m.depuis, dort: m.dort ? { motif: m.motif, reveil: m.reveil } : null })),
       taches: taches.map(t => ({ num: t.num, titre: t.titre, detail: t.detail, fichiers: t.fichiers, depend: t.depend, etat: t.etat, agent: t.agent, etape: t.etape, resultat: t.resultat, reprise: t.reprise, par: t.par && x.nom(t.par), pour: t.pour && x.nom(t.pour), amoi: t.par === qui.compte, pourmoi: t.pour === qui.compte, blocage: t.etat === 'libre' ? blocage(t, taches, x) : null })),
       savoirs: await x.db(`select titre, auteur${parClaude ? '' : ', texte'} from link_savoirs where projet = $1 order by id desc limit 200`, [id]),
@@ -132,7 +143,7 @@ const pourQui = (v, x) => { if (v == null || v === '' || v === 'libre') return n
 async function planChange(x, id) { if (x.p.etat === 'plan') { await x.db('update link_projets set plan = plan + 1 where id = $1', [id]); await x.db('update link_membres set accord = false where projet = $1', [id]); } }
 // Le travail démarre quand chacun a validé ce plan, ou a choisi sur le site de toujours valider.
 async function demarre(x, id) {
-  if (x.p.etat !== 'plan' || !(await x.taches()).length) return false; const m = await x.db('select accord, auto from link_membres where projet = $1', [id]); if (m.length < 2 || !m.every(o => o.accord || o.auto)) return false;
+  if (x.p.etat !== 'plan' || !(await x.taches()).length) return false; const m = await x.db('select accord, auto from link_membres where projet = $1', [id]); if ((m.length < 2 && !x.p.exemple) || !m.every(o => o.accord || o.auto)) return false;
   await x.db("update link_projets set etat = 'travail' where id = $1", [id]); x.p.etat = 'travail'; const seuls = x.membres.filter(o => o.auto).map(o => o.pseudo);
   await x.dit('evenement', `Le plan est validé${seuls.length ? ` (validation automatique de ${et(seuls)})` : ' par tout le monde'}. Le travail peut commencer.`); return true;
 }
@@ -162,7 +173,7 @@ const modifier = (qui, id, num, d, parClaude) => avec(qui, id, parClaude, async 
 });
 const accepter = (qui, id, plan) => avec(qui, id, false, async x => { // seulement depuis le site : un Claude ne valide pas à la place de sa personne
   if (x.p.etat !== 'plan') throw new Erreur(409, 'Le plan est déjà validé.');
-  if (!x.autres.length) throw new Erreur(409, 'Invite d’abord quelqu’un.');
+  if (!x.autres.length && !x.p.exemple) throw new Erreur(409, 'Invite d’abord quelqu’un.');
   if (!(await x.taches()).length) throw new Erreur(409, 'Il n’y a encore aucune tâche à valider.');
   if (plan !== x.p.plan) throw new Erreur(409, 'Le plan vient de changer. Relis-le avant de valider.');
   await x.db('update link_membres set accord = true where projet = $1 and compte = $2', [id, qui.compte]);
@@ -171,9 +182,11 @@ const accepter = (qui, id, plan) => avec(qui, id, false, async x => { // seuleme
 });
 
 /* ---------- Le travail ---------- */
-const enTravail = x => { if (x.p.etat !== 'travail') throw new Erreur(409, 'Le plan n’est pas encore validé par tout le monde sur le site. Attends leur accord.'); if (!x.autres.length) throw new Erreur(409, 'Il n’y a plus personne d’autre dans le projet. Invite quelqu’un pour continuer.'); };
+const enTravail = x => { if (x.p.etat !== 'travail') throw new Erreur(409, 'Le plan n’est pas encore validé par tout le monde sur le site. Attends leur accord.'); if (!x.autres.length && !x.p.exemple) throw new Erreur(409, 'Il n’y a plus personne d’autre dans le projet. Invite quelqu’un pour continuer.'); };
 const prendre = (qui, id, d) => avec(qui, id, true, async x => {
   enTravail(x); await x.reveille(); x.moi.present = true; const taches = await x.taches(), r = [];
+  const tenues = taches.filter(t => t.etat === 'libre' && !t.retenue && / touche une zone déjà prise /.test(blocage(t, taches, x) || '')).map(t => t.num); // un conflit que Link a empêché, compté une fois par tâche
+  if (tenues.length) await x.db('update link_taches set retenue = true where projet = $1 and num = any($2)', [id, tenues]);
   if (!Array.isArray(d)) { // sans liste : Link choisit, d'abord les tâches prévues pour ce Claude, puis les libres, sans zones communes. Sans nombre demandé : une part égale, pour que chacun ait du travail
     const dispo = taches.filter(t => t.etat === 'libre' && !blocage(t, taches, x)), amoi = dispo.filter(t => t.pour === qui.compte).length, part = Math.min(5, amoi + Math.ceil((dispo.length - amoi) / Math.max(1, x.membres.filter(m => m.present).length)));
     const max = Math.max(1, Math.min(20, +d || part)); d = []; const vues = [];
@@ -184,7 +197,7 @@ const prendre = (qui, id, d) => avec(qui, id, true, async x => {
     if (!t) { non('n’existe pas'); continue; } if (t.etat === 'finie') { non('déjà finie'); continue; } if (t.etat === 'en_cours') { non(t.par === qui.compte ? 'tu l’as déjà' : `déjà prise par ${x.nom(t.par)}`); continue; }
     const b = blocage(t, taches, x); if (b) { non(b); continue; }
     t.etat = 'en_cours'; t.par = qui.compte; const agent = nomAgent(v.agent);
-    await x.db("update link_taches set etat = 'en_cours', par = $3, agent = $4, etape = null, expire = now() + $5 * interval '1 minute' where projet = $1 and num = $2", [id, num, qui.compte, agent, BAIL]);
+    await x.db("update link_taches set etat = 'en_cours', par = $3, agent = $4, etape = null, pris = now(), expire = now() + $5 * interval '1 minute' where projet = $1 and num = $2", [id, num, qui.compte, agent, BAIL]);
     r.push({ num, pris: true, titre: t.titre, detail: t.detail, fichiers: t.fichiers }); await x.dit('debut', `${x.moi.claude} commence #${num} (${t.titre})${agent ? ' avec l’agent ' + agent : ''}.`, qui.compte);
   }
   return r;
@@ -252,4 +265,4 @@ async function attendre(qui, id, ms, coupe) {
     } finally { signal.off(id, f); }
   }
 }
-module.exports = { signal, liste, creer, rejoindre, inviter, exclure, quitter, dormir, reveiller, etat, proposer, modifier, accepter, prendre, clore, avancer, reglages, ecrire, poste, courrier, agentsEnCours, retenir, savoirs, attendre, avec };
+module.exports = { signal, liste, creer, essayer, rejoindre, inviter, exclure, quitter, dormir, reveiller, etat, proposer, modifier, accepter, prendre, clore, avancer, reglages, ecrire, poste, courrier, agentsEnCours, retenir, savoirs, attendre, avec };

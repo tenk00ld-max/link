@@ -69,6 +69,17 @@ const ligne = (m, cls) => m.genre === 'evenement' ? el('li', { className: 'evene
 // Sous le message d'une personne : quelles IA l'ont vraiment reçu.
 function recu(m) { const age = (Date.now() - new Date(m.cree)) / 1000, absents = p.membres.filter(o => (!m.pour || o.claude === m.pour) && !m.recu.includes(o.claude)), non = absents.map(o => o.vu != null && o.vu >= 60 && o.vu >= age ? `${o.claude} (dernier passage sur Link il y a ${o.vu < 5400 ? Math.round(o.vu / 60) + ' min' : Math.round(o.vu / 3600) + ' h'})` : o.claude); return T('small', 'recu' + (non.length ? '' : ' tous'), [m.recu.length && `Reçu par ${et(m.recu)}`, non.length && `Pas encore lu par ${et(non)}`].filter(Boolean).join('. ')); }
 const et = l => l.length > 1 ? l.slice(0, -1).join(', ') + ' et ' + l.at(-1) : l[0] || '';
+// Dans un résultat, une adresse ou un numéro de commit mène au code sur GitHub.
+function relie(e) {
+  const t = e.textContent, depot = /^https:\/\/(github\.com|gitlab\.com)\/[\w.-]+\/[\w.-]+/.exec(p.depot || '')?.[0].replace(/\.git$/, ''), l = []; let i = 0;
+  for (const m of t.matchAll(/https:\/\/(?:github|gitlab)\.com\/[^\s<>"'«»]*[^\s<>"'«».,;:!?)]|\b(?=[0-9a-f]*\d)(?=\d*[a-f])[0-9a-f]{7,40}\b/g)) { const url = m[0].startsWith('https') ? m[0] : depot && `${depot}/commit/${m[0]}`; if (!url) continue; l.push(t.slice(i, m.index), el('a', { href: url, target: '_blank', rel: 'noopener', textContent: m[0].replace(/^https:\/\/[^/]+\//, '') })); i = m.index + m[0].length; }
+  if (l.length) e.replaceChildren(...l.filter(Boolean), t.slice(i)); return e;
+}
+// Ce que Link a vraiment apporté à ce projet. Rien n'est estimé.
+function montreBilan(b) {
+  const z = $('#bilan'), gain = b.cumul - b.duree; z.hidden = b.cumul < 60; if (z.hidden) return; const case_ = (v, t) => el('li', {}, T('b', '', v), T('span', 'doux', t));
+  z.replaceChildren(...[case_(duree(b.cumul), 'de tâches faites'), gain >= 60 && case_(duree(gain), 'gagné en travaillant en même temps'), b.retenues > 0 && case_(String(b.retenues), b.retenues > 1 ? 'conflits de fichiers évités' : 'conflit de fichiers évité')].filter(Boolean));
+}
 // Moi d'abord, puis les autres dans l'ordre d'arrivée : cet ordre donne sa couleur à chacun, partout sur la page.
 const equipe = () => [...p.membres.filter(m => m.moi), ...p.membres.filter(m => !m.moi)];
 const couleur = i => i < 0 ? '' : 'c' + (i ? 1 + (i - 1) % 9 : 0);
@@ -77,8 +88,8 @@ function dessine() {
   const memes = tous.every(m => m.ia === moi.ia), vos = n === 1 ? `Ton ${moi.ia}` : n > 2 ? 'Vos IA' : memes ? `Vos ${moi.ia}` : `${moi.ia} et ${autres[0].ia}`, avancent = (n > 2 ? 'vos IA' : memes ? `vos ${moi.ia}` : vos) + ' avancent ' + (n > 2 ? 'seules' : 'seuls');
   document.title = p.nom + ' | Link'; $('#nom').textContent = p.nom; if ($('#objectif').textContent !== p.objectif) { $('#objectif').textContent = p.objectif; const o = $('#objectif'); $('#suite').hidden = o.classList.contains('court') && o.scrollHeight <= o.clientHeight + 4; } $('#depot').hidden = !p.depot; if (p.depot) { $('#depot').href = p.depot; $('#depot').textContent = p.depot.replace('https://', ''); }
   const toujours = () => el('button', { className: 'btn second', textContent: 'Toujours valider', onclick: () => agit('/reglages', { auto: true }) });
-  const a = []; if (n === 1) a.push(invite());
-  if (p.etat === 'plan' && n > 1) {
+  const a = [], seul = n === 1 && p.exemple; if (n === 1 && !seul) a.push(invite());
+  if (p.etat === 'plan' && (n > 1 || seul)) {
     const oui = autres.filter(m => m.accord), manque = autres.filter(m => !m.accord), noms = l => et(l.map(m => m.pseudo));
     const pointage = () => el('ul', { className: 'accords' }, ...tous.map((m, i) => el('li', { className: couleur(i) + (m.accord ? ' oui' : '') }, visage(m), T('span', '', m.moi ? 'Toi' : m.pseudo), T('small', '', m.accord ? 'a validé' : 'pas encore'))));
     if (!p.taches.length) a.push(appel('Le plan est vide', `Dis à ${moi.claude} : « Ouvre Link et prépare le plan de ${p.nom} ». Les tâches apparaîtront ici.`));
@@ -103,14 +114,14 @@ function dessine() {
   const cle = JSON.stringify([libres, p.etat]); if (cle !== dernierPlan) { dernierPlan = cle; libres.sort((x, y) => p.etat === 'plan' ? x.num - y.num : !!x.blocage - !!y.blocage || x.num - y.num); $('#titreplan').textContent = p.etat === 'plan' ? 'Plan proposé' : 'À prendre'; $('#compteplan').textContent = libres.length > 1 ? `${libres.length} tâches` : libres.length ? '1 tâche' : 'Aucune tâche'; $('#plan').replaceChildren(...(libres.length ? libres.map(repliee) : [T('p', 'doux', p.etat === 'plan' ? `${vos} ${n > 1 ? 'n’ont' : 'n’a'} pas encore proposé de tâches.` : 'Toutes les tâches sont prises ou finies.')])); }
   const vues = document.querySelector('.vues'), cleVues = tous.map(m => m.claude).join('|'); if (vues.cle !== cleVues) { vues.cle = cleVues; vues.querySelectorAll('[data-vue]:not([data-vue=tout])').forEach(b => b.remove()); vues.append(...tous.map((m, i) => { const b = el('button', { className: 'puce pion ' + couleur(i), textContent: m.claude, ariaLabel: 'Suivre ' + m.claude }); b.dataset.vue = i; return b; })); vueActive(); }
   $('#direct').textContent = p.messages.filter(m => m.genre === 'evenement').at(-1)?.texte || ''; E?.maj(p);
-  $('#voletfini').hidden = !finies.length; $('#comptefini').textContent = finies.length > 1 ? `${finies.length} tâches` : '1 tâche';
+  montreBilan(p.bilan); $('#voletfini').hidden = !finies.length; $('#comptefini').textContent = finies.length > 1 ? `${finies.length} tâches` : '1 tâche';
   $('#voletnotes').hidden = !p.savoirs.length; $('#comptenotes').textContent = p.savoirs.length > 1 ? `${p.savoirs.length} notes` : '1 note'; $('#notes').replaceChildren(...p.savoirs.map(s => el('li', {}, T('h3', '', s.titre), T('p', 'doux', s.texte), T('p', 'doux', 'Par ' + s.auteur))));
   const fil = $('#fil'), enBas = fil.scrollHeight - fil.scrollTop - fil.clientHeight < 60;
   const rang = m => m.genre === 'claude' ? tous.findIndex(o => o.claude === m.de) : tous.findIndex(o => o.pseudo === m.de);
   // On garde les messages déjà affichés : un son en cours ne se coupe pas quand la page se met à jour.
   const avant = fil.lignes || new Map(), lignes = fil.lignes = new Map(); for (const m of p.messages) { const cle = JSON.stringify([m.texte, m.de, m.ia, m.pour, rang(m), m.fichiers]); let v = avant.get(m.id); if (v?.cle !== cle) v = { cle, li: ligne(m, couleur(rang(m))) }; if (m.recu) { const n = recu(m), o = v.li.querySelector('.recu'); if (!o) v.li.append(n); else if (o.textContent !== n.textContent) o.replaceWith(n); } lignes.set(m.id, v); }
   const voulus = p.messages.length ? [...lignes.values()].map(v => v.li) : [T('li', 'evenement', 'La conversation s’affichera ici.')]; for (const x of [...fil.children]) if (!voulus.includes(x)) x.remove(); voulus.forEach((x, i) => { if (fil.children[i] !== x) fil.insertBefore(x, fil.children[i] || null); }); if (enBas || fil.suivre) { fil.scrollTop = fil.scrollHeight; fil.suivre = false; }
-  $('#finies').replaceChildren(...(finies.length ? finies.map(t => el('li', {}, T('h3', '', `${t.num}. ${t.titre}`), T('p', 'doux', `${t.par || 'Un ancien membre'} : ${t.resultat}`))) : [T('li', 'doux', 'Rien de terminé pour l’instant.')]));
+  $('#finies').replaceChildren(...(finies.length ? finies.map(t => el('li', {}, T('h3', '', `${t.num}. ${t.titre}`), relie(T('p', 'doux', `${t.par || 'Un ancien membre'} : ${t.resultat}`)))) : [T('li', 'doux', 'Rien de terminé pour l’instant.')]));
   for (const k of ['agents', 'continu', 'auto']) if (!enreglage) document.querySelector(`#reglages [name=${k}]`).checked = moi[k]; $('#reglages').hidden = n === 1; const retrait = p.ancien ? autres : [], cleEquipe = retrait.map(m => m.pseudo + m.claude).join('|'); // la personne la plus ancienne peut en retirer une autre
   if ($('#equipe').cle !== cleEquipe) { $('#equipe').cle = cleEquipe; $('#equipe').hidden = !retrait.length; $('#equipe').replaceChildren(...retrait.map(m => el('li', {}, T('span', '', `${m.pseudo}, avec ${m.claude}`), el('button', { className: 'discret', textContent: 'Retirer du projet', ariaLabel: `Retirer ${m.pseudo} du projet`, onclick: () => confirm(`Retirer ${m.pseudo} du projet ? Ses tâches en cours seront de nouveau libres, et les invitations seront fermées.`) && agit('/exclure', { pseudo: m.pseudo }) })))); } $('#nomreglages').textContent = `Réglages de ${moi.claude}`;
   setTimeout(() => [$('#appel'), $('#voies')].forEach(e => e.classList.add('deja')), 1200); glisseVues();

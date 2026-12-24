@@ -12,5 +12,6 @@
 })().catch(e => avis(e.message));
 $('.choixia').addEventListener('change', async e => { try { if (!(await moiMeme).branche) await api('/ia', { ia: e.target.value }); } catch (x) { avis(x.message); } }); // déjà branché : c'est la connexion qui dit quelle IA est utilisée
 const code = new URLSearchParams(location.search).get('code'); if (code) $('#rejoindre').code.value = code;
+$('#essayer').onclick = () => occupe($('#essayer'), async () => location.href = '/projet?id=' + (await api('/projets/exemple', {})).id).catch(e => avis(e.message));
 envoi($('#creer'), async d => location.href = '/projet?id=' + (await api('/projets', d)).id);
 envoi($('#rejoindre'), async d => location.href = '/projet?id=' + (await api('/projets/rejoindre', d)).id);
