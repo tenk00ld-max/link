@@ -6,7 +6,7 @@ const texte = (v, n = 300) => typeof v === 'string' ? v.trim().slice(0, n) : '';
 const pose = (res, v, age) => res.append('Set-Cookie', `link=${v}; Path=/; HttpOnly; SameSite=Lax; Max-Age=${age}${enHttps ? '; Secure' : ''}`);
 async function parJeton(brut, genre) {
   if (!brut) return null;
-  const [s] = await q('select s.id, s.compte, s.client, c.pseudo, c.claude, c.ia, (select nom from link_clients l where l.id = s.client) as logiciel from link_sessions s join link_comptes c on c.id = s.compte where s.jeton = $1 and s.genre = $2 and s.expire > now()', [h(brut), genre]); return s || null;
+  const [s] = await q('select s.id, s.compte, s.client, c.pseudo, c.claude, c.ia, l.nom as logiciel, l.retours from link_sessions s join link_comptes c on c.id = s.compte left join link_clients l on l.id = s.client where s.jeton = $1 and s.genre = $2 and s.expire > now()', [h(brut), genre]); return s || null;
 }
 const session = req => parJeton(/(?:^|;\s*)link=([\w-]+)/.exec(req.headers.cookie || '')?.[1], 'site');
 const connecte = async (req, _res, next) => { req.s = await session(req); if (!req.s) throw new Erreur(401, 'Connecte-toi d’abord.'); next(); };
@@ -20,7 +20,7 @@ function nom(v, champ, quoi, min) {
   if (interdit(n)) non(`${quoi[0].toUpperCase() + quoi.slice(1)} n’est pas accepté sur Link. Choisis-en un autre.`); return n;
 }
 const nomClaude = v => nom(v, 'claude', 'le nom de ton IA', 1);
-const iaDe = v => ['Claude', 'Codex', 'ChatGPT'].includes(v) ? v : null;
+const iaDe = v => require('./ias').NOMS.includes(v) ? v : null;
 const cleSecours = v => h('secours' + texte(v, 40).toUpperCase().replace(/[^A-Z0-9]/g, ''));
 const neufSecours = () => code() + '-' + code();
 
@@ -46,13 +46,13 @@ r.post('/api/secours', async (req, res) => {
   await q('delete from link_sessions where compte = $1', [c.id]); await ouvre(res, c.id); res.json({ secours });
 });
 r.post('/api/deconnexion', async (req, res) => { const s = await session(req); if (s) await q('delete from link_sessions where id = $1', [s.id]); pose(res, '', 0); res.json({ ok: true }); });
-r.get('/api/moi', connecte, async (req, res) => res.json({ pseudo: req.s.pseudo, claude: req.s.claude, ia: req.s.ia, photo: (await q('select version from link_photos where compte = $1', [req.s.compte]))[0]?.version || null, branche: (await q("select 1 from link_sessions where compte = $1 and genre in ('acces', 'suite') and expire > now() limit 1", [req.s.compte])).length > 0 }));
+r.get('/api/moi', connecte, async (req, res) => res.json({ pseudo: req.s.pseudo, claude: req.s.claude, ia: req.s.ia, photo: (await q('select version from link_photos where compte = $1', [req.s.compte]))[0]?.version || null, branche: (await q("select 1 from link_sessions where compte = $1 and genre in ('acces', 'suite') and nom <> 'Clé' and expire > now() limit 1", [req.s.compte])).length > 0 }));
 r.post('/api/claude', connecte, async (req, res) => {
   const n = nomClaude(req.body.claude);
   if ((await q('select 1 from link_membres a join link_membres b on b.projet = a.projet and b.compte <> a.compte join link_comptes c on c.id = b.compte where a.compte = $1 and lower(c.claude) = lower($2)', [req.s.compte, n])).length) throw new Erreur(400, 'Dans un de tes projets, une autre IA porte déjà ce nom.');
   await q('update link_comptes set claude = $2 where id = $1', [req.s.compte, n]); res.json({ claude: n });
 });
-r.post('/api/ia', connecte, async (req, res) => { const ia = iaDe(req.body.ia); if (!ia) throw new Erreur(400, 'Choisis Claude, Codex ou ChatGPT.'); await q('update link_comptes set ia = $2 where id = $1', [req.s.compte, ia]); res.json({ ia }); });
+r.post('/api/ia', connecte, async (req, res) => { const ia = iaDe(req.body.ia); if (!ia) throw new Erreur(400, 'Choisis une IA de la liste.'); await q('update link_comptes set ia = $2 where id = $1', [req.s.compte, ia]); res.json({ ia }); });
 /* Photo de profil : un petit JPEG préparé par le navigateur. Seuls la personne et ses partenaires de projet peuvent la voir. */
 r.post('/api/photo', connecte, async (req, res) => {
   limite('photo' + req.s.compte, 30); if (req.body.image === null) { await q('delete from link_photos where compte = $1', [req.s.compte]); return res.json({ photo: null }); }

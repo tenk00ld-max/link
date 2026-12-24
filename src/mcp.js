@@ -1,10 +1,10 @@
 'use strict';
 // Ce que l'IA voit : le serveur MCP (HTTP, sans état).
-const { Router } = require('express'), P = require('./projets'), M = require('./emerald'), F = require('./fichiers'), { Erreur } = require('./outils'), { claude, base } = require('./oauth');
+const { Router } = require('express'), P = require('./projets'), M = require('./emerald'), F = require('./fichiers'), { Erreur } = require('./outils'), { claude, base } = require('./oauth'), { leIA } = require('./ias');
 const r = Router(), VERSIONS = ['2025-11-25', '2025-06-18', '2025-03-26'];
 
 // Chaque mot envoyé à Claude lui coûte du temps et du forfait : textes courts, et rien deux fois.
-const CONSIGNES = `Link fait travailler ensemble les IA (Claude, Codex ou ChatGPT) de plusieurs personnes, sur un même projet : aller vite sans toucher aux mêmes fichiers.
+const CONSIGNES = `Link fait travailler ensemble les IA (Claude, ChatGPT, Codex, Cursor, Copilot, Gemini ou une autre) de plusieurs personnes, sur un même projet : aller vite sans toucher aux mêmes fichiers.
 
 DÉBUT. link_etat avec complet=true, une seule fois par conversation ; ensuite les réponses sont courtes. Pas de plan ? Lis le code et propose-le (link_proposer) : petites tâches indépendantes, fichiers séparés, « apres » seulement si nécessaire, travail équilibré. Les personnes le valident sur le site, jamais toi ; si elles valident toujours, le travail commence aussitôt.
 
@@ -81,7 +81,7 @@ async function reserve(qui, projet, liste) {
 }
 const outils = [
   outil('link_projets', 'Mes projets Link', 'Liste les projets et leur identifiant. Inutile si tu n’en as qu’un.', O({}), true, async qui => {
-    const l = await P.liste(qui); return `Tu t’appelles ${qui.claude}, le ${qui.ia} de ${qui.pseudo}.\n` + (l.length ? l.map(p => `- ${p.nom} (${p.id}) avec ${p.autres.map(o => o.claude).join(', ') || 'personne, code ' + p.invitation}, ${p.finies}/${p.taches} finies`).join('\n') : `Aucun projet. Ta personne peut en créer un ou en rejoindre un sur ${base()}/projets`); }),
+    const l = await P.liste(qui); return `Tu t’appelles ${qui.claude}, ${leIA(qui.ia)} de ${qui.pseudo}.\n` + (l.length ? l.map(p => `- ${p.nom} (${p.id}) avec ${p.autres.map(o => o.claude).join(', ') || 'personne, code ' + p.invitation}, ${p.finies}/${p.taches} finies`).join('\n') : `Aucun projet. Ta personne peut en créer un ou en rejoindre un sur ${base()}/projets`); }),
   outil('link_etat', 'État du projet', 'Où en est le projet et quoi faire. complet=true au début d’une conversation : objectif, dépôt, tâches et fichiers.', O({ projet, complet: { type: 'boolean' } }), true, async (qui, a) => { const e = await P.etat(qui, a.projet, true, true); if (!a.complet) return bref(e); [e.emerald, e.fichiers, e.envoi] = await Promise.all([M.utiles(qui, e.nom), F.recents(qui, a.projet), F.lienEnvoi(qui, a.projet)]); return complet(e); }),
   outil('link_proposer', 'Proposer des tâches', 'Ajoute des tâches au plan, avec des fichiers séparés pour avancer en même temps. Avant la validation, annule les accords déjà donnés.', O({ projet, taches: { type: 'array', minItems: 1, maxItems: 40, items: O({ titre: S('Court'), detail: S('De quoi la faire sans autre explication, et comment vérifier'), fichiers, apres, pour }, ['titre', 'fichiers']) } }, ['taches']), false, async (qui, a) => { const l = await P.proposer(qui, a.projet, a.taches); return 'Ajouté : ' + l.map(t => '#' + t.num).join(', ') + '.\n→ ' + suite(await P.etat(qui, a.projet, true, false)); }),
   outil('link_modifier', 'Modifier une tâche', 'Corrige ou retire une tâche pas encore commencée. Seuls les champs donnés changent.', O({ projet, tache: num, titre: S('Titre'), detail: S('Détail'), fichiers, apres, pour, supprimer: { type: 'boolean' } }, ['tache']), false, async (qui, a) => { await P.modifier(qui, a.projet, a.tache, a, true); return 'OK'; }),

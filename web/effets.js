@@ -34,7 +34,7 @@
   /* ---------- Onglet glissant : l'avant part en premier, l'arrière rattrape ---------- */
   window.glisse = (boite, quoi, actif) => {
     const g = document.createElement('i'); g.className = 'etirable'; g.setAttribute('aria-hidden', 'true'); boite.prepend(g); let avant = null;
-    const vise = () => { const e = boite.querySelector(actif); boite.querySelectorAll(quoi).forEach(b => b.classList.toggle('sur', b === e)); if (!e?.offsetWidth) { g.classList.remove('la'); avant = null; return; } const l = e.offsetLeft; g.className = 'etirable la' + (avant === null || l === avant ? '' : l > avant ? ' droite' : ' gauche'); g.style.setProperty('--l', l + 'px'); g.style.setProperty('--r', boite.clientWidth - l - e.offsetWidth + 'px'); avant = l; };
+    const vise = () => { const e = boite.querySelector(actif); boite.querySelectorAll(quoi).forEach(b => b.classList.toggle('sur', b === e)); if (!e?.offsetWidth) { g.classList.remove('la'); avant = null; return; } const l = e.offsetLeft; g.className = 'etirable la' + (avant === null || l === avant ? '' : l > avant ? ' droite' : ' gauche'); g.style.setProperty('--t', e.offsetTop + 'px'); g.style.setProperty('--h', e.offsetHeight + 'px'); g.style.setProperty('--l', l + 'px'); g.style.setProperty('--r', boite.clientWidth - l - e.offsetWidth + 'px'); avant = l; };
     new ResizeObserver(vise).observe(boite); document.fonts?.ready.then(vise); vise(); return vise;
   };
   /* ---------- Les blocs se dévoilent quand on arrive dessus ---------- */

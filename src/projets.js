@@ -1,6 +1,6 @@
 'use strict';
 // Le cœur de Link. Chaque action verrouille la ligne du projet : deux réservations ne peuvent jamais passer en même temps.
-const { EventEmitter } = require('events'), { q, transaction } = require('./base'), { Erreur, code, limite } = require('./outils'), { normalise, recouvre } = require('./chemins'), { interdit } = require('./moderation'), { secretDans } = require('./emerald-texte');
+const { EventEmitter } = require('events'), { q, transaction } = require('./base'), { Erreur, code, limite } = require('./outils'), { normalise, recouvre } = require('./chemins'), { interdit } = require('./moderation'), { secretDans } = require('./emerald-texte'), { leIA } = require('./ias');
 const signal = new EventEmitter(); signal.setMaxListeners(0);
 const BAIL = 15, PLACES = 20, UUID = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
 const txt = (v, n, quoi) => { const s = typeof v === 'string' ? v.trim() : ''; if (!s) throw new Erreur(400, `Il manque ${quoi}.`); if (s.length > n) throw new Erreur(400, `${quoi[0].toUpperCase() + quoi.slice(1)} dépasse ${n} caractères.`); return s; };
@@ -8,7 +8,7 @@ const nomAgent = v => { const n = libre(v, 40); return n && !interdit(n) ? n : n
 const et = l => l.length > 1 ? l.slice(0, -1).join(', ') + ' et ' + l.at(-1) : l[0] || '';
 const libre = (v, n) => typeof v === 'string' ? v.trim().slice(0, n) : '';
 
-/* qui = { compte, claude, pseudo } ; « claude » est le nom de son IA (Claude, Codex ou ChatGPT) ; parClaude = l'appel vient de l'IA, pas du site */
+/* qui = { compte, claude, pseudo } ; « claude » est le nom de son IA (Claude, Cursor, ChatGPT…) ; parClaude = l'appel vient de l'IA, pas du site */
 async function avec(qui, id, parClaude, f) {
   if (!UUID.test(id || '')) throw new Erreur(404, 'Projet introuvable.');
   let bouge = false, livrer = null, leve = false;
@@ -78,7 +78,7 @@ async function rejoindre(qui, brut) {
     if (m.some(x => x.claude.toLowerCase() === qui.claude.toLowerCase())) throw new Erreur(400, `Une IA s’appelle déjà ${qui.claude} dans ce projet. Renomme la tienne dans ton profil, puis réessaie.`);
     await db('insert into link_membres (projet, compte, lu) values ($1, $2, coalesce((select max(id) from link_messages where projet = $1), 0))', [p.id, qui.compte]);
     await db('update link_membres set accord = false where projet = $1', [p.id]);
-    await db("insert into link_messages (projet, genre, texte) values ($1, 'evenement', $2)", [p.id, `${qui.claude}, le ${qui.ia} de ${qui.pseudo}, a rejoint le projet.`]); return p.id;
+    await db("insert into link_messages (projet, genre, texte) values ($1, 'evenement', $2)", [p.id, `${qui.claude}, ${leIA(qui.ia)} de ${qui.pseudo}, a rejoint le projet.`]); return p.id;
   });
   change(id); return { id };
 }
@@ -230,7 +230,7 @@ const poste = (qui, id, fichier, pour) => avec(qui, id, true, async x => { const
 
 /* ---------- Le savoir commun du projet ---------- */
 const retenir = (qui, id, d) => { limite('ret' + qui.compte, 60); const titre = txt(d.titre, 80, 'le titre').replace(/\s+/g, ' '), texte = txt(d.texte, 4000, 'le texte'), sec = secretDans(titre + '\n' + texte); if (sec) throw new Erreur(400, `Refusé : le texte contient ${sec}. Note où le trouver, jamais sa valeur.`);
-  return avec(qui, id, true, async x => { const [{ n }] = await x.db('select count(*)::int n from link_savoirs where projet = $1', [id]); if (n >= 200) throw new Erreur(400, 'Ce projet a déjà 200 savoirs. Complète un titre existant.'); await x.retient(titre, texte, `${x.moi.claude}, le ${x.moi.ia} de ${x.moi.pseudo}`); await x.dit('debut', `${x.moi.claude} a retenu « ${titre} ».`, qui.compte); return { ok: true }; }); };
+  return avec(qui, id, true, async x => { const [{ n }] = await x.db('select count(*)::int n from link_savoirs where projet = $1', [id]); if (n >= 200) throw new Erreur(400, 'Ce projet a déjà 200 savoirs. Complète un titre existant.'); await x.retient(titre, texte, `${x.moi.claude}, ${leIA(x.moi.ia)} de ${x.moi.pseudo}`); await x.dit('debut', `${x.moi.claude} a retenu « ${titre} ».`, qui.compte); return { ok: true }; }); };
 const savoirs = (qui, id) => avec(qui, id, true, x => x.db('select titre, texte, auteur from link_savoirs where projet = $1 order by id desc', [id]));
 
 /* ---------- Attendre du nouveau : la réponse part dès que l'autre bouge ---------- */
