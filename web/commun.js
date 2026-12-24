@@ -5,7 +5,7 @@ let fermer; function avis(t) { const a = $('#avis'); a.textContent = t; a.classL
 async function api(url, corps) {
   let r, d = {}; try { r = await fetch('/api' + url, corps && { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(corps) }); d = await r.json(); } catch { throw new Error('Link ne répond pas. Vérifie ta connexion et réessaie.'); }
   if (r.status === 401) { location.href = '/connexion?retour=' + encodeURIComponent(location.pathname + location.search); return new Promise(() => {}); }
-  if (!r.ok) throw Object.assign(new Error(d.erreur), { statut: r.status }); return d;
+  if (!r.ok) throw Object.assign(new Error(d.erreur), { statut: r.status, champ: d.champ }); return d;
 }
 // Le bouton charge, puis montre une coche, ou se secoue si ça rate.
 async function occupe(b, f) { if (!b) return f(); b.classList.remove('secoue'); const t = setTimeout(() => b.classList.add('charge'), 120); try { const r = await f(); b.classList.add('fait'); setTimeout(() => b.classList.remove('fait'), 1100); return r; } catch (e) { b.classList.add('secoue'); throw e; } finally { clearTimeout(t); b.classList.remove('charge'); } }
@@ -13,7 +13,7 @@ async function occupe(b, f) { if (!b) return f(); b.classList.remove('secoue'); 
 const visage = m => m.photo ? el('img', { className: 'visage', src: '/api/photo/' + m.photo, alt: '', width: 256, height: 256 }) : el('span', { className: 'visage', textContent: [...m.claude][0].toUpperCase(), ariaHidden: 'true' });
 const monVisage = m => $('#profil')?.replaceChildren(visage(m)), moiMeme = /^\/(projets?|profil)(\.html)?$/.test(location.pathname) ? api('/moi') : null; moiMeme?.then(m => { monVisage(m); choisirIA(m.ia); }, () => {});
 // Un formulaire : bouton bloqué pendant l'envoi, erreur affichée à sa place.
-function envoi(f, action) { f.addEventListener('submit', async e => { e.preventDefault(); const b = f.querySelector('button:not([type=button])'), err = f.querySelector('.erreur'); b.disabled = true; err.textContent = ''; try { await occupe(b, () => action(Object.fromEntries(new FormData(f)))); } catch (x) { err.textContent = x.message; } b.disabled = false; }); }
+function envoi(f, action) { f.addEventListener('submit', async e => { e.preventDefault(); const b = f.querySelector('button:not([type=button])'), err = f.querySelector('.erreur'); b.disabled = true; err.textContent = ''; f.querySelectorAll('[aria-invalid]').forEach(c => c.removeAttribute('aria-invalid')); try { await occupe(b, () => action(Object.fromEntries(new FormData(f)))); } catch (x) { err.textContent = x.message; const c = x.champ && f.elements[x.champ]; if (c?.focus) { c.setAttribute('aria-invalid', 'true'); c.focus(); } } b.disabled = false; }); }
 async function copie(t) { try { await navigator.clipboard.writeText(t); avis('Copié'); } catch { avis('Copie impossible : sélectionne le texte'); } }
 document.addEventListener('click', e => { const b = e.target.closest('[data-copie]'); if (b) copie($('#' + b.dataset.copie).textContent); });
 

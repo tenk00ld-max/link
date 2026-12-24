@@ -37,6 +37,8 @@ let a, b, c, id;
 test('comptes', async () => {
   a = await personne('Lea', 'Nova'); b = await personne('Max', 'Nova'); c = await personne('Tiers', 'Zed');
   assert.equal((await site({}, '/api/inscription', { pseudo: 'lea', claude: 'X', mdp: MDP })).s, 400);
+  for (const [pseudo, claude, champ, mot] of [['Jo', 'open-clodo', 'pseudo', /pseudo « Jo » est trop court/], ['jean@paul', 'open-clodo', 'pseudo', /contenir « @ »/], ['Jean', 'a/b', 'claude', /nom de ton IA ne peut pas contenir/], ['Jean', '', 'claude', /Il manque/]]) { const r = await site({}, '/api/inscription', { pseudo, claude, mdp: MDP }); assert.equal(r.s, 400); assert.equal(r.champ, champ); assert.match(r.erreur, mot); }
+  assert.equal((await site({}, '/api/inscription', { pseudo: ' Jean  Paul.2 ', claude: 'open–clodo', mdp: MDP })).s, 200); assert.equal((await site({}, '/api/connexion', { pseudo: 'jean paul.2', mdp: MDP })).s, 200); await db.query("delete from link_comptes where pseudo = 'Jean Paul.2' and claude = 'open-clodo'");
   assert.equal((await site({}, '/api/connexion', { pseudo: 'LEA', mdp: MDP })).s, 200); assert.equal((await site({}, '/api/connexion', { pseudo: 'Lea', mdp: 'faux' })).s, 400); assert.equal((await site({}, '/api/connexion', {})).s, 400);
   const s = await site({}, '/api/secours', { pseudo: 'Tiers', secours: c.secours.toLowerCase(), mdp: MDP + ' 2' }); assert.equal(s.s, 200); assert.notEqual(s.secours, c.secours);
   assert.equal((await site({}, '/api/secours', { pseudo: 'Tiers', secours: c.secours, mdp: MDP })).s, 400);

@@ -11,29 +11,36 @@ async function parJeton(brut, genre) {
 const session = req => parJeton(/(?:^|;\s*)link=([\w-]+)/.exec(req.headers.cookie || '')?.[1], 'site');
 const connecte = async (req, _res, next) => { req.s = await session(req); if (!req.s) throw new Erreur(401, 'Connecte-toi d’abord.'); next(); };
 async function ouvre(res, compte) { const j = jeton(); await q("insert into link_sessions (jeton, compte, genre, nom, expire) values ($1, $2, 'site', 'Site', now() + interval '60 days')", [h(j), compte]); pose(res, j, 60 * JOUR); }
-function nomClaude(v) { const n = texte(v, 60).replace(/\s+/g, ' '); if (!/^[\p{L}\p{N}][\p{L}\p{N} _'’-]{0,19}$/u.test(n)) throw new Erreur(400, 'Le nom de ton IA fait 1 à 20 caractères : lettres, chiffres, espaces, tirets.'); if (interdit(n)) throw new Erreur(400, 'Ce nom n’est pas accepté sur Link. Choisis-en un autre.'); return n; }
+// Un pseudo ou un nom d'IA. L'erreur dit quel champ est en cause, et le site le montre.
+const propre = v => texte(v, 60).normalize('NFC').replace(/\p{Pd}/gu, '-').replace(/\s+/g, ' ');
+function nom(v, champ, quoi, min) {
+  const n = propre(v), non = m => { throw new Erreur(400, m, { champ }); }, l = [...n].length;
+  if (!l) non(`Il manque ${quoi}.`); if (l < min) non(`${quoi[0].toUpperCase() + quoi.slice(1)} « ${n} » est trop court : il faut au moins ${min} caractères.`); if (l > 20) non(`${quoi[0].toUpperCase() + quoi.slice(1)} est trop long : 20 caractères au plus.`);
+  const x = /[^\p{L}\p{N} _.'’-]/u.exec(n)?.[0] || /^[^\p{L}\p{N}_-]/u.exec(n)?.[0]; if (x) non(`${quoi[0].toUpperCase() + quoi.slice(1)} ne peut pas ${n.startsWith(x) ? 'commencer par' : 'contenir'} « ${x} ». Utilise des lettres, chiffres, espaces, points ou tirets.`);
+  if (interdit(n)) non(`${quoi[0].toUpperCase() + quoi.slice(1)} n’est pas accepté sur Link. Choisis-en un autre.`); return n;
+}
+const nomClaude = v => nom(v, 'claude', 'le nom de ton IA', 1);
 const iaDe = v => ['Claude', 'Codex', 'ChatGPT'].includes(v) ? v : null;
 const cleSecours = v => h('secours' + texte(v, 40).toUpperCase().replace(/[^A-Z0-9]/g, ''));
 const neufSecours = () => code() + '-' + code();
 
 r.post('/api/inscription', async (req, res) => {
-  limite('insc' + req.ip, 20); const pseudo = texte(req.body.pseudo, 40), claude = nomClaude(req.body.claude);
-  if (!/^[\p{L}\p{N}_-]{3,20}$/u.test(pseudo)) throw new Erreur(400, 'Le pseudo fait 3 à 20 caractères : lettres, chiffres, tirets.'); if (interdit(pseudo)) throw new Erreur(400, 'Ce pseudo n’est pas accepté sur Link. Choisis-en un autre.');
-  const p = problemeMdp(req.body.mdp, pseudo); if (p) throw new Erreur(400, p);
+  limite('insc' + req.ip, 20); const pseudo = nom(req.body.pseudo, 'pseudo', 'ton pseudo', 3), claude = nomClaude(req.body.claude);
+  const p = problemeMdp(req.body.mdp, pseudo); if (p) throw new Erreur(400, p, { champ: 'mdp' });
   const secours = neufSecours();
   const [c] = await q('insert into link_comptes (pseudo, mdp, secours, claude, ia) values ($1, $2, $3, $4, $5) on conflict do nothing returning id', [pseudo, await hacheMdp(req.body.mdp), cleSecours(secours), claude, iaDe(req.body.ia) || 'Claude']);
-  if (!c) throw new Erreur(400, 'Ce pseudo est déjà pris.');
+  if (!c) throw new Erreur(400, `Le pseudo « ${pseudo} » est déjà pris.`, { champ: 'pseudo' });
   await ouvre(res, c.id); res.json({ secours });
 });
 r.post('/api/connexion', async (req, res) => {
-  const pseudo = texte(req.body.pseudo).toLowerCase(); limite('cx' + req.ip, 40); limite('cx' + pseudo, 10);
+  const pseudo = propre(req.body.pseudo).toLowerCase(); limite('cx' + req.ip, 40); limite('cx' + pseudo, 10);
   const [c] = await q('select id, mdp from link_comptes where lower(pseudo) = $1', [pseudo]);
   if (!await verifieMdp(texte(req.body.mdp) && req.body.mdp.slice(0, 300), c?.mdp)) throw new Erreur(400, 'Pseudo ou mot de passe incorrect.');
   await ouvre(res, c.id); res.json({ ok: true });
 });
 r.post('/api/secours', async (req, res) => {
-  const pseudo = texte(req.body.pseudo).toLowerCase(); limite('sec' + req.ip, 20); limite('sec' + pseudo, 8);
-  const p = problemeMdp(req.body.mdp, pseudo || '\0'); if (p) throw new Erreur(400, p);
+  const pseudo = propre(req.body.pseudo).toLowerCase(); limite('sec' + req.ip, 20); limite('sec' + pseudo, 8);
+  const p = problemeMdp(req.body.mdp, pseudo || '\0'); if (p) throw new Erreur(400, p, { champ: 'mdp' });
   const secours = neufSecours(), [c] = await q('update link_comptes set mdp = $3, secours = $4 where lower(pseudo) = $1 and secours = $2 returning id', [pseudo, cleSecours(req.body.secours), await hacheMdp(req.body.mdp), cleSecours(secours)]);
   if (!c) throw new Erreur(400, 'Pseudo ou code de secours incorrect.');
   await q('delete from link_sessions where compte = $1', [c.id]); await ouvre(res, c.id); res.json({ secours });

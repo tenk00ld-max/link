@@ -18,7 +18,7 @@ app.use(express.static(web, { extensions: ['html'], setHeaders: (res, f) => res.
 app.use((_q, res) => res.status(404).sendFile(path.join(web, '404.html')));
 app.use((e, _q, res, _n) => {
   if (res.headersSent) return res.end();
-  if (e instanceof Erreur) return res.status(e.statut).json({ erreur: e.message });
+  if (e instanceof Erreur) return res.status(e.statut).json({ erreur: e.message, ...(e.champ && { champ: e.champ }) });
   if (e.type || (e.status && e.status < 500)) return res.status(e.status || 400).json({ erreur: e.type === 'entity.too.large' ? 'Envoi trop gros.' : 'Requête illisible.' });
   console.error(e); res.status(500).json({ erreur: 'Erreur du serveur. Réessaie dans un instant.' });
 });
