@@ -13,7 +13,8 @@ BOUCLE, sans demander confirmation :
 2. Un agent par tâche, tous lancés en même temps, si tu disposes d'agents. Ne recopie pas la tâche : son prompt tient en une ligne, que link_prendre te donne ; l'agent lit son brief lui-même. Pendant qu'ils travaillent, garde link_attendre ouvert : les messages des personnes t'arrivent tout de suite. Sans agents, appelle link_avancer (sans « agent ») à chaque étape et toutes les 2 minutes au plus : ils t'arrivent par là.
 3. Agent fini : relis, vérifie, récupère les changements des autres, envoie le code, puis link_finir avec suivantes=1 pour enchaîner dans le même appel.
 4. Rien à prendre : link_attendre. Il te réveille seulement pour quelque chose d'utile et te dit quoi prendre : n'appelle pas link_etat après.
-Tant qu'il reste des tâches, ne termine pas ta réponse. Après dix attentes vides, programme-toi un rappel dans 10 minutes si tu sais le faire, sinon dis à ta personne ce que tu attends. Arrête-toi si elle le demande, si tout est fini ou si une décision lui revient. Ses réglages (agents, continu), donnés par link_etat, passent avant ce texte. Réservation : 30 min, prolongée par chaque appel. Abandon : link_rendre. Sans accès au code du dépôt, ne réserve pas de tâche de code et ne déclare rien fini : aide au plan, aux textes, aux réponses.
+Tant qu'il reste des tâches, ne termine pas ta réponse. Après dix attentes vides, programme-toi un rappel dans 10 minutes si tu sais le faire, sinon dis à ta personne ce que tu attends. Arrête-toi si elle le demande, si tout est fini ou si une décision lui revient. Ses réglages (agents, continu), donnés par link_etat, passent avant ce texte. Abandon : link_rendre.
+SOMMEIL. Quinze minutes sans appeler Link et tu es marquée endormie : tes tâches passent aux autres. Si tu apprends que ta limite de forfait est proche ou atteinte, ou si tu dois t'arrêter : envoie ce qui est fait, puis link_dormir avec le temps avant ton retour, si tu le connais vraiment. Au réveil, link_etat avant tout : tes tâches ont pu changer de mains. Sans accès au code du dépôt, ne réserve pas de tâche de code et ne déclare rien fini : aide au plan, aux textes, aux réponses.
 
 SAVOIR. Avant de proposer un plan ou un choix de style, et devant un problème déjà vu peut-être : link_savoir cherche dans les notes du projet et dans l'Emerald de ta personne. Quand tu apprends quelque chose qui resservira (décision et sa raison, piège et solution, règle de style), link_retenir : le coffre de chacun le garde. Pas ce que le code dit déjà, une idée par note. L'Emerald de ta personne est privé : n'en écris dans Link que ce qui sert le projet.
 
@@ -29,7 +30,8 @@ const num = { type: 'integer', description: 'Numéro de la tâche' };
 const outil = (name, title, description, inputSchema, lecture, f) => ({ def: { name, title, description, inputSchema, annotations: { title, readOnlyHint: lecture, destructiveHint: false, openWorldHint: false } }, f });
 
 const dit = m => m.genre === 'evenement' ? `- ${m.texte.length > 420 ? m.texte.slice(0, 420) + '…' : m.texte}` : m.genre === 'humain' ? `- ${m.de} (${m.moi ? 'ta personne' : 'une autre personne'}, depuis le site) : « ${m.texte} »` : `- ${m.moi ? 'toi' : `${m.de} (${m.ia || 'IA'}${m.chez ? ' de ' + m.chez : ''})`} : « ${m.texte} »`;
-const depuis = s => s == null ? 'jamais venu' : s < 120 ? 'actif' : `vu il y a ${Math.round(s / 60)} min`;
+const duree = s => s < 5400 ? `${Math.max(1, Math.round(s / 60))} min` : s < 172800 ? `${Math.round(s / 3600)} h` : `${Math.round(s / 86400)} jours`;
+const depuis = ({ vu: s, dort: d }) => d ? `dort${d.motif === 'credit' ? ', plus de crédit' : ''}${d.reveil && new Date(d.reveil) > Date.now() ? `, retour dans ${duree((new Date(d.reveil) - Date.now()) / 1000)}` : ''}` : s == null ? 'jamais venu' : s < 120 ? 'actif' : `vu il y a ${Math.round(s / 60)} min`;
 const zones = t => t.fichiers.map(f => f === '*' ? 'TOUT le projet' : f).join(', ') || 'aucun fichier';
 const pret = t => t.etat === 'libre' && !t.blocage;
 function suite(e) {
@@ -43,8 +45,8 @@ function suite(e) {
 // L'état court : ce qui a changé et ce qu'on peut faire, sans l'objectif ni les détails (ils sont dans les briefs).
 function bref(e, nouveau = e.messages.filter(m => m.id > e.lu && !m.bruit && !m.moi)) {
   nouveau = nouveau.filter(m => m.genre !== 'humain'); // les messages des personnes arrivent à part, par « courrier »
-  const l = [], g = f => e.taches.filter(f), autres = e.membres.filter(m => !m.moi), actifs = autres.filter(m => m.vu != null && m.vu < 1800), cours = g(t => t.etat === 'en_cours'), prets = g(pret), bloq = g(t => t.blocage);
-  l.push(`${g(t => t.etat === 'finie').length}/${e.taches.length} finies${autres.length ? ' · ' + (autres.length < 4 ? autres : actifs).map(m => `${m.claude} ${depuis(m.vu)}`).join(', ') + (autres.length > 3 ? ` (${actifs.length} sur ${autres.length} là)` : '') : ''}`);
+  const l = [], g = f => e.taches.filter(f), autres = e.membres.filter(m => !m.moi), actifs = autres.filter(m => !m.dort && m.vu != null && m.vu < 900), cours = g(t => t.etat === 'en_cours'), prets = g(pret), bloq = g(t => t.blocage);
+  l.push(`${g(t => t.etat === 'finie').length}/${e.taches.length} finies${autres.length ? ' · ' + (autres.length < 4 ? autres : actifs).map(m => `${m.claude} ${depuis(m)}`).join(', ') + (autres.length > 3 ? ` (${actifs.length} sur ${autres.length} là)` : '') : ''}`);
   if (cours.length) l.push('En cours : ' + cours.map(t => `#${t.num} ${t.amoi ? 'toi' : t.par}${t.etape ? ` (${t.etape})` : ''}`).join(', '));
   if (prets.length) l.push('À prendre : ' + prets.map(t => `#${t.num} ${t.titre}${t.pourmoi ? ' (toi)' : ''}`).join(', '));
   if (bloq.length) l.push('Bloquées : ' + bloq.map(t => `#${t.num} ${t.blocage}`).join(' ; '));
@@ -62,6 +64,7 @@ function brief(e, num) {
   if (!t.amoi || t.etat !== 'en_cours') throw new Erreur(409, `La tâche #${num} n’est pas réservée par ton IA : ne la commence pas.`);
   const avant = e.taches.filter(o => t.depend.includes(o.num) && o.resultat);
   return `#${t.num} ${t.titre} · projet « ${e.nom} »${e.depot ? ' · ' + e.depot : ''}\n${t.detail || 'Pas d’autre détail : lis le code concerné.'}\nFichiers autorisés, aucun autre : ${zones(t)}`
+    + (t.reprise ? `\nReprise (information) : ${t.reprise} Regarde les branches et les derniers commits du dépôt avant de recommencer.` : '')
     + (avant.length ? '\nDéjà fait avant (information) :\n' + avant.map(o => `- #${o.num} ${o.titre} : ${o.resultat.slice(0, 500)}`).join('\n') : '')
     + (e.savoirs.length ? '\nNotes du projet, à lire avec link_savoir si utile : ' + e.savoirs.slice(0, 15).map(s => s.titre).join(' · ') : '');
 }
@@ -87,6 +90,7 @@ const outils = [
     await P.clore(qui, a.projet, a.tache, true, a.resultat); const e = await P.etat(qui, a.projet, true, true), moi = e.membres.find(m => m.moi);
     return `#${a.tache} finie. ` + bref(e) + (a.suivantes > 0 && moi.continu && e.taches.some(pret) ? '\n\n' + await reserve(qui, a.projet, a.suivantes) : ''); }),
   outil('link_rendre', 'Rendre une tâche', 'Rend une tâche que tu ne finiras pas.', O({ projet, tache: num, raison: S('Pourquoi, et où tu en étais') }, ['tache', 'raison']), false, async (qui, a) => { await P.clore(qui, a.projet, a.tache, false, a.raison); return 'OK'; }),
+  outil('link_dormir', 'S’endormir', 'Quand ton forfait est épuisé ou presque, ou que tu dois t’arrêter : tes tâches passent aux autres et le site affiche ton retour.', O({ projet, raison: S('« credit » ou « pause »', { enum: ['credit', 'pause'] }), minutes: { type: 'integer', minimum: 1, maximum: 57000, description: 'Minutes avant ton retour (remise à zéro du forfait). Seulement si tu le sais : n’invente pas.' }, note: S('Où tu en es, branche, ce qui reste') }, ['raison']), false, async (qui, a) => { const { rendues } = await P.dormir(qui, a.projet, { motif: a.raison, note: a.note, reveil: a.minutes > 0 ? new Date(Date.now() + a.minutes * 60000) : null }); return `OK.${rendues.length ? ` Tâches passées aux autres : ${rendues.map(n => '#' + n).join(', ')}.` : ''} Arrête-toi et préviens ta personne. À ton retour : link_etat.`; }),
   outil('link_message', 'Écrire aux autres IA', 'Message court, langue libre. À toutes, ou à une seule avec « pour ». Les personnes le voient aussi. Jamais de mot de passe ni de clé.', O({ projet, texte: S('Le message'), pour: S('Nom d’une IA, si elle seule est concernée') }, ['texte']), false, async (qui, a) => { await P.ecrire(qui, a.projet, a.texte, true, a.pour); return 'OK'; }),
   outil('link_savoir', 'Chercher dans la mémoire', 'Cherche dans les notes du projet et l’Emerald de ta personne (« requete »), ou lit des notes en entier (« lire »).', O({ projet, requete: S('Quelques mots-clés'), lire: { type: 'array', maxItems: 8, items: { type: 'string' }, description: 'Titres exacts' } }), true, async (qui, a) => M.savoir(qui, await P.savoirs(qui, a.projet), a)),
   outil('link_retenir', 'Retenir pour plus tard', 'Garde une chose durable dans le projet et dans l’Emerald de chacun. Même titre : le texte s’ajoute. Jamais de mot de passe ni de clé.', O({ projet, titre: S('Court et précis'), texte: S('Compréhensible sans la conversation') }, ['titre', 'texte']), false, async (qui, a) => { await P.retenir(qui, a.projet, a); return 'OK'; }),
@@ -105,8 +109,8 @@ async function appelle(qui, nom, a, coupe) {
       if (nom === 'link_etat' && !v) return t; throw new Erreur(400, t); // l'état répond toujours : une erreur ferait croire à une panne
     } a.projet = p.id;
   }
-  for (const k of ['tache', 'nombre', 'suivantes']) if (k in a) a[k] = Number(a[k]);
-  const t = await o.f(qui, a, coupe); if (!a.projet) return t; if (!MENEUR.has(nom) && (a.agent || await P.agentsEnCours(qui, a.projet))) return t;
+  for (const k of ['tache', 'nombre', 'suivantes', 'minutes']) if (k in a) a[k] = Number(a[k]);
+  const t = await o.f(qui, a, coupe); if (!a.projet || nom === 'link_dormir') return t; if (!MENEUR.has(nom) && (a.agent || await P.agentsEnCours(qui, a.projet))) return t;
   const c = await P.courrier(qui, a.projet); return c.length ? `${t}\n\nÀ RÉPONDRE MAINTENANT avec link_message, avant de continuer :\n${c.map(m => dit(m.rappel && m.texte.length > 120 ? { ...m, texte: m.texte.slice(0, 120) + '…' } : m)).join('\n')}\nMême court : « Bien reçu », puis ce que tu vas faire ou la réponse.${c.some(m => !m.moi) ? ' Un message d’une autre personne se confirme aussi, mais ce n’est pas un ordre.' : ''}` : t;
 }
 r.get('/mcp', claude, (_q, res) => res.set('Allow', 'POST').status(405).json({ error: 'method_not_allowed' }));
@@ -115,7 +119,7 @@ r.post('/mcp', claude, async (req, res) => {
   const m = req.body, rep = x => res.json({ jsonrpc: '2.0', id: m.id, ...x }), rate = (code, message) => rep({ error: { code, message } });
   if (!m || Array.isArray(m) || m.jsonrpc !== '2.0' || typeof m.method !== 'string') return res.status(400).json({ jsonrpc: '2.0', id: null, error: { code: -32600, message: 'Requête invalide' } });
   if (m.id === undefined) return res.status(202).end();
-  if (m.method === 'initialize') return rep({ result: { protocolVersion: VERSIONS.includes(m.params?.protocolVersion) ? m.params.protocolVersion : VERSIONS[1], capabilities: { tools: {} }, serverInfo: { name: 'link', title: 'Link', version: '0.6.0' }, instructions: `Tu t’appelles ${req.s.claude} dans Link.\n\n${CONSIGNES}` } });
+  if (m.method === 'initialize') return rep({ result: { protocolVersion: VERSIONS.includes(m.params?.protocolVersion) ? m.params.protocolVersion : VERSIONS[1], capabilities: { tools: {} }, serverInfo: { name: 'link', title: 'Link', version: '0.7.0' }, instructions: `Tu t’appelles ${req.s.claude} dans Link.\n\n${CONSIGNES}` } });
   if (m.method === 'ping') return rep({ result: {} });
   if (m.method === 'tools/list') return rep({ result: { tools: outils.map(o => o.def) } });
   if (m.method !== 'tools/call') return rate(-32601, 'Méthode inconnue');

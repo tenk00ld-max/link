@@ -13,6 +13,8 @@ r.post('/api/projets/:id/retirer', async (req, res) => res.json(await P.modifier
 r.post('/api/projets/:id/reglages', async (req, res) => res.json(await P.reglages(req.s, req.params.id, req.body)));
 r.post('/api/projets/:id/invitation', async (req, res) => res.json(await P.inviter(req.s, req.params.id, req.body.ouvre === true)));
 r.post('/api/projets/:id/exclure', async (req, res) => res.json(await P.exclure(req.s, req.params.id, req.body.pseudo)));
+r.post('/api/projets/:id/dormir', async (req, res) => res.json(await P.dormir(req.s, req.params.id, { reveil: req.body.reveil })));
+r.post('/api/projets/:id/reveiller', async (req, res) => res.json(await P.reveiller(req.s, req.params.id)));
 r.post('/api/projets/:id/quitter', async (req, res) => res.json(await P.quitter(req.s, req.params.id)));
 r.get('/api/projets/:id/flux', async (req, res) => {
   const id = req.params.id; await P.avec(req.s, id, false, async () => {});

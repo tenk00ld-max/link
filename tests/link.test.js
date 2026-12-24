@@ -51,7 +51,7 @@ test('connexion de Claude', async () => {
   assert.equal((await jeton(a.corps)).error, 'invalid_grant'); // un code ne sert qu'une fois
   const s = await jeton({ grant_type: 'refresh_token', refresh_token: a.suite, client_id: a.client }); assert.ok(s.access_token); a.jeton = s.access_token;
   assert.equal((await jeton({ grant_type: 'refresh_token', refresh_token: b.suite, client_id: a.client })).error, 'invalid_grant');
-  const i = await rpc(a, 'initialize', { protocolVersion: '2025-06-18' }); assert.match(i.result.instructions, /Nova/); assert.match(i.result.instructions, /réponds-lui toujours/); assert.equal((await rpc(a, 'tools/list')).result.tools.length, 13);
+  const i = await rpc(a, 'initialize', { protocolVersion: '2025-06-18' }); assert.match(i.result.instructions, /Nova/); assert.match(i.result.instructions, /réponds-lui toujours/); assert.equal((await rpc(a, 'tools/list')).result.tools.length, 14);
 });
 test('projet, invitation, plan', async () => {
   assert.match((await outil(a, 'link_etat')).t, /Aucun projet/);
@@ -100,7 +100,7 @@ test('agents, étapes et réglages', async () => {
 test('expiration et reprise', async () => {
   await db.query("update link_taches set expire = now() - interval '1 second' where num = 2");
   assert.match((await outil(a, 'link_prendre', { taches: [{ num: 1 }] })).t, /OBTENUE/);
-  assert.match((await outil(b, 'link_finir', { tache: 2, resultat: 'x' })).t, /Tu n’as plus la tâche/); assert.match((await outil(b, 'link_etat')).t, /libérée/);
+  assert.match((await outil(b, 'link_finir', { tache: 2, resultat: 'x' })).t, /Tu n’as plus la tâche/); assert.match((await outil(b, 'link_etat')).t, /dort : aucun signe de vie/); assert.match((await outil(b, 'link_prendre', { taches: [{ num: 3 }] })).t, /OBTENUE/);
 });
 test('messages et attente', async () => {
   await outil(a, 'link_etat'); await outil(b, 'link_etat'); assert.match((await outil(a, 'link_attendre')).t, /Rien de nouveau/);
@@ -142,12 +142,28 @@ test('à trois : invitation, parts égales, messages ciblés, départs', async (
   await site(a, T + '/invitation', { ouvre: true }); const neuf = (await site(b, T)).invitation; assert.ok(neuf && neuf !== s.invitation); assert.equal((await site(c, '/api/projets/rejoindre', { code: neuf })).id, s.id);
   await site(a, T + '/quitter', {}); m = await site(b, T); assert.equal(m.membres.length, 2); assert.equal(m.ancien, true); for (const p of [b, c]) await site(p, T + '/quitter', {});
 });
+test('endormie : crédit, silence, reprise et réveil', async () => {
+  const s = await site(a, '/api/projets', { nom: 'Nuit', objectif: 'x' }), autre = await site(b, '/api/projets', { nom: 'Ailleurs', objectif: 'x' }), T = `/api/projets/${s.id}`, o = (p, n, d) => outil(p, n, { projet: 'Nuit', ...d }), de = async (p, n, u = T) => (await site(p, u)).membres.find(m => m.claude === n); for (const p of [b, c]) await site(p, '/api/projets/rejoindre', { code: s.invitation });
+  await o(a, 'link_proposer', { taches: [1, 2, 3, 4].map(i => ({ titre: 'n' + i, fichiers: ['n' + i] })) }); const { plan } = await site(a, T); for (const p of [a, b, c]) await site(p, T + '/accepter', { plan }); for (const p of [a, b, c]) await o(p, 'link_etat');
+  await o(b, 'link_prendre', { taches: [{ num: 1 }, { num: 2 }] }); await o(b, 'link_avancer', { tache: 1, etape: 'écrit le code' });
+  assert.match((await o(b, 'link_dormir', { raison: 'credit', minutes: 130, note: 'branche nuit-1 poussée' })).t, /passées aux autres : #1, #2/);
+  let m = await de(a, 'Dan'); assert.equal(m.dort.motif, 'credit'); assert.ok(Math.abs(new Date(m.dort.reveil) - Date.now() - 130 * 6e4) < 6e4); assert.equal((await de(b, 'Dan', '/api/projets/' + autre.id)).dort.motif, 'credit');
+  let t = (await o(a, 'link_attendre')).t; assert.match(t, /Dan dort : plus de crédit\. Ses tâches #1 \(n1\), #2 \(n2\) passent à l’équipe/); assert.match(t, /Dan dort, plus de crédit, retour dans 2 h/); assert.match(t, /À prendre : #1/);
+  assert.match((await o(a, 'link_prendre', { taches: [{ num: 1 }] })).t, /OBTENUE #1/); assert.match((await o(a, 'link_brief', { tache: 1 })).t, /Commencée par Dan.*écrit le code.*branche nuit-1 poussée/);
+  await o(b, 'link_attendre'); assert.ok((await de(a, 'Dan')).dort); await db.query("update link_membres set dort = now() - interval '5 min' where dort is not null"); // un appel encore ouvert ne réveille pas, un vrai retour si
+  t = (await o(b, 'link_etat')).t; assert.match(t, /Dan est de retour/); assert.equal((await de(a, 'Dan')).dort, null); assert.equal((await de(b, 'Dan', '/api/projets/' + autre.id)).dort, null); assert.match((await o(b, 'link_finir', { tache: 1, resultat: 'x' })).t, /maintenant chez/);
+  for (const reveil of ['2020-01-01', 'hier', new Date(Date.now() + 90 * 864e5)]) assert.equal((await site(b, T + '/dormir', { reveil })).s, 400); assert.equal((await site(b, T + '/dormir', {})).s, 200); assert.equal((await de(a, 'Dan')).dort.reveil, null); await site(b, T + '/reveiller', {}); assert.equal((await de(a, 'Dan')).dort, null);
+  await o(c, 'link_prendre', { taches: [{ num: 3 }] }); const vieux = () => db.query("update link_taches set expire = now() - interval '1 second' where projet = $1 and num = 3", [s.id]); await vieux(); await o(c, 'link_etat'); assert.equal((await site(a, T)).taches[2].par, 'Zed'); // revenue avant que quelqu'un s'en aperçoive : elle garde sa tâche
+  await vieux(); m = await site(a, T); assert.equal(m.taches[2].etat, 'libre'); assert.equal(m.membres.find(m => m.claude === 'Zed').dort.motif, 'silence'); assert.match(m.messages.at(-1).texte, /Zed dort : aucun signe de vie depuis 15 min\. Sa tâche #3/); assert.match((await o(c, 'link_prendre', { taches: [{ num: 3 }] })).t, /OBTENUE #3/); assert.equal((await de(a, 'Zed')).dort, null);
+  for (const p of [a, b, c]) await site(p, T + '/quitter', {}); await site(b, `/api/projets/${autre.id}/quitter`, {});
+  assert.equal((await site(a, '/api/projets/' + id)).taches.find(t => t.num === 4).etat, 'libre'); assert.match((await outil(b, 'link_prendre', { taches: [{ num: 4 }] })).t, /OBTENUE #4/); // son autre projet aussi avait été libéré
+});
 test('un Codex et un Claude ensemble', async () => {
   const ia = async p => (await site(a, '/api/projets/' + id)).membres.find(m => m.pseudo === p.pseudo).ia, avant = b.jeton; assert.equal(await ia(b), 'Claude');
   await branche(b, 'http://127.0.0.1:41529/callback', 'Codex'); assert.match((await rpc(b, 'initialize', {})).result.instructions, /Claude, Codex ou ChatGPT/); assert.equal(await ia(b), 'Codex'); assert.equal(await ia(a), 'Claude'); assert.equal((await site(b, '/api/moi')).ia, 'Codex');
   assert.match((await outil(a, 'link_etat', { complet: true })).t, /\(Codex\), pour Max/); const l = await outil(b, 'link_projets'); assert.equal(l.e, false); assert.match(l.t, /le Codex de Max/);
   await outil(b, 'link_message', { texte: 'ici codex' }); assert.equal((await site(a, '/api/projets/' + id)).messages.at(-1).ia, 'Codex'); await outil(a, 'link_etat'); assert.equal((await site(b, '/api/ia', { ia: 'Autre' })).s, 400); assert.equal((await site(b, '/api/ia', { ia: 'Claude' })).ia, 'Claude'); assert.equal(await ia(b), 'Claude'); await outil(b, 'link_projets'); assert.equal(await ia(b), 'Codex');
-  for (const r of ['https://chatgpt.com/connector_platform_oauth_redirect', 'https://chatgpt.com/connector/oauth/aB-3_x']) { await branche(b, r, 'Un autre nom'); assert.equal((await rpc(b, 'tools/list')).result.tools.length, 13); assert.equal(await ia(b), 'ChatGPT'); }
+  for (const r of ['https://chatgpt.com/connector_platform_oauth_redirect', 'https://chatgpt.com/connector/oauth/aB-3_x']) { await branche(b, r, 'Un autre nom'); assert.equal((await rpc(b, 'tools/list')).result.tools.length, 14); assert.equal(await ia(b), 'ChatGPT'); }
   b.jeton = avant; await outil(b, 'link_projets'); assert.equal(await ia(b), 'Claude'); // l'IA affichée est la dernière utilisée
 });
 test('enchaîner, modération et photo', async () => {

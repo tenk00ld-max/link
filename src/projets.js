@@ -2,7 +2,7 @@
 // Le cœur de Link. Chaque action verrouille la ligne du projet : deux réservations ne peuvent jamais passer en même temps.
 const { EventEmitter } = require('events'), { q, transaction } = require('./base'), { Erreur, code, limite } = require('./outils'), { normalise, recouvre } = require('./chemins'), { interdit } = require('./moderation'), { secretDans } = require('./emerald-texte');
 const signal = new EventEmitter(); signal.setMaxListeners(0);
-const BAIL = 30, PLACES = 20, UUID = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
+const BAIL = 15, PLACES = 20, UUID = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
 const txt = (v, n, quoi) => { const s = typeof v === 'string' ? v.trim() : ''; if (!s) throw new Erreur(400, `Il manque ${quoi}.`); if (s.length > n) throw new Erreur(400, `${quoi[0].toUpperCase() + quoi.slice(1)} dépasse ${n} caractères.`); return s; };
 const nomAgent = v => { const n = libre(v, 40); return n && !interdit(n) ? n : null; };
 const et = l => l.length > 1 ? l.slice(0, -1).join(', ') + ' et ' + l.at(-1) : l[0] || '';
@@ -11,14 +11,15 @@ const libre = (v, n) => typeof v === 'string' ? v.trim().slice(0, n) : '';
 /* qui = { compte, claude, pseudo } ; « claude » est le nom de son IA (Claude, Codex ou ChatGPT) ; parClaude = l'appel vient de l'IA, pas du site */
 async function avec(qui, id, parClaude, f) {
   if (!UUID.test(id || '')) throw new Erreur(404, 'Projet introuvable.');
-  let bouge = false, livrer = null;
+  let bouge = false, livrer = null, leve = false;
   const r = await transaction(async db => {
     const [p] = await db('select * from link_projets where id = $1 for update', [id]);
-    const membres = p ? await db('select m.*, c.pseudo, c.claude, c.ia, (select version from link_photos f where f.compte = c.id) as photo, m.vu > now() - $2 * interval \'1 minute\' as present, extract(epoch from now() - m.vu)::int as depuis from link_membres m join link_comptes c on c.id = m.compte where m.projet = $1 order by m.cree', [id, BAIL]) : [];
+    const membres = p ? await db('select m.*, c.pseudo, c.claude, c.ia, (select version from link_photos f where f.compte = c.id) as photo, m.dort is null and m.vu > now() - $2 * interval \'1 minute\' as present, extract(epoch from now() - m.dort)::int as sommeil, extract(epoch from now() - m.vu)::int as depuis from link_membres m join link_comptes c on c.id = m.compte where m.projet = $1 order by m.cree', [id, BAIL]) : [];
     const moi = membres.find(m => m.compte === qui.compte); if (!moi) throw new Erreur(404, 'Projet introuvable.');
     const x = { db, p, membres, moi, autres: membres.filter(m => m !== moi), nom: c => membres.find(m => m.compte === c)?.claude || 'un ancien membre',
       async dit(genre, texte, de = null, pour = null) { bouge = true; await db('insert into link_messages (projet, de, genre, texte, pour) values ($1, $2, $3, $4, $5)', [id, de, genre, texte, pour]); },
       remue() { bouge = true; },
+      async reveille() { if (!moi.dort) return; await db('update link_membres set dort = null, motif = null, reveil = null where projet = $1 and compte = $2', [id, moi.compte]); leve = moi.motif === 'credit'; moi.dort = moi.motif = moi.reveil = null; await x.dit('evenement', `${moi.claude} est de retour.`); },
       async retient(titre, texte, auteur) { // gardé dans le projet, et envoyé au coffre Emerald de chacun s'il en a relié un
         const [d] = await db('select id, texte from link_savoirs where projet = $1 and lower(titre) = lower($2)', [id, titre]); if (d?.texte.includes(texte)) return;
         if (d) await db('update link_savoirs set texte = $2 where id = $1', [d.id, (d.texte + '\n\n' + texte).slice(-12000)]); else await db('insert into link_savoirs (projet, titre, texte, auteur) values ($1, $2, $3, $4)', [id, titre, texte, auteur]);
@@ -26,15 +27,35 @@ async function avec(qui, id, parClaude, f) {
       }, taches: () => db('select * from link_taches where projet = $1 order by num', [id]) };
     if (parClaude) {
       if (!moi.vu || moi.depuis > 60) bouge = true;
-      await db('update link_membres set vu = now() where projet = $1 and compte = $2', [id, qui.compte]); moi.depuis = 0; moi.present = true;
-      await db("update link_taches set expire = now() + $3 * interval '1 minute' where projet = $1 and par = $2 and etat = 'en_cours' and expire > now()", [id, qui.compte, BAIL]);
+      await db('update link_membres set vu = now() where projet = $1 and compte = $2', [id, qui.compte]); moi.depuis = 0; moi.present = !moi.dort;
+      await db("update link_taches set expire = now() + $3 * interval '1 minute' where projet = $1 and par = $2 and etat = 'en_cours'", [id, qui.compte, BAIL]);
+      if (moi.dort && (moi.motif === 'silence' || moi.sommeil > 60)) { await x.reveille(); moi.present = true; } // pas dans la minute : un appel encore ouvert ne veut pas dire que l'IA est revenue
     }
-    for (const t of await db("update link_taches t set etat = 'libre', par = null, agent = null, etape = null, expire = null from link_taches a where t.projet = $1 and a.projet = t.projet and a.num = t.num and t.etat = 'en_cours' and t.expire <= now() returning t.num, t.titre, a.par as ancien", [id]))
-      await x.dit('evenement', `Tâche #${t.num} (${t.titre}) libérée : ${x.nom(t.ancien)} n’a plus donné signe de vie depuis ${BAIL} min.`);
+    for (const { par } of await db("select distinct par from link_taches where projet = $1 and etat = 'en_cours' and expire <= now()", [id])) { const m = membres.find(m => m.compte === par); if (m) await endort(x, id, m, 'silence'); else await db("update link_taches set etat = 'libre', par = null, agent = null, etape = null, expire = null where projet = $1 and etat = 'en_cours' and par is not distinct from $2", [id, par]); }
     return f(x);
   });
+  if (leve) for (const { projet } of await q("update link_membres set dort = null, motif = null, reveil = null where compte = $1 and motif = 'credit' returning projet", [qui.compte])) signal.emit(projet); // le crédit est revenu pour tous ses projets
   if (bouge) signal.emit(id); if (livrer) require('./emerald').livre(livrer); return r;
 }
+// Une IA s'endort : plus de crédit, pause, ou plus aucun signe de vie. Ses tâches en cours passent aux autres, avec l'endroit où elle s'est arrêtée.
+async function endort(x, id, m, motif, reveil = null, note = '') {
+  const avant = m.motif; await x.db('update link_membres set dort = coalesce(dort, now()), motif = $3, reveil = $4 where projet = $1 and compte = $2', [id, m.compte, motif, reveil]); m.dort ||= new Date(); m.motif = motif; m.reveil = reveil; m.present = false;
+  const l = (await x.taches()).filter(t => t.etat === 'en_cours' && t.par === m.compte);
+  for (const t of l) await x.db("update link_taches set etat = 'libre', par = null, agent = null, etape = null, expire = null, reprise = $3 where projet = $1 and num = $2", [id, t.num, `Commencée par ${m.claude}, qui a dû s’arrêter${t.etape ? ` à l’étape « ${t.etape} »` : ''}.${note ? ` Sa note : ${note}` : ''}`]);
+  x.remue(); if (avant === motif && !l.length) return l;
+  const la = x.membres.filter(o => o.present).map(o => o.claude), quoi = l.length ? ` ${l.length > 1 ? 'Ses tâches' : 'Sa tâche'} ${l.map(t => `#${t.num} (${t.titre})`).join(', ')} ${la.length ? `${l.length > 1 ? 'passent' : 'passe'} à ${la.length > 1 ? 'l’équipe' : la[0]}` : `${l.length > 1 ? 'attendent' : 'attend'} qu’une autre IA se réveille`}.` : '';
+  await x.dit('evenement', `${m.claude} ${{ credit: 'dort : plus de crédit', pause: 'est en pause', silence: `dort : aucun signe de vie depuis ${BAIL} min` }[motif]}.${quoi}`); return l;
+}
+// Le crédit est celui du compte : l'IA dort dans tous ses projets à la fois.
+async function dormir(qui, id, d) {
+  const motif = d.motif === 'pause' ? 'pause' : 'credit'; let reveil = null;
+  if (d.reveil != null && d.reveil !== '') { reveil = new Date(d.reveil); if (!(reveil > Date.now()) || reveil > Date.now() + 40 * 864e5) throw new Erreur(400, 'L’heure de retour doit être dans le futur, dans moins de 40 jours.'); }
+  const note = libre(d.note, 1000), sec = note && secretDans(note); if (sec) throw new Erreur(400, `Refusé : la note contient ${sec}.`);
+  const l = await avec(qui, id, false, x => endort(x, id, x.moi, motif, reveil, note));
+  if (motif === 'credit') for (const p of await liste(qui)) if (p.id !== id) await avec(qui, p.id, false, x => endort(x, p.id, x.moi, motif, reveil, note));
+  return { rendues: l.map(t => t.num) };
+}
+const reveiller = (qui, id) => avec(qui, id, false, async x => { await x.reveille(); return { ok: true }; });
 const change = id => signal.emit(id);
 
 /* ---------- Projets ---------- */
@@ -89,8 +110,8 @@ async function etat(qui, id, parClaude, lit) {
   return avec(qui, id, parClaude, async x => {
     const taches = await x.taches(), msgs = (await x.db('select * from (select * from link_messages where projet = $1 and ($3::uuid is null or pour is null or pour = $3 or de = $3) order by id desc limit $2) z order by id', [id, parClaude ? 30 : 80, parClaude ? qui.compte : null]));
     const r = { id, nom: x.p.nom, objectif: x.p.objectif, depot: x.p.depot, etat: x.p.etat, plan: x.p.plan, invitation: x.p.invitation, ancien: x.membres[0] === x.moi, lu: +x.moi.lu,
-      membres: x.membres.map(m => ({ claude: m.claude, ia: m.ia, pseudo: m.pseudo, moi: m === x.moi, photo: m.photo, accord: m.accord || m.auto, auto: m.auto, agents: m.agents, continu: m.continu, vu: m.vu && m.depuis })),
-      taches: taches.map(t => ({ num: t.num, titre: t.titre, detail: t.detail, fichiers: t.fichiers, depend: t.depend, etat: t.etat, agent: t.agent, etape: t.etape, resultat: t.resultat, par: t.par && x.nom(t.par), pour: t.pour && x.nom(t.pour), amoi: t.par === qui.compte, pourmoi: t.pour === qui.compte, blocage: t.etat === 'libre' ? blocage(t, taches, x) : null })),
+      membres: x.membres.map(m => ({ claude: m.claude, ia: m.ia, pseudo: m.pseudo, moi: m === x.moi, photo: m.photo, accord: m.accord || m.auto, auto: m.auto, agents: m.agents, continu: m.continu, vu: m.vu && m.depuis, dort: m.dort ? { motif: m.motif, reveil: m.reveil } : null })),
+      taches: taches.map(t => ({ num: t.num, titre: t.titre, detail: t.detail, fichiers: t.fichiers, depend: t.depend, etat: t.etat, agent: t.agent, etape: t.etape, resultat: t.resultat, reprise: t.reprise, par: t.par && x.nom(t.par), pour: t.pour && x.nom(t.pour), amoi: t.par === qui.compte, pourmoi: t.pour === qui.compte, blocage: t.etat === 'libre' ? blocage(t, taches, x) : null })),
       savoirs: await x.db(`select titre, auteur${parClaude ? '' : ', texte'} from link_savoirs where projet = $1 order by id desc limit 200`, [id]),
       messages: msgs.map(m => message(m, x)) };
     if (lit && msgs.length) await x.db('update link_membres set lu = $3 where projet = $1 and compte = $2', [id, qui.compte, msgs.at(-1).id]);
@@ -147,7 +168,7 @@ const accepter = (qui, id, plan) => avec(qui, id, false, async x => { // seuleme
 /* ---------- Le travail ---------- */
 const enTravail = x => { if (x.p.etat !== 'travail') throw new Erreur(409, 'Le plan n’est pas encore validé par tout le monde sur le site. Attends leur accord.'); if (!x.autres.length) throw new Erreur(409, 'Il n’y a plus personne d’autre dans le projet. Invite quelqu’un pour continuer.'); };
 const prendre = (qui, id, d) => avec(qui, id, true, async x => {
-  enTravail(x); const taches = await x.taches(), r = [];
+  enTravail(x); await x.reveille(); x.moi.present = true; const taches = await x.taches(), r = [];
   if (!Array.isArray(d)) { // sans liste : Link choisit, d'abord les tâches prévues pour ce Claude, puis les libres, sans zones communes. Sans nombre demandé : une part égale, pour que chacun ait du travail
     const dispo = taches.filter(t => t.etat === 'libre' && !blocage(t, taches, x)), amoi = dispo.filter(t => t.pour === qui.compte).length, part = Math.min(5, amoi + Math.ceil((dispo.length - amoi) / Math.max(1, x.membres.filter(m => m.present).length)));
     const max = Math.max(1, Math.min(20, +d || part)); d = []; const vues = [];
@@ -167,7 +188,7 @@ const clore = (qui, id, num, fini, mot) => avec(qui, id, true, async x => {
   const taches = await x.taches(), t = taches.find(t => t.num === num); if (!t) throw new Erreur(404, `La tâche #${num} n’existe pas.`);
   if (t.etat !== 'en_cours' || t.par !== qui.compte) throw new Erreur(409, t.etat === 'finie' ? `La tâche #${num} est déjà finie.` : t.etat === 'libre' ? `Tu n’as plus la tâche #${num} (réservation expirée ou jamais prise). Reprends-la avec link_prendre avant de la clore.` : `La tâche #${num} est maintenant chez ${x.nom(t.par)}. N’envoie pas ton travail avant de lui en parler.`);
   if (fini) await x.db("update link_taches set etat = 'finie', resultat = $3, fini = now(), expire = null where projet = $1 and num = $2", [id, num, txt(mot, 3000, 'le résultat')]);
-  else await x.db("update link_taches set etat = 'libre', par = null, agent = null, etape = null, expire = null, pour = null where projet = $1 and num = $2", [id, num]);
+  else await x.db("update link_taches set etat = 'libre', par = null, agent = null, etape = null, expire = null, pour = null, reprise = $3 where projet = $1 and num = $2", [id, num, `Rendue par ${x.moi.claude}${mot ? ' : ' + libre(mot, 1000) : '.'}`]);
   await x.dit('evenement', `${x.moi.claude} a ${fini ? 'fini' : 'rendu'} #${num} (${t.titre})${mot ? ' : ' + libre(mot, 3000) : '.'}`, qui.compte);
   const reste = taches.filter(o => o.num !== num && o.etat !== 'finie').length + (fini ? 0 : 1);
   if (!reste) { // dernière tâche : le bilan se range tout seul
@@ -221,4 +242,4 @@ async function attendre(qui, id, ms, coupe) {
     } finally { signal.off(id, f); }
   }
 }
-module.exports = { signal, liste, creer, rejoindre, inviter, exclure, quitter, etat, proposer, modifier, accepter, prendre, clore, avancer, reglages, ecrire, courrier, agentsEnCours, retenir, savoirs, attendre, avec };
+module.exports = { signal, liste, creer, rejoindre, inviter, exclure, quitter, dormir, reveiller, etat, proposer, modifier, accepter, prendre, clore, avancer, reglages, ecrire, courrier, agentsEnCours, retenir, savoirs, attendre, avec };
