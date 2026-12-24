@@ -120,8 +120,8 @@ async function etat(qui, id, parClaude, lit) {
 }
 // Les pièces jointes de ces messages, sans leur contenu.
 async function joints(x, l, ia = true) { // une IA reçoit aussi le lien : même sans l'outil link_fichier, elle peut télécharger
-  const h = l.filter(m => m.genre === 'humain'); if (!h.length) return l; const { genre, lien } = require('./fichiers');
-  for (const f of await x.db('select id, message, nom, type, cle, length(contenu) as taille, apercu is not null as vue from link_fichiers where message = any($1) order by id', [h.map(m => m.id)])) (h.find(m => m.id === f.message).fichiers ||= []).push({ id: +f.id, nom: f.nom, genre: genre(f.type), taille: f.taille, ...(ia && { lien: lien(f) }) }); return l;
+  const h = l.filter(m => m.genre === 'humain' || m.genre === 'claude'); if (!h.length) return l; const { genre, lien } = require('./fichiers');
+  for (const f of await x.db('select id, message, nom, type, cle, plein as taille, apercu is not null as vue from link_fichiers where message = any($1) order by id', [h.map(m => m.id)])) (h.find(m => m.id === f.message).fichiers ||= []).push({ id: +f.id, nom: f.nom, genre: genre(f.type), taille: f.taille, ...(ia && { lien: lien(f) }) }); return l;
 }
 const message = (m, x) => ({ id: +m.id, ...(m.fichiers && { fichiers: m.fichiers }), genre: m.genre === 'debut' ? 'evenement' : m.genre, bruit: m.genre === 'debut', de: m.de ? (m.genre === 'humain' ? x.membres.find(o => o.compte === m.de)?.pseudo || 'un ancien membre' : x.nom(m.de)) : null, moi: m.de === x.moi.compte, texte: m.texte, cree: m.cree, pour: m.pour && x.nom(m.pour), ...(m.genre === 'claude' && (o => o && { ia: o.ia, chez: o.pseudo })(x.membres.find(o => o.compte === m.de))),
   ...(m.genre === 'humain' && { recu: x.membres.filter(o => (!m.pour || o.compte === m.pour) && (+o.recu >= +m.id || (+o.lu >= +m.id && o.cree < m.cree))).map(o => o.claude) }) });
@@ -223,7 +223,10 @@ const courrier = (qui, id) => avec(qui, id, true, async x => {
 const agentsEnCours = async (qui, id) => (await q("select 1 from link_taches where projet = $1 and par = $2 and etat = 'en_cours' and agent is not null limit 1", [id, qui.compte])).length > 0;
 const ecrire = (qui, id, texte, parClaude, pour, fichiers = []) => { limite('msg' + qui.compte, 200); return avec(qui, id, parClaude, async x => { if (parClaude) await x.db(`update link_membres set repondu = greatest(coalesce(recu, 0), ${REPONDU}) where projet = $1 and compte = $2`, [id, qui.compte]); if (!parClaude && typeof texte === 'string' && texte.trim().length > 30000) throw new Erreur(400, `Ton message fait ${texte.trim().length} caractères, le maximum est 30000. Envoie-le en plusieurs fois, ou joins-le en fichier.`); const f = Array.isArray(fichiers) ? [...new Set(fichiers.map(Number).filter(Number.isSafeInteger))] : []; if (f.length > 10) throw new Erreur(400, 'Dix fichiers au plus par message.');
   const n = await x.dit(parClaude ? 'claude' : 'humain', f.length && !libre(texte, 9) ? '' : txt(texte, parClaude ? 4000 : 30000, 'le message'), qui.compte, pourQui(pour, x));
-  if (f.length && (await x.db('update link_fichiers set message = $1 where id = any($2) and projet = $3 and de = $4 and message is null returning id', [n, f, id, qui.compte])).length !== f.length) throw new Erreur(400, 'Un des fichiers n’est plus là. Ajoute-le de nouveau.'); return { ok: true }; }); };
+  if (f.length && (await x.db('update link_fichiers set message = $1 where id = any($2) and projet = $3 and de = $4 and pret and message is null returning id', [n, f, id, qui.compte])).length !== f.length) throw new Erreur(400, 'Un des fichiers n’est plus là. Ajoute-le de nouveau.'); return { ok: true }; }); };
+
+// Un fichier envoyé par une IA : il devient un message de la conversation.
+const poste = (qui, id, fichier, pour) => avec(qui, id, true, async x => { const n = await x.dit('claude', '', qui.compte, pourQui(pour, x)); await x.db('update link_fichiers set message = $1 where id = $2 and projet = $3', [n, fichier, id]); });
 
 /* ---------- Le savoir commun du projet ---------- */
 const retenir = (qui, id, d) => { limite('ret' + qui.compte, 60); const titre = txt(d.titre, 80, 'le titre').replace(/\s+/g, ' '), texte = txt(d.texte, 4000, 'le texte'), sec = secretDans(titre + '\n' + texte); if (sec) throw new Erreur(400, `Refusé : le texte contient ${sec}. Note où le trouver, jamais sa valeur.`);
@@ -249,4 +252,4 @@ async function attendre(qui, id, ms, coupe) {
     } finally { signal.off(id, f); }
   }
 }
-module.exports = { signal, liste, creer, rejoindre, inviter, exclure, quitter, dormir, reveiller, etat, proposer, modifier, accepter, prendre, clore, avancer, reglages, ecrire, courrier, agentsEnCours, retenir, savoirs, attendre, avec };
+module.exports = { signal, liste, creer, rejoindre, inviter, exclure, quitter, dormir, reveiller, etat, proposer, modifier, accepter, prendre, clore, avancer, reglages, ecrire, poste, courrier, agentsEnCours, retenir, savoirs, attendre, avec };

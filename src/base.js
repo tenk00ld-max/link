@@ -31,6 +31,14 @@ create table if not exists link_fichiers (id bigint generated always as identity
 alter table link_fichiers alter column contenu set storage external;
 create index if not exists link_fichiers_message on link_fichiers (message);
 create index if not exists link_fichiers_projet on link_fichiers (projet);
+create table if not exists link_morceaux (fichier bigint not null references link_fichiers on delete cascade, debut int not null, contenu bytea not null, primary key (fichier, debut));
+alter table link_morceaux alter column contenu set storage external;
+alter table link_fichiers alter column contenu drop not null;
+alter table link_fichiers add column if not exists plein int;
+alter table link_fichiers add column if not exists pret boolean not null default true;
+insert into link_morceaux (fichier, debut, contenu) select id, 0, contenu from link_fichiers where contenu is not null on conflict do nothing;
+update link_fichiers set plein = length(contenu), contenu = null where contenu is not null;
+alter table link_membres add column if not exists cle uuid not null default gen_random_uuid();
 alter table link_membres add column if not exists dort timestamptz;
 alter table link_membres add column if not exists motif text;
 alter table link_membres add column if not exists reveil timestamptz;
@@ -51,5 +59,7 @@ async function transaction(f) {
   try { await c.query('begin'); const r = await f((t, p) => c.query(t, p).then(x => x.rows)); await c.query('commit'); return r; }
   catch (e) { try { await c.query('rollback'); } catch (x) { casse = x; } throw e; } finally { c.release(casse); }
 }
-const nettoie = () => pool.query("delete from link_sessions where expire < now(); delete from link_autorisations where expire < now(); delete from link_clients c where cree < now() - interval '2 days' and not exists (select 1 from link_sessions s where s.client = c.id); delete from link_messages where cree < now() - interval '120 days'; delete from link_fichiers where message is null and cree < now() - interval '1 day'");
-module.exports = { pool, q: (t, p) => pool.query(t, p).then(r => r.rows), prepare, transaction, nettoie };
+// Les fichiers jamais envoyés, et les gros après une semaine : la place est comptée.
+const VIEUX = "delete from link_fichiers where (message is null and cree < now() - interval '1 day') or (plein > 20971520 and cree < now() - interval '7 days')";
+const nettoie = () => pool.query("delete from link_sessions where expire < now(); delete from link_autorisations where expire < now(); delete from link_clients c where cree < now() - interval '2 days' and not exists (select 1 from link_sessions s where s.client = c.id); delete from link_messages where cree < now() - interval '120 days'; " + VIEUX);
+module.exports = { VIEUX, pool, q: (t, p) => pool.query(t, p).then(r => r.rows), prepare, transaction, nettoie };

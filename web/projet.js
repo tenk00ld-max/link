@@ -63,7 +63,7 @@ function piece(f, mien) {
   const suit = i => { const bas = () => { const fil = $('#fil'); if (fil.scrollHeight - fil.scrollTop - fil.clientHeight < i.offsetHeight + 80) fil.scrollTop = fil.scrollHeight; }; i.addEventListener('load', bas, { once: true }); return i; };
   if (f.genre === 'image') return el('li', { className: 'vue' }, el('a', { href: u, target: '_blank', rel: 'noopener' }, suit(el('img', { src: u + '?apercu', alt: f.nom }))), oter);
   if (f.genre === 'video') return el('li', { className: 'vue' }, el('video', { src: u, controls: true, preload: 'metadata', playsInline: true, ariaLabel: f.nom }), oter);
-  return el('li', { className: f.genre === 'audio' ? 'son' : '' }, T('span', 'typef', ext(f.nom)), el('span', {}, el('a', { href: u, download: f.nom, textContent: f.nom }), T('small', '', poids(f.taille))), oter, f.genre === 'audio' && el('audio', { src: u, controls: true, preload: 'metadata', ariaLabel: f.nom }));
+  return el('li', { className: f.genre === 'audio' ? 'son' : '' }, T('span', 'typef', ext(f.nom)), el('span', {}, el('a', { href: u, download: f.nom, textContent: f.nom }), T('small', '', poids(f.taille) + (f.taille > 20971520 ? ', gardé 7 jours' : ''))), oter, f.genre === 'audio' && el('audio', { src: u, controls: true, preload: 'metadata', ariaLabel: f.nom }));
 }
 const ligne = (m, cls) => m.genre === 'evenement' ? el('li', { className: 'evenement' }, T('p', '', m.texte)) : el('li', { className: cls }, el('b', { textContent: m.de }, m.ia && signeIA(m.ia), m.pour && T('span', 'vers', 'à ' + m.pour)), (m.texte || !m.fichiers) && T('p', '', m.texte || 'Fichier supprimé.'), m.fichiers && el('ul', { className: 'joints' }, ...[...m.fichiers].sort((a, b) => /image|video/.test(b.genre) - /image|video/.test(a.genre)).map(f => piece(f, m.moi))));
 // Sous le message d'une personne : quelles IA l'ont vraiment reçu.
@@ -127,21 +127,27 @@ $('#joindre').innerHTML = '<svg viewBox="0 0 24 24" width="22" height="22" fill=
 $('#joindre').onclick = () => $('#choixfichiers').click(); $('#choixfichiers').onchange = e => { joint([...e.target.files]); e.target.value = ''; };
 zone.addEventListener('paste', e => { const l = [...e.clipboardData.files]; if (l.length) { e.preventDefault(); joint(l); } });
 const boite = $('#ecrire'); for (const t of ['dragenter', 'dragover']) boite.addEventListener(t, e => { if (e.dataTransfer.types.includes('Files')) { e.preventDefault(); boite.classList.add('depose'); } }); for (const t of ['dragleave', 'drop']) boite.addEventListener(t, e => { if (t === 'drop' || !boite.contains(e.relatedTarget)) boite.classList.remove('depose'); }); boite.addEventListener('drop', e => { if (e.dataTransfer.files.length) { e.preventDefault(); joint([...e.dataTransfer.files]); } });
-const televerse = (url, corps, avance) => new Promise((ok, non) => { const x = new XMLHttpRequest(); x.open('POST', '/api' + url); x.setRequestHeader('Content-Type', 'application/octet-stream'); if (avance) x.upload.onprogress = e => avance(e.loaded / e.total); x.onload = () => { let d = {}; try { d = JSON.parse(x.responseText); } catch {} x.status < 300 ? ok(d) : non(new Error(d.erreur || 'L’envoi a raté. Réessaie.')); }; x.onerror = () => non(new Error('L’envoi a été coupé. Vérifie ta connexion.')); x.send(corps); });
+const televerse = (url, corps, avance) => new Promise((ok, non) => { const x = new XMLHttpRequest(); x.open('POST', '/api' + url); x.setRequestHeader('Content-Type', 'application/octet-stream'); if (avance) x.upload.onprogress = e => avance(e.loaded / e.total); x.onload = () => { let d = {}; try { d = JSON.parse(x.responseText); } catch {} x.status < 300 ? ok(d) : non(Object.assign(new Error(d.erreur || 'L’envoi a raté. Réessaie.'), { statut: d.erreur && x.status })); }; x.onerror = () => non(new Error('L’envoi a été coupé. Vérifie ta connexion.')); x.send(corps); });
+// Un morceau raté se renvoie trois fois : une petite coupure ne fait pas tout recommencer.
+async function parMorceaux(f, x, avance) {
+  const a = await api(U + '/fichiers', { nom: f.name, taille: f.size }); x.id = a.id; let r;
+  for (let i = 0; i < f.size; i += a.morceau) for (let essai = 0; ; essai++) { if (x.parti) throw new Error('Enlevé'); const b = f.slice(i, i + a.morceau); try { r = await televerse(`/fichiers/${a.id}/morceau?debut=${i}`, b, k => avance((i + k * b.size) / f.size)); break; } catch (e) { if (essai >= 3 || e.statut) throw e; await new Promise(ok => setTimeout(ok, 1500 * (essai + 1))); } }
+  return r;
+}
 // Une grande image reste intacte ; on ajoute une version légère, plus rapide à voir et moins chère pour les IA.
 async function apercu(f) { try { const i = await createImageBitmap(f), k = Math.min(1, 1568 / Math.max(i.width, i.height)); if (k === 1 && f.size < 1.5e6) return null; const c = el('canvas', { width: Math.max(1, Math.round(i.width * k)), height: Math.max(1, Math.round(i.height * k)) }), g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); g.drawImage(i, 0, 0, c.width, c.height); return await new Promise(ok => c.toBlob(ok, 'image/jpeg', .86)); } catch { return null; } }
 function joint(l) {
   for (const f of l) {
-    if (pieces.length >= 10) { avis('Dix fichiers au plus par message'); break; } if (f.size > 20 * 1048576) { avis(`${f.name} dépasse 20 Mo`); continue; } if (!f.size) { avis(`${f.name} est vide`); continue; }
+    if (pieces.length >= 10) { avis('Dix fichiers au plus par message'); break; } if (f.size > 100 * 1048576) { avis(`${f.name} dépasse 100 Mo`); continue; } if (!f.size) { avis(`${f.name} est vide`); continue; }
     const x = { li: el('li', {}, T('span', 'typef', ext(f.name)), el('span', {}, T('b', '', f.name), T('small', '', '0 %')), el('button', { type: 'button', className: 'oter', textContent: '×', ariaLabel: 'Enlever ' + f.name, onclick: () => ote(x, true) })) }, dit = t => x.li.querySelector('small').textContent = t; pieces.push(x); $('#joints').append(x.li);
     x.fini = (async () => { try {
-      const r = await televerse(`${U}/fichiers?nom=${encodeURIComponent(f.name)}`, f, k => { dit(k < 1 ? Math.round(k * 100) + ' %' : 'Vérification'); x.li.style.setProperty('--av', k); }); x.id = r.id;
+      const r = await parMorceaux(f, x, k => { dit(k < 1 ? Math.floor(k * 100) + ' %' : 'Vérification'); x.li.style.setProperty('--av', k); });
       if (r.genre === 'image' && !/svg/.test(f.type) && f.type !== 'image/gif') { const v = await apercu(f); if (v) await televerse(`/fichiers/${r.id}/apercu`, v).catch(() => {}); }
-      if (x.parti) return api(`/fichiers/${r.id}/supprime`, {}).catch(() => {}); dit(poids(r.taille)); x.li.classList.add('pret'); if (r.genre === 'image') x.li.firstChild.replaceWith(el('img', { src: `/api/fichiers/${r.id}?apercu`, alt: '' }));
+      if (x.parti) return; dit(poids(r.taille) + (r.taille > 20971520 ? ', gardé 7 jours' : '')); x.li.classList.add('pret'); if (r.genre === 'image') x.li.firstChild.replaceWith(el('img', { src: `/api/fichiers/${r.id}?apercu`, alt: '' }));
     } catch (e) { x.erreur = e.message; dit(e.message); x.li.classList.add('rate'); } })();
   } $('#joints').hidden = !pieces.length;
 }
-function ote(x, efface) { const i = pieces.indexOf(x); if (i < 0) return; pieces.splice(i, 1); x.li.remove(); x.parti = efface; if (efface && x.id && x.li.classList.contains('pret')) api(`/fichiers/${x.id}/supprime`, {}).catch(() => {}); $('#joints').hidden = !pieces.length; }
+function ote(x, efface) { const i = pieces.indexOf(x); if (i < 0) return; pieces.splice(i, 1); x.li.remove(); x.parti = efface; if (efface && x.id) api(`/fichiers/${x.id}/supprime`, {}).catch(() => {}); $('#joints').hidden = !pieces.length; }
 envoi($('#ecrire'), async d => {
   if (!d.texte.trim() && !pieces.length) throw new Error('Écris un message ou joins un fichier.'); await Promise.all(pieces.map(x => x.fini)); const l = [...pieces]; if (l.some(x => x.erreur)) throw new Error('Un fichier n’est pas passé. Enlève-le ou réessaie.');
   await api(U + '/message', { texte: d.texte, pour: d.pour, fichiers: l.map(x => x.id) }); l.forEach(x => ote(x, false)); zone.value = ''; grandit(); $('#fil').suivre = true; await charge();
