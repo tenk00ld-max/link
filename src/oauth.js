@@ -1,5 +1,5 @@
 'use strict';
-// Connexion de Claude à Link (OAuth 2.1, PKCE). Seuls Claude et la machine locale peuvent recevoir un accès.
+// Connexion de Claude ou de Codex à Link (OAuth 2.1, PKCE). Seuls Claude et la machine locale (Claude Code, Codex) peuvent recevoir un accès.
 const { Router, urlencoded } = require('express'), crypto = require('crypto'), { q } = require('./base'), { Erreur, jeton, h, egal, limite } = require('./outils'), { connecte, parJeton } = require('./comptes');
 const r = Router(), base = () => (process.env.PUBLIC_URL || process.env.RENDER_EXTERNAL_URL || 'http://localhost:' + (process.env.PORT || 3000)).replace(/\/+$/, '');
 const LOCAL = ['localhost', '127.0.0.1', '[::1]'];
@@ -11,17 +11,17 @@ r.get(['/.well-known/oauth-authorization-server', '/.well-known/oauth-authorizat
 r.post('/oauth/enregistre', async (req, res) => {
   limite('reg' + req.ip, 60); const l = req.body?.redirect_uris;
   if (!Array.isArray(l) || !l.length || l.length > 10 || !l.every(v => typeof v === 'string' && v.length < 500 && retourPermis(v))) return res.status(400).json({ error: 'invalid_redirect_uri', error_description: 'Link accepte seulement claude.ai, claude.com et la machine locale.' });
-  const id = 'link_' + crypto.randomBytes(16).toString('hex'), nom = String(req.body.client_name || 'Claude').replace(/[^\p{L}\p{N} .()_-]/gu, '').slice(0, 60) || 'Claude';
+  const id = 'link_' + crypto.randomBytes(16).toString('hex'), nom = String(req.body.client_name || 'Ton IA').replace(/[^\p{L}\p{N} .()_-]/gu, '').slice(0, 60) || 'Ton IA';
   await q('insert into link_clients (id, nom, retours) values ($1, $2, $3)', [id, nom, JSON.stringify(l)]);
   res.status(201).json({ client_id: id, client_name: nom, redirect_uris: l, token_endpoint_auth_method: 'none', grant_types: ['authorization_code', 'refresh_token'], response_types: ['code'] });
 });
 async function demande(d) {
   const [c] = await q('select * from link_clients where id = $1', [String(d.client_id || '')]);
-  if (!c || !retourPermis(d.redirect_uri) || !c.retours.some(v => pareil(v, d.redirect_uri))) throw new Erreur(400, 'Cette demande n’est pas valable. Relance la connexion depuis Claude.');
-  if (d.response_type !== 'code' || d.code_challenge_method !== 'S256' || !/^[\w-]{43}$/.test(d.code_challenge || '')) throw new Erreur(400, 'Claude a envoyé une demande incomplète. Relance la connexion.');
+  if (!c || !retourPermis(d.redirect_uri) || !c.retours.some(v => pareil(v, d.redirect_uri))) throw new Erreur(400, 'Cette demande n’est pas valable. Relance la connexion depuis Claude ou Codex.');
+  if (d.response_type !== 'code' || d.code_challenge_method !== 'S256' || !/^[\w-]{43}$/.test(d.code_challenge || '')) throw new Erreur(400, 'La demande reçue est incomplète. Relance la connexion.');
   return c;
 }
-r.post('/api/autoriser/voir', async (req, res) => { const c = await demande(req.body), u = new URL(req.body.redirect_uri); res.json({ nom: c.nom, ou: LOCAL.includes(u.hostname) ? 'Claude Code, sur cet ordinateur' : u.hostname }); });
+r.post('/api/autoriser/voir', async (req, res) => { const c = await demande(req.body), u = new URL(req.body.redirect_uri); res.json({ nom: c.nom, ou: LOCAL.includes(u.hostname) ? 'sur cet ordinateur' : u.hostname }); });
 r.post('/api/autoriser', connecte, async (req, res) => {
   const d = req.body; await demande(d); const u = new URL(d.redirect_uri);
   if (d.accepte === true) { const c = jeton(); await q("insert into link_autorisations (code, compte, client, retour, defi, expire) values ($1, $2, $3, $4, $5, now() + interval '5 minutes')", [h(c), req.s.compte, d.client_id, d.redirect_uri, d.code_challenge]); u.searchParams.set('code', c); }
@@ -46,7 +46,8 @@ r.post('/oauth/jeton', urlencoded({ extended: false, limit: '20kb' }), async (re
   non('unsupported_grant_type');
 });
 const claude = async (req, res, next) => {
-  req.s = await parJeton(/^Bearer ([\w-]+)$/i.exec(req.headers.authorization || '')?.[1], 'acces'); if (req.s) return next();
+  req.s = await parJeton(/^Bearer ([\w-]+)$/i.exec(req.headers.authorization || '')?.[1], 'acces');
+  if (req.s) { const ia = /codex/i.test(req.s.logiciel) ? 'Codex' : 'Claude'; if (ia !== req.s.ia) await q('update link_comptes set ia = $2 where id = $1', [req.s.compte, req.s.ia = ia]); return next(); } // le site affiche l'IA vraiment utilisée
   res.set('WWW-Authenticate', `Bearer resource_metadata="${base()}/.well-known/oauth-protected-resource/mcp", scope="link"`).status(401).json({ error: 'invalid_token' });
 };
 module.exports = { routes: r, claude, base };

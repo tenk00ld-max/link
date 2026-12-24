@@ -106,3 +106,4 @@ details summary{cursor:pointer;font-size:15px;color:var(--doux);padding:4px 0}
 @media(max-width:860px){.haut nav{display:none}.haut{grid-template-columns:1fr auto}.outils{grid-column:2}.vues{max-width:calc(100% - 128px)}.vues .puce{padding:0 11px}.vues [data-vue=tout]{flex:none}.deux{grid-template-columns:1fr}.espace:not(.plein){height:66vh}.voies{grid-template-columns:1fr}.voie{min-height:0}main{padding:32px 16px 64px}}
 @media(max-width:480px){.appel .btn{width:100%}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after,::view-transition-group(*){animation:none!important;transition:none!important}}
+#brancher details>*+*{margin-top:12px}

@@ -16,8 +16,8 @@ const MDP = 'Une phrase assez longue';
 async function site(p, url, corps, methode) { const r = await fetch(U + url, { method: methode || (corps ? 'POST' : 'GET'), headers: { origin: U, 'content-type': 'application/json', cookie: p.cookie || '' }, body: corps && JSON.stringify(corps) }); const c = r.headers.get('set-cookie'); if (c) p.cookie = c.split(';')[0]; return { s: r.status, ...(await r.json()) }; }
 async function personne(pseudo, claude) { const p = { pseudo }; const r = await site(p, '/api/inscription', { pseudo, claude, mdp: MDP }); assert.equal(r.s, 200, r.erreur); p.secours = r.secours; return p; }
 const RETOUR = 'https://claude.ai/api/mcp/auth_callback';
-async function branche(p, retour = RETOUR) {
-  const c = await (await fetch(U + '/oauth/enregistre', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ client_name: 'Claude', redirect_uris: [retour] }) })).json();
+async function branche(p, retour = RETOUR, nom = 'Claude') {
+  const c = await (await fetch(U + '/oauth/enregistre', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ client_name: nom, redirect_uris: [retour] }) })).json();
   const v = crypto.randomBytes(32).toString('base64url'), d = { client_id: c.client_id, redirect_uri: retour, response_type: 'code', code_challenge_method: 'S256', code_challenge: crypto.createHash('sha256').update(v).digest('base64url'), state: 'é&1' };
   const r = await site(p, '/api/autoriser', { ...d, accepte: true }); assert.equal(r.s, 200, r.erreur); const u = new URL(r.vers); assert.equal(u.searchParams.get('state'), 'é&1');
   const corps = { grant_type: 'authorization_code', code: u.searchParams.get('code'), client_id: c.client_id, redirect_uri: retour, code_verifier: v }; p.client = c.client_id; p.corps = corps;
@@ -105,7 +105,7 @@ test('expiration et reprise', async () => {
 test('messages et attente', async () => {
   await outil(a, 'link_etat'); await outil(b, 'link_etat'); assert.match((await outil(a, 'link_attendre')).t, /Rien de nouveau/);
   const t = Date.now(), at = outil(a, 'link_attendre'); await new Promise(r => setTimeout(r, 300)); await outil(b, 'link_message', { texte: 'heros.js expose saute()' });
-  assert.match((await at).t, /Dan \(l’autre Claude.*saute/); assert.ok(Date.now() - t < 1300);
+  assert.match((await at).t, /Dan \(l’autre IA.*saute/); assert.ok(Date.now() - t < 1300);
   await site(a, `/api/projets/${id}/message`, { texte: 'Allez !' }); assert.match((await outil(a, 'link_attendre')).t, /Lea \(ta personne/); assert.match((await outil(b, 'link_attendre')).t, /Lea \(l’autre personne/);
   assert.match((await outil(a, 'link_finir', { tache: 1, resultat: 'fait, abc123' })).t, /finie/); await outil(b, 'link_finir', { tache: 3, resultat: 'ok' }); assert.match((await outil(b, 'link_prendre', { taches: [{ num: 4 }] })).t, /OBTENUE/);
 });
@@ -121,6 +121,12 @@ test('un message d’une personne attend toujours une réponse', async () => {
 test('sans agents, link_avancer apporte les messages en pleine tâche', async () => {
   await db.query('update link_taches set agent = null where num = 4'); await site(a, `/api/projets/${id}/message`, { texte: 'Et là ?' });
   assert.match((await outil(b, 'link_avancer', { tache: 4, etape: 'relit' })).t, /^OK[^]*À RÉPONDRE[^]*Et là/); await outil(b, 'link_message', { texte: 'Reçu' }); assert.equal((await outil(b, 'link_avancer', { tache: 4, etape: 'finit' })).t, 'OK'); await outil(a, 'link_etat'); await outil(a, 'link_message', { texte: 'Reçu' });
+});
+test('un Codex et un Claude ensemble', async () => {
+  const ia = async p => (await site(a, '/api/projets/' + id)).membres.find(m => m.pseudo === p.pseudo).ia, avant = b.jeton; assert.equal(await ia(b), 'Claude');
+  await branche(b, 'http://127.0.0.1:41529/callback', 'Codex'); assert.match((await rpc(b, 'initialize', {})).result.instructions, /Claude ou Codex/); assert.equal(await ia(b), 'Codex'); assert.equal(await ia(a), 'Claude'); assert.equal((await site(b, '/api/moi')).ia, 'Codex');
+  assert.match((await outil(a, 'link_etat', { complet: true })).t, /\(Codex\), pour Max/); const l = await outil(b, 'link_projets'); assert.equal(l.e, false); assert.match(l.t, /l’IA de Max/);
+  b.jeton = avant; await outil(b, 'link_projets'); assert.equal(await ia(b), 'Claude'); // l'IA affichée est la dernière utilisée
 });
 test('enchaîner, modération et photo', async () => {
   await outil(a, 'link_proposer', { taches: [{ titre: 'Neuf A', fichiers: ['n/a.js'], pour: 'moi' }, { titre: 'Neuf B', fichiers: ['n/a.js'] }, { titre: 'Neuf C', fichiers: ['n/c.js'] }] });

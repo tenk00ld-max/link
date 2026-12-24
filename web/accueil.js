@@ -33,7 +33,7 @@ $('#encore').onclick = () => { clearTimeout(tourDan); S.remets(); dit(DEPART); b
 /* ---------- Plan : deux accords ---------- */
 const accords = [false, false];
 function eclaire() { if (!S) return; if (etape !== 3) return S.lum(1, 1, .85); const [a, b] = accords; S.lum(a ? 1 : .1, b ? 1 : .1, a && b ? .72 : 1.28); }
-$$('[data-accord]').forEach(b => b.onclick = () => { const i = +b.dataset.accord; accords[i] = !accords[i]; b.setAttribute('aria-pressed', accords[i]); const n = accords.filter(Boolean).length; $('#accord').textContent = ['Rien ne commence encore.', 'Il manque un accord. Les Claude attendent.', 'Plan validé. Les Claude avancent seuls.'][n]; eclaire(); if (accords[i]) { S?.onde(i); tinte(i ? 392 : 523); } if (n === 2) setTimeout(() => { S?.onde(0); S?.onde(1); tinte(659); }, 350); });
+$$('[data-accord]').forEach(b => b.onclick = () => { const i = +b.dataset.accord; accords[i] = !accords[i]; b.setAttribute('aria-pressed', accords[i]); const n = accords.filter(Boolean).length; $('#accord').textContent = ['Rien ne commence encore.', 'Il manque un accord. Vos IA attendent.', 'Plan validé. Vos IA avancent seules.'][n]; eclaire(); if (accords[i]) { S?.onde(i); tinte(i ? 392 : 523); } if (n === 2) setTimeout(() => { S?.onde(0); S?.onde(1); tinte(659); }, 350); });
 /* ---------- Agents ---------- */
 const TACHES = ['Boss', 'Musique', 'Menu', 'Niveau 2', 'Tests', 'Textes'];
 function agents() { const n = +$('#nb').value; S?.agents(etape === 4 ? n : 1); $('#nbdit').textContent = n > 1 ? `${n} agents` : '1 agent'; $('#taches').replaceChildren(...TACHES.map((t, i) => { const l = document.createElement('li'); l.textContent = t; l.className = i < n ? 'bleu' : ''; return l; })); }

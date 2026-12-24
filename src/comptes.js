@@ -6,12 +6,12 @@ const texte = (v, n = 300) => typeof v === 'string' ? v.trim().slice(0, n) : '';
 const pose = (res, v, age) => res.append('Set-Cookie', `link=${v}; Path=/; HttpOnly; SameSite=Lax; Max-Age=${age}${enHttps ? '; Secure' : ''}`);
 async function parJeton(brut, genre) {
   if (!brut) return null;
-  const [s] = await q('select s.id, s.compte, s.client, c.pseudo, c.claude from link_sessions s join link_comptes c on c.id = s.compte where s.jeton = $1 and s.genre = $2 and s.expire > now()', [h(brut), genre]); return s || null;
+  const [s] = await q('select s.id, s.compte, s.client, c.pseudo, c.claude, c.ia, (select nom from link_clients l where l.id = s.client) as logiciel from link_sessions s join link_comptes c on c.id = s.compte where s.jeton = $1 and s.genre = $2 and s.expire > now()', [h(brut), genre]); return s || null;
 }
 const session = req => parJeton(/(?:^|;\s*)link=([\w-]+)/.exec(req.headers.cookie || '')?.[1], 'site');
 const connecte = async (req, _res, next) => { req.s = await session(req); if (!req.s) throw new Erreur(401, 'Connecte-toi d’abord.'); next(); };
 async function ouvre(res, compte) { const j = jeton(); await q("insert into link_sessions (jeton, compte, genre, nom, expire) values ($1, $2, 'site', 'Site', now() + interval '60 days')", [h(j), compte]); pose(res, j, 60 * JOUR); }
-function nomClaude(v) { const n = texte(v, 60).replace(/\s+/g, ' '); if (!/^[\p{L}\p{N}][\p{L}\p{N} _'’-]{0,19}$/u.test(n)) throw new Erreur(400, 'Le nom de ton Claude fait 1 à 20 caractères : lettres, chiffres, espaces, tirets.'); if (interdit(n)) throw new Erreur(400, 'Ce nom n’est pas accepté sur Link. Choisis-en un autre.'); return n; }
+function nomClaude(v) { const n = texte(v, 60).replace(/\s+/g, ' '); if (!/^[\p{L}\p{N}][\p{L}\p{N} _'’-]{0,19}$/u.test(n)) throw new Erreur(400, 'Le nom de ton IA fait 1 à 20 caractères : lettres, chiffres, espaces, tirets.'); if (interdit(n)) throw new Erreur(400, 'Ce nom n’est pas accepté sur Link. Choisis-en un autre.'); return n; }
 const cleSecours = v => h('secours' + texte(v, 40).toUpperCase().replace(/[^A-Z0-9]/g, ''));
 const neufSecours = () => code() + '-' + code();
 
@@ -38,10 +38,10 @@ r.post('/api/secours', async (req, res) => {
   await q('delete from link_sessions where compte = $1', [c.id]); await ouvre(res, c.id); res.json({ secours });
 });
 r.post('/api/deconnexion', async (req, res) => { const s = await session(req); if (s) await q('delete from link_sessions where id = $1', [s.id]); pose(res, '', 0); res.json({ ok: true }); });
-r.get('/api/moi', connecte, async (req, res) => res.json({ pseudo: req.s.pseudo, claude: req.s.claude, photo: (await q('select version from link_photos where compte = $1', [req.s.compte]))[0]?.version || null, branche: (await q("select 1 from link_sessions where compte = $1 and genre in ('acces', 'suite') and expire > now() limit 1", [req.s.compte])).length > 0 }));
+r.get('/api/moi', connecte, async (req, res) => res.json({ pseudo: req.s.pseudo, claude: req.s.claude, ia: req.s.ia, photo: (await q('select version from link_photos where compte = $1', [req.s.compte]))[0]?.version || null, branche: (await q("select 1 from link_sessions where compte = $1 and genre in ('acces', 'suite') and expire > now() limit 1", [req.s.compte])).length > 0 }));
 r.post('/api/claude', connecte, async (req, res) => {
   const n = nomClaude(req.body.claude);
-  if ((await q('select 1 from link_membres a join link_membres b on b.projet = a.projet and b.compte <> a.compte join link_comptes c on c.id = b.compte where a.compte = $1 and lower(c.claude) = lower($2)', [req.s.compte, n])).length) throw new Erreur(400, 'Ton partenaire a déjà donné ce nom à son Claude.');
+  if ((await q('select 1 from link_membres a join link_membres b on b.projet = a.projet and b.compte <> a.compte join link_comptes c on c.id = b.compte where a.compte = $1 and lower(c.claude) = lower($2)', [req.s.compte, n])).length) throw new Erreur(400, 'Ton partenaire a déjà donné ce nom à son IA.');
   await q('update link_comptes set claude = $2 where id = $1', [req.s.compte, n]); res.json({ claude: n });
 });
 /* Photo de profil : un petit JPEG préparé par le navigateur. Seuls la personne et ses partenaires de projet peuvent la voir. */
