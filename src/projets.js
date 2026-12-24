@@ -84,8 +84,8 @@ async function rejoindre(qui, brut) {
 }
 // Le code sert à tout le groupe, jusqu'à ce que quelqu'un ferme les invitations. Rouvrir donne un nouveau code.
 // Le projet d'exemple : ses tâches sont déjà là, et une personne seule peut le lancer.
-async function essayer(qui) {
-  const E = require('./exemple'), { id } = await creer(qui, E); await transaction(async db => { await db('update link_projets set exemple = true, plan = 1 where id = $1', [id]); let n = 0; for (const [titre, detail, f, depend] of E.taches) await db('insert into link_taches (projet, num, titre, detail, fichiers, depend) values ($1, $2, $3, $4, $5, $6)', [id, ++n, titre, detail, f.map(normalise), depend]); }); return { id };
+async function essayer(qui, tr = t => t) {
+  const E = require('./exemple'), { id } = await creer(qui, { ...E, nom: tr(E.nom), objectif: tr(E.objectif) }); await transaction(async db => { await db('update link_projets set exemple = true, plan = 1 where id = $1', [id]); let n = 0; for (const [titre, detail, f, depend] of E.taches) await db('insert into link_taches (projet, num, titre, detail, fichiers, depend) values ($1, $2, $3, $4, $5, $6)', [id, ++n, tr(titre), tr(detail), f.map(normalise), depend]); }); return { id };
 }
 /* Le bilan, à partir de ce qui s'est vraiment passé. « cumul » : la durée de chaque tâche finie, de sa réservation à sa fin.
    « duree » : le temps écoulé pendant qu'au moins une avançait. L'écart, c'est le travail fait en même temps. */

@@ -13,7 +13,7 @@ const E = { liaisons: new Map(), f: new Map(), rev: 0, valide: true, port: 3988 
   const out = { acceptes: [], conflits: [], refus: [] }; for (const x of c.changements) { const v = E.f.get(x.chemin); if ((v?.rev || 0) !== x.base) { out.conflits.push({ chemin: x.chemin }); continue; } E.f.set(x.chemin, { contenu: x.contenu, rev: ++E.rev }); out.acceptes.push({ chemin: x.chemin, rev: E.rev }); } rep(200, { rev: E.rev, ...out });
 });
 const MDP = 'Une phrase assez longue';
-async function site(p, url, corps, methode) { const r = await fetch(U + url, { method: methode || (corps ? 'POST' : 'GET'), headers: { origin: U, 'content-type': 'application/json', cookie: p.cookie || '' }, body: corps && JSON.stringify(corps) }); const c = r.headers.get('set-cookie'); if (c) p.cookie = c.split(';')[0]; return { s: r.status, ...(await r.json()) }; }
+async function site(p, url, corps, methode) { const r = await fetch(U + url, { method: methode || (corps ? 'POST' : 'GET'), headers: { origin: U, 'content-type': 'application/json', 'accept-language': 'fr', cookie: p.cookie || '' }, body: corps && JSON.stringify(corps) }); const c = r.headers.get('set-cookie'); if (c) p.cookie = c.split(';')[0]; return { s: r.status, ...(await r.json()) }; }
 async function personne(pseudo, claude) { const p = { pseudo }; const r = await site(p, '/api/inscription', { pseudo, claude, mdp: MDP }); assert.equal(r.s, 200, r.erreur); p.secours = r.secours; return p; }
 const RETOUR = 'https://claude.ai/api/mcp/auth_callback';
 async function branche(p, retour = RETOUR, nom = 'Claude') {

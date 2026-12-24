@@ -14,7 +14,7 @@ const visage = m => m.photo ? el('img', { className: 'visage', src: '/api/photo/
 const monVisage = m => $('#profil')?.replaceChildren(visage(m)), moiMeme = /^\/(projets?|profil)(\.html)?$/.test(location.pathname) ? api('/moi') : null; moiMeme?.then(m => { monVisage(m); choisirIA(m.ia); }, () => {});
 // Un formulaire : bouton bloqué pendant l'envoi, erreur affichée à sa place.
 function envoi(f, action) { f.addEventListener('submit', async e => { e.preventDefault(); const b = f.querySelector('button:not([type=button])'), err = f.querySelector('.erreur'); b.disabled = true; err.textContent = ''; f.querySelectorAll('[aria-invalid]').forEach(c => c.removeAttribute('aria-invalid')); try { await occupe(b, () => action(Object.fromEntries(new FormData(f)))); } catch (x) { err.textContent = x.message; const c = x.champ && f.elements[x.champ]; if (c?.focus) { c.setAttribute('aria-invalid', 'true'); c.focus(); } } b.disabled = false; }); }
-async function copie(t) { try { await navigator.clipboard.writeText(t); avis('Copié'); } catch { avis('Copie impossible : sélectionne le texte'); } }
+async function copie(t) { try { await navigator.clipboard.writeText(tr(t)); avis('Copié'); } catch { avis('Copie impossible : sélectionne le texte'); } }
 document.addEventListener('click', e => { const b = e.target.closest('[data-copie]'); if (b) copie($('#' + b.dataset.copie).textContent); });
 
 // Un ciel discret derrière les pages : des étoiles qui scintillent et suivent un peu le défilement.

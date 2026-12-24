@@ -171,3 +171,5 @@ input[aria-invalid=true]{border-color:#ff6a4d!important;box-shadow:0 0 0 3px rgb
 .offres{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(270px,100%),1fr));gap:20px}.offre{display:grid;gap:16px;align-content:start;padding:28px;border-radius:28px;background:var(--verre);box-shadow:inset 0 0 0 1px var(--trait)}.offre.mienne{box-shadow:inset 0 0 0 2px var(--encre)}.offre .prix{display:flex;align-items:baseline;gap:8px}.offre .prix b{font-size:44px;font-weight:600;letter-spacing:-.03em}.offre ul{display:grid;gap:8px}.offre .btn{margin-top:6px;justify-self:start}
 .texte h2{margin-top:14px}
 .offres{margin:24px 0}.bilan{margin-bottom:12px}
+
+.langues{display:flex;flex-wrap:wrap;gap:6px 18px;margin-top:24px;font-size:15px}.langues a{padding:8px 0;color:var(--doux)}:root:lang(fr) .langues [lang=fr],:root:lang(en) .langues [lang=en],:root:lang(es) .langues [lang=es]{color:var(--encre);font-weight:600;text-decoration:none}.etroit+.langues{max-width:480px;margin-inline:auto}

@@ -4,7 +4,7 @@ const id = new URLSearchParams(location.search).get('id'), U = '/projets/' + enc
 const T = (n, c, t) => el(n, { className: c, textContent: t });
 const duree = s => s < 5400 ? Math.max(1, Math.round(s / 60)) + ' min' : s < 172800 ? Math.round(s / 3600) + ' h' : Math.round(s / 86400) + ' jours';
 // L'heure du retour, dite comme on la dirait.
-const quand = d => { d = new Date(d); const j = Math.round((new Date(d).setHours(0, 0, 0, 0) - new Date().setHours(0, 0, 0, 0)) / 864e5), h = d.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' }); return j === 0 ? h : j === 1 ? 'demain à ' + h : `${d.toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' })} à ${h}`; };
+const quand = d => { d = new Date(d); const j = Math.round((new Date(d).setHours(0, 0, 0, 0) - new Date().setHours(0, 0, 0, 0)) / 864e5), h = d.toLocaleTimeString(LANGUE, { hour: '2-digit', minute: '2-digit' }); return j === 0 ? h : j === 1 ? 'demain à ' + h : `${d.toLocaleDateString(LANGUE, { weekday: 'long', day: 'numeric', month: 'long' })} à ${h}`; };
 const avenir = m => m.dort?.reveil && new Date(m.dort.reveil) > Date.now(), endormi = m => !!m.dort || m.vu != null && m.vu >= 900;
 const present = m => !endormi(m) ? m.vu == null ? 'Pas encore venu' : m.vu < 600 ? 'Au travail' : `Sans nouvelles depuis ${duree(m.vu)}` : m.dort?.motif === 'credit' ? 'Endormi, plus de crédit' : m.dort?.motif === 'pause' ? 'Endormi, en pause' : `Endormi, vu il y a ${duree(m.vu)}`;
 const retour = m => !m.dort || m.dort.motif === 'silence' ? '' : avenir(m) ? `Retour prévu ${/^\d/.test(quand(m.dort.reveil)) ? 'à ' : ''}${quand(m.dort.reveil)}, dans ${duree((new Date(m.dort.reveil) - Date.now()) / 1000)}` : m.dort.reveil ? (m.dort.motif === 'credit' ? 'Son crédit devrait être revenu' : 'Son retour était prévu maintenant') : 'Heure de retour inconnue';
@@ -12,13 +12,13 @@ function carte(t) {
   const c = el('article', { className: 'tache' + (t.blocage ? ' bloquee' : '') }, T('h3', '', `${t.num}. ${t.titre}`), t.agent && T('p', 'doux', 'Agent ' + t.agent), t.etape && T('p', 'etape', t.etape), t.fichiers.length ? el('ul', { className: 'fichiers' }, ...t.fichiers.map(f => T('li', '', f === '*' ? 'Tout le projet' : f))) : null);
   if (t.reprise && t.etat !== 'finie') c.append(T('p', 'doux', t.reprise)); if (t.pour && t.etat === 'libre') c.append(T('p', '', 'Prévue pour ' + t.pour)); if (t.depend.length && p.etat === 'plan') c.append(T('p', 'doux', 'Après ' + t.depend.map(n => 'n° ' + n).join(', ')));
   if (t.blocage && p.etat === 'travail') c.append(T('p', 'raison', 'Bloquée : ' + t.blocage));
-  if (t.detail) c.append(el('details', { open: ouverts.has(t.num), ontoggle() { this.open ? ouverts.add(t.num) : ouverts.delete(t.num); } }, T('summary', '', 'Détail'), T('p', 'quoi', t.detail)));
+  if (t.detail) c.append(el('details', { open: ouverts.has(t.num), ontoggle() { this.open ? ouverts.add(t.num) : ouverts.delete(t.num); } }, T('summary', '', 'Détail'), el('p', { className: 'quoi', textContent: t.detail, translate: false })));
   if (p.etat === 'plan') c.append(el('div', {}, el('button', { className: 'lien', textContent: 'Retirer du plan', onclick: () => agit('/retirer', { num: t.num }) })));
   return c;
 }
 // Une tâche du plan : une ligne, qu'on ouvre pour le reste.
 function repliee(t) {
-  const c = carte(t); c.querySelector('h3').remove(); const d = c.querySelector('details'); if (d) d.replaceWith(T('p', 'quoi', t.detail)); const qui = t.pour ? t.pour : 'libre';
+  const c = carte(t); c.querySelector('h3').remove(); const d = c.querySelector('details'); if (d) d.replaceWith(el('p', { className: 'quoi', textContent: t.detail, translate: false })); const qui = t.pour ? t.pour : 'libre';
   return el('details', { className: 'ligne', open: ouverts.has(t.num), ontoggle() { this.open ? ouverts.add(t.num) : ouverts.delete(t.num); } }, el('summary', {}, T('span', '', `${t.num}. ${t.titre}`), T('small', t.pourmoi ? 'bleu' : t.pour ? 'corail' : 'doux', qui)), c);
 }
 const ouverts = new Set(); let E = null, dernierPlan = '';
@@ -65,7 +65,7 @@ function piece(f, mien) {
   if (f.genre === 'video') return el('li', { className: 'vue' }, el('video', { src: u, controls: true, preload: 'metadata', playsInline: true, ariaLabel: f.nom }), oter);
   return el('li', { className: f.genre === 'audio' ? 'son' : '' }, T('span', 'typef', ext(f.nom)), el('span', {}, el('a', { href: u, download: f.nom, textContent: f.nom }), T('small', '', poids(f.taille) + (f.taille > 20971520 ? ', gardé 7 jours' : ''))), oter, f.genre === 'audio' && el('audio', { src: u, controls: true, preload: 'metadata', ariaLabel: f.nom }));
 }
-const ligne = (m, cls) => m.genre === 'evenement' ? el('li', { className: 'evenement' }, T('p', '', m.texte)) : el('li', { className: cls }, el('b', { textContent: m.de }, m.ia && signeIA(m.ia), m.pour && T('span', 'vers', 'à ' + m.pour)), (m.texte || !m.fichiers) && T('p', '', m.texte || 'Fichier supprimé.'), m.fichiers && el('ul', { className: 'joints' }, ...[...m.fichiers].sort((a, b) => /image|video/.test(b.genre) - /image|video/.test(a.genre)).map(f => piece(f, m.moi))));
+const ligne = (m, cls) => m.genre === 'evenement' ? el('li', { className: 'evenement' }, T('p', '', m.texte)) : el('li', { className: cls }, el('b', { textContent: m.de }, m.ia && signeIA(m.ia), m.pour && T('span', 'vers', 'à ' + m.pour)), (m.texte || !m.fichiers) && el('p', { textContent: m.texte || tr('Fichier supprimé.'), translate: false }), m.fichiers && el('ul', { className: 'joints' }, ...[...m.fichiers].sort((a, b) => /image|video/.test(b.genre) - /image|video/.test(a.genre)).map(f => piece(f, m.moi))));
 // Sous le message d'une personne : quelles IA l'ont vraiment reçu.
 function recu(m) { const age = (Date.now() - new Date(m.cree)) / 1000, absents = p.membres.filter(o => (!m.pour || o.claude === m.pour) && !m.recu.includes(o.claude)), non = absents.map(o => o.vu != null && o.vu >= 60 && o.vu >= age ? `${o.claude} (dernier passage sur Link il y a ${o.vu < 5400 ? Math.round(o.vu / 60) + ' min' : Math.round(o.vu / 3600) + ' h'})` : o.claude); return T('small', 'recu' + (non.length ? '' : ' tous'), [m.recu.length && `Reçu par ${et(m.recu)}`, non.length && `Pas encore lu par ${et(non)}`].filter(Boolean).join('. ')); }
 const et = l => l.length > 1 ? l.slice(0, -1).join(', ') + ' et ' + l.at(-1) : l[0] || '';

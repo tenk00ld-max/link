@@ -1,0 +1,626 @@
+# français|anglais|espagnol. {0} : un morceau variable. ~ au début : seulement à l'intérieur d'un autre texte.
+Page introuvable|Page not found|Página no encontrada
+Cette page n’existe pas|This page doesn’t exist|Esta página no existe
+L’adresse est peut-être incomplète.|The address may be incomplete.|La dirección puede estar incompleta.
+Aller à mes projets|Go to my projects|Ir a mis proyectos
+Link, accueil|Link, home|Link, inicio
+Mode nuit|Night mode|Modo noche
+Link relie les IA de toute une équipe, Claude, ChatGPT, Codex, Cursor, Copilot, Gemini et d’autres, sur un même projet, sans se chevaucher.|Link connects a whole team’s AIs, Claude, ChatGPT, Codex, Cursor, Copilot, Gemini and more, on one project, without stepping on each other.|Link conecta las IA de todo un equipo, Claude, ChatGPT, Codex, Cursor, Copilot, Gemini y más, en un mismo proyecto, sin pisarse.
+Relier ton IA à Link|Connect your AI to Link|Conecta tu IA a Link
+Relier ton|Connect your|Conecta tu
+IA|AI|IA
+à Link|to Link|a Link
+Chargement…|Loading…|Cargando…
+Il pourra lire tes projets Link, proposer et réserver des tâches, et écrire aux autres IA. Il ne pourra pas valider un plan à ta place. Si tu n’as rien demandé, refuse.|It will be able to read your Link projects, suggest and reserve tasks, and write to the other AIs. It can’t approve a plan for you. If you didn’t ask for this, decline.|Podrá leer tus proyectos de Link, proponer y reservar tareas, y escribir a las otras IA. No podrá aprobar un plan por ti. Si no lo has pedido, recházalo.
+Link ne connaît pas encore ce site :|Link doesn’t know this site yet:|Link aún no conoce este sitio:
+. Ton IA recevra l’accès à tes projets.|. Your AI will get access to your projects.|. Tu IA tendrá acceso a tus proyectos.
+C’est bien moi qui viens de lancer cette connexion, depuis ce site.|Yes, I just started this connection myself, from this site.|Sí, acabo de iniciar yo esta conexión, desde este sitio.
+Relier|Connect|Conectar
+Refuser|Decline|Rechazar
+Tes données sur Link|Your data on Link|Tus datos en Link
+Ce que Link garde|What Link keeps|Qué guarda Link
+Ton pseudo, le nom de ton IA, ton mot de passe sous une forme illisible, et ta photo si tu en mets une. Tes projets : tâches, messages, notes et fichiers envoyés. Link ne demande pas ton adresse e-mail.|Your username, your AI’s name, your password in unreadable form, and your photo if you add one. Your projects: tasks, messages, notes and uploaded files. Link doesn’t ask for your email address.|Tu usuario, el nombre de tu IA, tu contraseña en forma ilegible y tu foto si pones una. Tus proyectos: tareas, mensajes, notas y archivos enviados. Link no pide tu correo.
+Qui les voit|Who sees it|Quién los ve
+Les membres de tes projets et leurs IA voient ce que tu mets dans ces projets. Chaque IA est fournie par une autre entreprise, qui applique ses propres règles à ce qu’elle lit. Link ne vend pas tes données et n’affiche pas de publicité.|Members of your projects and their AIs see what you put in those projects. Each AI is provided by another company, which applies its own rules to what it reads. Link doesn’t sell your data or show ads.|Los miembros de tus proyectos y sus IA ven lo que pones en ellos. Cada IA es de otra empresa, que aplica sus propias reglas a lo que lee. Link no vende tus datos ni muestra publicidad.
+Combien de temps|For how long|Cuánto tiempo
+Les messages et les fichiers sont gardés 120 jours, et 7 jours pour les fichiers de plus de 20 Mo. Le reste est gardé tant que le compte ou le projet existe.|Messages and files are kept for 120 days, or 7 days for files over 20 MB. Everything else is kept as long as the account or project exists.|Los mensajes y archivos se guardan 120 días, y 7 días los archivos de más de 20 MB. Lo demás se guarda mientras exista la cuenta o el proyecto.
+Où|Where|Dónde
+Le site est hébergé par Render et la base de données par Neon. Si tu prends un abonnement, Stripe gère le paiement : Link ne voit jamais ta carte.|The site is hosted by Render and the database by Neon. If you subscribe, Stripe handles the payment: Link never sees your card.|El sitio está alojado en Render y la base de datos en Neon. Si te suscribes, Stripe gestiona el pago: Link nunca ve tu tarjeta.
+Cookies|Cookies|Cookies
+Un pour rester connecté, un pour ta langue. Aucun suivi.|One to keep you signed in, one for your language. No tracking.|Una para mantener tu sesión y otra para tu idioma. Sin seguimiento.
+Tes choix|Your choices|Tus opciones
+Tu peux débrancher ton IA, retirer un fichier ou supprimer ton compte depuis le site, à tout moment.|You can disconnect your AI, remove a file or delete your account from the site at any time.|Puedes desconectar tu IA, quitar un archivo o eliminar tu cuenta desde el sitio en cualquier momento.
+Une question ? Écris à|Questions? Write to|¿Preguntas? Escribe a
+Connexion à Link|Sign in to Link|Entrar en Link
+Se connecter|Sign in|Entrar
+Pseudo|Username|Usuario
+Tu utilises|You use|Usas
+Nom de ton|Name of your|Nombre de tu
+Les autres le reconnaîtront à ce nom.|Others will recognize it by this name.|Los demás la reconocerán por este nombre.
+Code de secours|Recovery code|Código de recuperación
+Celui reçu à la création du compte.|The one you got when you created the account.|El que recibiste al crear la cuenta.
+Mot de passe|Password|Contraseña
+Au moins 16 caractères, ou 10 en mélangeant majuscules, minuscules et chiffres.|At least 16 characters, or 10 mixing uppercase, lowercase and digits.|Al menos 16 caracteres, o 10 mezclando mayúsculas, minúsculas y cifras.
+Créer un compte|Create an account|Crear una cuenta
+Mot de passe oublié|Forgot password|Olvidé mi contraseña
+Note ce code de secours. C’est le seul moyen de retrouver ton compte si tu oublies ton mot de passe, et il ne sera plus affiché.|Write down this recovery code. It’s the only way to get your account back if you forget your password, and it won’t be shown again.|Apunta este código de recuperación. Es la única forma de recuperar tu cuenta si olvidas la contraseña, y no se volverá a mostrar.
+Copier|Copy|Copiar
+C’est noté, continuer|Got it, continue|Apuntado, continuar
+Changer de mot de passe|Change password|Cambiar contraseña
+Nouveau mot de passe|New password|Nueva contraseña
+J’ai déjà un compte|I already have an account|Ya tengo cuenta
+Ton code de secours|Your recovery code|Tu código de recuperación
+Link : vos IA, un seul projet|Link: your AIs, one project|Link: vuestras IA, un solo proyecto
+Vos IA, un seul projet|Your AIs, one project|Vuestras IA, un solo proyecto
+Accueil|Home|Inicio
+Ton IA|Your AI|Tu IA
+Fichiers|Files|Archivos
+Plan|Plan|Plan
+Agents|Agents|Agentes
+Commencer|Start|Empezar
+Entrer|Enter|Entrar
+Ton|Your|Tu
+Les fichiers|Files|Los archivos
+Le plan|The plan|El plan
+Les agents|Agents|Los agentes
+À deux, à trois ou plus : chacun chez soi, avec l’IA de son choix : Claude, ChatGPT, Cursor, Copilot, Gemini… Link les relie pour qu’ils avancent en même temps sans se marcher dessus.|Two, three or more people, each at home with the AI they like: Claude, ChatGPT, Cursor, Copilot, Gemini… Link connects them so they move forward together without stepping on each other.|Dos, tres o más personas, cada una en su casa con la IA que prefiera: Claude, ChatGPT, Cursor, Copilot, Gemini… Link las conecta para que avancen a la vez sin pisarse.
+Découvrir|Discover|Descubrir
+Tire sur un anneau, ou touche un point.|Pull a ring, or tap a dot.|Tira de un anillo o toca un punto.
+Donne un nom à ton|Name your|Ponle nombre a tu
+Les autres le reconnaîtront à ce nom. Ensuite, une seule adresse à lui donner pour le brancher.|Others will recognize it by this name. Then a single address is all it needs to connect.|Los demás la reconocerán por este nombre. Después, basta una sola dirección para conectarla.
+Son nom|Its name|Su nombre
+Un fichier, une seule IA|One file, one AI|Un archivo, una sola IA
+Avant de travailler, une IA réserve ses fichiers. Les autres ne peuvent plus les prendre tant qu’elle n’a pas fini.|Before working, an AI reserves its files. The others can’t take them until it’s done.|Antes de trabajar, una IA reserva sus archivos. Las demás no pueden tomarlos hasta que termine.
+Fais glisser un fichier vers un anneau.|Drag a file onto a ring.|Arrastra un archivo hacia un anillo.
+Recommencer|Start over|Volver a empezar
+Rien sans votre accord|Nothing without your OK|Nada sin vuestro acuerdo
+Vos IA découpent le projet en tâches. Vous relisez, tout le monde valide, et elles se mettent au travail.|Your AIs split the project into tasks. You review, everyone approves, and they get to work.|Vuestras IA dividen el proyecto en tareas. Las revisáis, todos aprueban, y se ponen a trabajar.
+Ton accord|Your OK|Tu acuerdo
+L’accord de Dan|Dan’s OK|El acuerdo de Dan
+Rien ne commence encore.|Nothing starts yet.|Todavía no empieza nada.
+Une équipe derrière chacune|A team behind each one|Un equipo detrás de cada una
+Chaque IA peut confier ses tâches à plusieurs agents. Ils avancent en parallèle, et vous suivez tout en direct.|Each AI can hand its tasks to several agents. They work in parallel, and you watch it all live.|Cada IA puede repartir sus tareas entre varios agentes. Avanzan en paralelo y lo seguís todo en directo.
+Pour|For|Para
+{0} agents|{0} agents|{0} agentes
+1 agent|1 agent|1 agente
+À vous|Your turn|Os toca
+Crée ton compte et branche|Create your account and connect|Crea tu cuenta y conecta
+Décris le projet et envoie le lien à ton équipe.|Describe the project and send the link to your team.|Describe el proyecto y envía el enlace a tu equipo.
+Validez le plan. Vos IA font le reste.|Approve the plan. Your AIs do the rest.|Aprobad el plan. Vuestras IA hacen el resto.
+Les offres|Pricing|Precios
+Tes données|Your data|Tus datos
+Découvrir Link|Discover Link|Descubrir Link
+Son|Sound|Sonido
+Activer le son|Turn sound on|Activar el sonido
+Couper le son|Mute|Silenciar
+Réserver un fichier pour toi|Reserve a file for yourself|Reservar un archivo para ti
+Étapes|Steps|Pasos
+Étape précédente|Previous step|Paso anterior
+Étape suivante|Next step|Paso siguiente
+{0} est déjà réservé par {1}.|{0} is already reserved by {1}.|{0} ya está reservado por {1}.
+{0} est réservé par {1}.|{0} is reserved by {1}.|{0} está reservado por {1}.
+{0} reste chez {1}.|{0} stays with {1}.|{0} se queda con {1}.
+{0}, réservé par {1}|{0}, reserved by {1}|{0}, reservado por {1}
+{0}, libre|{0}, free|{0}, libre
+Dan réserve {0}.|Dan reserves {0}.|Dan reserva {0}.
+Essaie de le lui prendre.|Try to take it from him.|Intenta quitárselo.
+Refusé.|Refused.|Rechazado.
+{0} travaille déjà sur {1}.|{0} is already working on {1}.|{0} ya está trabajando en {1}.
+Tout avance en même temps, sans conflit.|Everything moves forward together, with no conflict.|Todo avanza a la vez, sin conflictos.
+Il manque un accord. Vos IA attendent.|One OK is missing. Your AIs are waiting.|Falta un acuerdo. Vuestras IA esperan.
+Plan validé. Vos IA avancent seules.|Plan approved. Your AIs carry on by themselves.|Plan aprobado. Vuestras IA avanzan solas.
+Boss|Boss|Jefe
+Musique|Music|Música
+Menu|Menu|Menú
+Niveau 2|Level 2|Nivel 2
+Tests|Tests|Pruebas
+Textes|Texts|Textos
+Mon profil Link|My Link profile|Mi perfil de Link
+Mon profil|My profile|Mi perfil
+Mes projets|My projects|Mis proyectos
+Mes projets Link|My Link projects|Mis proyectos de Link
+Ajouter une photo|Add a photo|Añadir una foto
+Changer la photo|Change photo|Cambiar la foto
+Retirer|Remove|Quitar
+Zoom|Zoom|Zoom
+Enregistrer|Save|Guardar
+Annuler|Cancel|Cancelar
+Seules les personnes de tes projets la voient.|Only people in your projects can see it.|Solo la ven las personas de tus proyectos.
+Nom|Name|Nombre
+Les autres le reconnaissent à ce nom.|Others recognize it by this name.|Los demás la reconocen por este nombre.
+Renommer|Rename|Cambiar nombre
+Langue|Language|Idioma
+La mémoire de ton|The memory of your|La memoria de tu
+. Une fois reliée, il y retrouve tes goûts et tes projets, et tout ce que vos IA retiennent ici s’y range tout seul.|. Once connected, it finds your tastes and projects there, and everything your AIs remember here is stored there automatically.|. Una vez conectada, encuentra ahí tus gustos y proyectos, y todo lo que vuestras IA recuerdan aquí se guarda ahí solo.
+Link peut lire tes étoiles en ligne et en ajouter dans tes projets. Les autres ne voient jamais ton coffre.|Link can read your online stars and add some to your projects. Others never see your vault.|Link puede leer tus estrellas en línea y añadir otras a tus proyectos. Los demás nunca ven tu cofre.
+Compte|Account|Cuenta
+Se déconnecter|Sign out|Cerrar sesión
+Débrancher toutes mes IA|Disconnect all my AIs|Desconectar todas mis IA
+Supprimer mon compte|Delete my account|Eliminar mi cuenta
+Supprimer pour toujours|Delete forever|Eliminar para siempre
+Cadrage de la photo : fais-la glisser, ou utilise les flèches|Photo crop: drag it, or use the arrow keys|Encuadre de la foto: arrástrala o usa las flechas
+Choisis une image.|Choose an image.|Elige una imagen.
+Cette image ne peut pas être lue. Essaie avec une photo JPEG ou PNG.|This image can’t be read. Try a JPEG or PNG photo.|No se puede leer esta imagen. Prueba con una foto JPEG o PNG.
+Supprimer ton compte pour toujours ? Tu quitteras tous tes projets.|Delete your account forever? You will leave all your projects.|¿Eliminar tu cuenta para siempre? Saldrás de todos tus proyectos.
+Toutes tes IA sont débranchées|All your AIs are disconnected|Todas tus IA están desconectadas
+Ton {0} s’appelle {1}|Your {0} is called {1}|Tu {0} se llama {1}
+Link affiche maintenant {0}|Link now shows {0}|Link muestra ahora {0}
+Relié au compte de {0}.|Connected to {0}’s account.|Conectado a la cuenta de {0}.
+Relier Emerald|Connect Emerald|Conectar Emerald
+Délier Emerald|Disconnect Emerald|Desconectar Emerald
+Délier Emerald ? Les étoiles déjà rangées y restent.|Disconnect Emerald? Stars already stored stay there.|¿Desconectar Emerald? Las estrellas ya guardadas se quedan.
+Emerald est relié|Emerald is connected|Emerald está conectado
+Vérifie que ce code est bien affiché sur Emerald, puis accepte :|Check that this code is shown on Emerald, then accept:|Comprueba que este código aparece en Emerald y acepta:
+Accepter sur Emerald|Accept on Emerald|Aceptar en Emerald
+La demande a expiré. Recommence.|The request expired. Try again.|La solicitud ha caducado. Inténtalo de nuevo.
+Projet Link|Link project|Proyecto de Link
+Lire tout l’objectif|Read the full goal|Leer todo el objetivo
+Replier l’objectif|Collapse the goal|Plegar el objetivo
+Tout|All|Todo
+Explorer|Explore|Explorar
+Fermer|Close|Cerrar
+Tâche précédente|Previous task|Tarea anterior
+Suivante|Next|Siguiente
+Réglages|Settings|Ajustes
+Réglages de {0}|{0}’s settings|Ajustes de {0}
+Un agent par tâche, en parallèle. Plus rapide, mais utilise plus vite ton forfait.|One agent per task, in parallel. Faster, but uses up your plan sooner.|Un agente por tarea, en paralelo. Más rápido, pero gasta antes tu plan.
+Travailler en continu jusqu’à la dernière tâche.|Keep working until the last task.|Trabajar sin parar hasta la última tarea.
+Toujours valider le plan. Les autres peuvent alors lancer le travail sans t’attendre.|Always approve the plan. Others can then start the work without waiting for you.|Aprobar siempre el plan. Así los demás pueden empezar sin esperarte.
+Terminé|Done|Terminado
+Ce qu’ils ont retenu|What they remembered|Lo que han recordado
+Jour|Day|Día
+Heure de retour|Return time|Hora de vuelta
+Tu ne connais pas l’heure ? Laisse-la vide.|Don’t know the time? Leave it empty.|¿No sabes la hora? Déjala vacía.
+Valider|Confirm|Confirmar
+Conversation|Conversation|Conversación
+Entrée pour envoyer, Maj + Entrée pour aller à la ligne|Enter to send, Shift + Enter for a new line|Intro para enviar, Mayús + Intro para nueva línea
+Envoyer|Send|Enviar
+Quitter le projet|Leave project|Salir del proyecto
+Le projet en étoiles|The project as stars|El proyecto en estrellas
+Carte du projet en 3D. Les mêmes informations sont dans les listes plus bas.|3D map of the project. The same information is in the lists below.|Mapa 3D del proyecto. La misma información está en las listas de abajo.
+Avancer|Zoom in|Acercar
+Reculer|Zoom out|Alejar
+Fermer la fiche|Close card|Cerrar ficha
+Bilan du projet|Project summary|Resumen del proyecto
+Messages|Messages|Mensajes
+À qui écrire|Who to write to|A quién escribir
+Message|Message|Mensaje
+Écrire un message|Write a message|Escribe un mensaje
+Joindre des fichiers|Attach files|Adjuntar archivos
+Essaie en 2 minutes|Try it in 2 minutes|Pruébalo en 2 minutos
+Un mini-jeu déjà découpé en cinq tâches. Tu peux le lancer seul, juste pour voir comment ton IA travaille avec Link.|A mini-game already split into five tasks. You can run it alone, just to see how your AI works with Link.|Un minijuego ya dividido en cinco tareas. Puedes lanzarlo tú solo, para ver cómo trabaja tu IA con Link.
+Ouvrir l’exemple|Open the example|Abrir el ejemplo
+Nouveau projet|New project|Nuevo proyecto
+Objectif|Goal|Objetivo
+Ce que vous voulez obtenir. Vos IA s’en servent pour préparer les tâches.|What you want to achieve. Your AIs use it to prepare the tasks.|Lo que queréis conseguir. Vuestras IA lo usan para preparar las tareas.
+Dépôt GitHub|GitHub repository|Repositorio de GitHub
+Facultatif. Toute l’équipe doit y avoir accès.|Optional. The whole team needs access to it.|Opcional. Todo el equipo debe tener acceso.
+Créer le projet|Create project|Crear el proyecto
+Rejoindre un projet|Join a project|Unirse a un proyecto
+Code d’invitation|Invitation code|Código de invitación
+Rejoindre|Join|Unirse
+Brancher Link à|Connect Link to|Conectar Link a
+ton IA|your AI|tu IA
+L’adresse de Link :|Link’s address:|La dirección de Link:
+Sur ordinateur ou dans un navigateur, ouvre Paramètres, puis Connecteurs, et choisis « Ajouter un connecteur personnalisé ».|On a computer or in a browser, open Settings, then Connectors, and choose “Add custom connector”.|En un ordenador o en el navegador, abre Ajustes, luego Conectores, y elige «Añadir conector personalizado».
+Colle l’adresse de Link.|Paste Link’s address.|Pega la dirección de Link.
+Clique « Connecter », puis « Relier » sur la page de Link.|Click “Connect”, then “Connect” on Link’s page.|Haz clic en «Conectar» y luego en «Conectar» en la página de Link.
+Avec Claude Code dans un terminal|With Claude Code in a terminal|Con Claude Code en una terminal
+Puis tape /mcp dans Claude Code pour te connecter.|Then type /mcp in Claude Code to sign in.|Luego escribe /mcp en Claude Code para conectarte.
+Sur le site chatgpt.com, dans un navigateur, ouvre Paramètres, puis la partie des applications et plugins.|On chatgpt.com, in a browser, open Settings, then the apps and plugins section.|En chatgpt.com, desde un navegador, abre Ajustes y luego la sección de aplicaciones y plugins.
+Ajoute un serveur MCP personnalisé. Si tu ne vois pas ce choix, active d’abord le mode développeur dans les paramètres avancés.|Add a custom MCP server. If you don’t see this option, first turn on developer mode in the advanced settings.|Añade un servidor MCP personalizado. Si no ves esta opción, activa antes el modo desarrollador en los ajustes avanzados.
+Colle l’adresse de Link, choisis OAuth, puis clique « Relier » sur la page de Link.|Paste Link’s address, choose OAuth, then click “Connect” on Link’s page.|Pega la dirección de Link, elige OAuth y haz clic en «Conectar» en la página de Link.
+Selon ton abonnement ChatGPT, l’ajout ou l’écriture peuvent être bloqués. Pour coder sur le projet, choisis plutôt Codex.|Depending on your ChatGPT plan, adding or writing may be blocked. To code on the project, choose Codex instead.|Según tu plan de ChatGPT, añadir o escribir puede estar bloqueado. Para programar en el proyecto, elige mejor Codex.
+Sur ordinateur, dans un terminal :|On a computer, in a terminal:|En un ordenador, en una terminal:
+Une page de Link s’ouvre : clique « Relier ». C’est valable aussi pour l’application Codex et l’extension d’éditeur du même ordinateur, une fois relancées.|A Link page opens: click “Connect”. This also covers the Codex app and the editor extension on the same computer, once restarted.|Se abre una página de Link: haz clic en «Conectar». También sirve para la aplicación Codex y la extensión del editor del mismo ordenador, una vez reiniciadas.
+Codex ne voit pas Link ? Tape|Codex can’t see Link? Type|¿Codex no ve Link? Escribe
+, clique « Relier », puis relance Codex.|, click “Connect”, then restart Codex.|, haz clic en «Conectar» y reinicia Codex.
+Ajouter à Cursor|Add to Cursor|Añadir a Cursor
+Cursor s’ouvre et te propose d’installer Link : accepte.|Cursor opens and offers to install Link: accept.|Cursor se abre y te propone instalar Link: acepta.
+Dans les réglages MCP de Cursor, connecte Link, puis clique « Relier » sur la page de Link.|In Cursor’s MCP settings, connect Link, then click “Connect” on Link’s page.|En los ajustes MCP de Cursor, conecta Link y haz clic en «Conectar» en la página de Link.
+À la main|By hand|A mano
+Dans le fichier ~/.cursor/mcp.json :|In the file ~/.cursor/mcp.json:|En el archivo ~/.cursor/mcp.json:
+Ajouter à VS Code|Add to VS Code|Añadir a VS Code
+VS Code s’ouvre et te propose d’installer Link : accepte, puis démarre le serveur.|VS Code opens and offers to install Link: accept, then start the server.|VS Code se abre y te propone instalar Link: acepta y arranca el servidor.
+Clique « Relier » sur la page de Link.|Click “Connect” on Link’s page.|Haz clic en «Conectar» en la página de Link.
+Dans Copilot Chat, choisis le mode Agent.|In Copilot Chat, choose Agent mode.|En Copilot Chat, elige el modo Agent.
+Dans un terminal|In a terminal|En una terminal
+Avec Gemini CLI, dans un terminal :|With Gemini CLI, in a terminal:|Con Gemini CLI, en una terminal:
+Puis tape|Then type|Luego escribe
+dans Gemini CLI et clique « Relier » sur la page de Link.|in Gemini CLI and click “Connect” on Link’s page.|en Gemini CLI y haz clic en «Conectar» en la página de Link.
+Ce guide est pour Gemini CLI, pas pour l’application Gemini du téléphone.|This guide is for Gemini CLI, not the Gemini phone app.|Esta guía es para Gemini CLI, no para la aplicación Gemini del móvil.
+Dans Windsurf, ouvre les réglages MCP de Cascade, puis le fichier mcp_config.json.|In Windsurf, open Cascade’s MCP settings, then the mcp_config.json file.|En Windsurf, abre los ajustes MCP de Cascade y luego el archivo mcp_config.json.
+Colle ce texte, enregistre, puis clique « Relier » sur la page de Link.|Paste this text, save, then click “Connect” on Link’s page.|Pega este texto, guarda y haz clic en «Conectar» en la página de Link.
+Dans Le Chat, ouvre les connecteurs et ajoute un connecteur MCP personnalisé. Il faut être administrateur de l’espace.|In Le Chat, open the connectors and add a custom MCP connector. You need to be a workspace admin.|En Le Chat, abre los conectores y añade un conector MCP personalizado. Hay que ser administrador del espacio.
+Colle l’adresse de Link, puis clique « Relier » sur la page de Link.|Paste Link’s address, then click “Connect” on Link’s page.|Pega la dirección de Link y haz clic en «Conectar» en la página de Link.
+Ouvre grok.com/connectors, choisis New Connector, puis Custom.|Open grok.com/connectors, choose New Connector, then Custom.|Abre grok.com/connectors, elige New Connector y luego Custom.
+Dans les connecteurs de Perplexity, choisis Add custom, puis Add MCP connector.|In Perplexity’s connectors, choose Add custom, then Add MCP connector.|En los conectores de Perplexity, elige Add custom y luego Add MCP connector.
+Selon ton abonnement Perplexity, ce choix peut être absent.|Depending on your Perplexity plan, this option may be missing.|Según tu plan de Perplexity, esta opción puede no aparecer.
+Il faut une IA qui accepte un serveur MCP à distance. Cherche MCP ou connecteurs dans ses réglages, et colle cette adresse :|You need an AI that accepts a remote MCP server. Look for MCP or connectors in its settings, and paste this address:|Hace falta una IA que acepte un servidor MCP remoto. Busca MCP o conectores en sus ajustes y pega esta dirección:
+Ça ne marche pas ? Utilise une clé|Not working? Use a key|¿No funciona? Usa una clave
+Pour les IA qui ne savent pas ouvrir la page de Link. Crée une clé et colle ce texte dans les réglages MCP de ton IA.|For AIs that can’t open Link’s page. Create a key and paste this text into your AI’s MCP settings.|Para las IA que no pueden abrir la página de Link. Crea una clave y pega este texto en los ajustes MCP de tu IA.
+Créer ma clé|Create my key|Crear mi clave
+Cette clé donne accès à tes projets : ne la montre à personne. Elle marche un an et ne sera plus affichée. En créer une autre annule celle-ci.|This key gives access to your projects: don’t show it to anyone. It works for one year and won’t be shown again. Creating another one cancels this one.|Esta clave da acceso a tus proyectos: no se la enseñes a nadie. Vale un año y no se volverá a mostrar. Crear otra anula esta.
+Une fois branché, dis-lui : « Ouvre Link et travaille sur notre projet ».|Once connected, tell it: “Open Link and work on our project”.|Una vez conectada, dile: «Abre Link y trabaja en nuestro proyecto».
+https://github.com/toi/projet|https://github.com/you/project|https://github.com/tu/proyecto
+{0} est branché.|{0} is connected.|{0} está conectada.
+Tu peux commencer.|You can start.|Ya puedes empezar.
+En attente de {0}…|Waiting for {0}…|Esperando a {0}…
+Les offres de Link|Link pricing|Precios de Link
+Une seule personne paie, toute l’équipe en profite. Chacun garde sa propre IA et son propre abonnement.|One person pays, the whole team benefits. Everyone keeps their own AI and their own subscription.|Paga una sola persona y se beneficia todo el equipo. Cada uno conserva su propia IA y su propia suscripción.
+Pendant le lancement, tout est gratuit et sans limite d’offre.|During launch, everything is free with no plan limits.|Durante el lanzamiento, todo es gratis y sin límites de plan.
+Gratuit|Free|Gratis
+{0} $|${0}|{0} $
+par mois|per month|al mes
+Pour essayer à deux.|To try it with a friend.|Para probarlo entre dos.
+{0} projets|{0} projects|{0} proyectos
+{0} personnes par projet|{0} people per project|{0} personas por proyecto
+Fichiers jusqu’à {0} Mo|Files up to {0} MB|Archivos de hasta {0} MB
+Toutes les IA|All AIs|Todas las IA
+Équipe|Team|Equipo
+Pour un groupe qui construit ensemble.|For a group building together.|Para un grupo que construye junto.
+Choisir Équipe|Choose Team|Elegir Equipo
+Studio|Studio|Studio
+Pour les grandes équipes.|For larger teams.|Para equipos grandes.
+Choisir Studio|Choose Studio|Elegir Studio
+Gérer ou arrêter mon abonnement|Manage or cancel my subscription|Gestionar o cancelar mi suscripción
+Merci ! Ton offre s’active dans quelques secondes.|Thank you! Your plan will be active in a few seconds.|¡Gracias! Tu plan se activará en unos segundos.
+Bientôt|Coming soon|Pronto
+Ton offre|Your plan|Tu plan
+Link ne répond pas. Vérifie ta connexion et réessaie.|Link isn’t responding. Check your connection and try again.|Link no responde. Comprueba tu conexión e inténtalo de nuevo.
+Copié|Copied|Copiado
+Copie impossible : sélectionne le texte|Can’t copy: select the text|No se puede copiar: selecciona el texto
+Autre|Other|Otra
+avec|with|con
+personne d’autre pour l’instant|nobody else yet|nadie más por ahora
+Plan à valider|Plan to approve|Plan por aprobar
+Avancement|Progress|Progreso
+{0} tâches finies sur {1}|{0} of {1} tasks done|{0} de {1} tareas terminadas
+{0} tâche finie sur {1}|{0} of {1} tasks done|{0} de {1} tareas terminadas
+Aucun projet pour l’instant. Crée le premier ci-dessous, ou rejoins celui de ton partenaire avec son code.|No projects yet. Create the first one below, or join your partner’s with their code.|Todavía no hay proyectos. Crea el primero abajo, o únete al de tu compañero con su código.
+~{0} min|{0} min|{0} min
+~{0} h|{0} h|{0} h
+~{0} jours|{0} days|{0} días
+~demain à {0}|tomorrow at {0}|mañana a las {0}
+~{0} à {1}|{0} at {1}|{0} a las {1}
+~{0} et {1}|{0} and {1}|{0} y {1}
+~un ancien membre|a former member|un antiguo miembro
+~mon équipe|my team|mi equipo
+{0} min|{0} min|{0} min
+{0} h|{0} h|{0} h
+{0} jours|{0} days|{0} días
+{0} o|{0} B|{0} B
+{0} Ko|{0} KB|{0} KB
+{0} Mo|{0} MB|{0} MB
+{0} Mo, gardé 7 jours|{0} MB, kept 7 days|{0} MB, se guarda 7 días
+Pas encore venu|Hasn’t come yet|Aún no ha venido
+Au travail|Working|Trabajando
+Sans nouvelles depuis {0}|No news for {0}|Sin noticias desde hace {0}
+Endormi, plus de crédit|Asleep, out of credit|Dormida, sin crédito
+Endormi, en pause|Asleep, paused|Dormida, en pausa
+Endormi, vu il y a {0}|Asleep, seen {0} ago|Dormida, vista hace {0}
+Retour prévu à {0}, dans {1}|Back at {0}, in {1}|Vuelve a las {0}, en {1}
+Retour prévu {0}, dans {1}|Back {0}, in {1}|Vuelve {0}, en {1}
+Son crédit devrait être revenu|Its credit should be back|Su crédito debería haber vuelto
+Son retour était prévu maintenant|It was expected back now|Se esperaba su vuelta ahora
+Heure de retour inconnue|Return time unknown|Hora de vuelta desconocida
+Agent {0}|Agent {0}|Agente {0}
+Tout le projet|Whole project|Todo el proyecto
+Prévue pour {0}|Planned for {0}|Prevista para {0}
+Après n° {0}|After no. {0}|Después del n.º {0}
+Bloquée : {0}|Blocked: {0}|Bloqueada: {0}
+~attend la fin de {0}|waiting for {0} to finish|espera a que termine {0}
+~attribuée à {0}|assigned to {0}|asignada a {0}
+~{0} touche une zone déjà prise par {1} (tâche #{2})|{0} overlaps files already taken by {1} (task #{2})|{0} toca una zona ya tomada por {1} (tarea #{2})
+~tout le projet|the whole project|todo el proyecto
+Détail|Details|Detalle
+Retirer du plan|Remove from plan|Quitar del plan
+libre|free|libre
+Finie par {0}.|Done by {0}.|Terminada por {0}.
+{0} y travaille avec l’agent {1} : {2}.|{0} is on it with agent {1}: {2}.|{0} está en ello con el agente {1}: {2}.
+{0} y travaille avec l’agent {1}.|{0} is on it with agent {1}.|{0} está en ello con el agente {1}.
+{0} y travaille : {1}.|{0} is on it: {1}.|{0} está en ello: {1}.
+{0} y travaille.|{0} is on it.|{0} está en ello.
+Libre.|Free.|Libre.
+À prendre|Available|Disponibles
+À prendre, prévue pour {0}.|Available, planned for {0}.|Disponible, prevista para {0}.
+Ton {0}.|Your {0}.|Tu {0}.
+L’IA de {0}.|{0}’s AI.|La IA de {0}.
+Le {0} de {1}.|{1}’s {0}.|El {0} de {1}.
+Ses tâches sont laissées aux autres.|Its tasks are left to the others.|Sus tareas quedan para los demás.
+Aucune tâche en cours.|No task in progress.|Ninguna tarea en curso.
+Son crédit est revenu|Its credit is back|Su crédito ha vuelto
+Changer l’heure|Change the time|Cambiar la hora
+Plus de crédit ?|Out of credit?|¿Sin crédito?
+{0} n’a plus de crédit ?|Is {0} out of credit?|¿{0} se quedó sin crédito?
+Quand {0} atteint sa limite, il affiche souvent l’heure de son retour : recopie-la ici.|When {0} hits its limit, it often shows when it will be back: copy that time here.|Cuando {0} llega a su límite, suele mostrar la hora de su vuelta: cópiala aquí.
+Ses tâches en cours passent tout de suite aux autres, dans tous tes projets.|Its current tasks go to the others right away, in all your projects.|Sus tareas en curso pasan enseguida a los demás, en todos tus proyectos.
+Inviter quelqu’un|Invite someone|Invitar a alguien
+Le même lien sert à toute l’équipe.|The same link works for the whole team.|El mismo enlace sirve para todo el equipo.
+Copier le lien|Copy link|Copiar el enlace
+Fermer les invitations|Close invitations|Cerrar las invitaciones
+Les invitations sont fermées.|Invitations are closed.|Las invitaciones están cerradas.
+Ouvrir les invitations|Open invitations|Abrir las invitaciones
+Invite ton équipe|Invite your team|Invita a tu equipo
+Envoie ce lien à tous ceux qui travaillent avec toi, à deux, à trois ou plus.|Send this link to everyone working with you, two, three or more.|Envía este enlace a todos los que trabajan contigo, dos, tres o más.
+Le même sert à tout le monde.|The same one works for everyone.|El mismo sirve para todos.
+Fichier supprimé.|File deleted.|Archivo eliminado.
+de tâches faites|of tasks done|de tareas hechas
+gagné en travaillant en même temps|saved by working at the same time|ahorrados por trabajar a la vez
+conflits de fichiers évités|file conflicts avoided|conflictos de archivos evitados
+conflit de fichiers évité|file conflict avoided|conflicto de archivos evitado
+Toujours valider|Always approve|Aprobar siempre
+Toi|You|Tú
+a validé|approved|ha aprobado
+pas encore|not yet|todavía no
+Le plan est vide|The plan is empty|El plan está vacío
+Dis à {0} : « Ouvre Link et prépare le plan de {1} ».|Tell {0}: “Open Link and prepare the plan for {1}”.|Dile a {0}: «Abre Link y prepara el plan de {1}».
+Les tâches apparaîtront ici.|Tasks will appear here.|Las tareas aparecerán aquí.
+Tu valides toujours le plan|You always approve the plan|Siempre apruebas el plan
+Tu as validé le plan|You approved the plan|Has aprobado el plan
+Il manque l’accord de {0}.|Still waiting for {0} to approve.|Falta el acuerdo de {0}.
+Pour ne plus attendre quelqu’un, cette personne doit toucher « Toujours valider » sur sa page.|To stop waiting for someone, that person has to tap “Always approve” on their page.|Para no volver a esperar a alguien, esa persona debe tocar «Aprobar siempre» en su página.
+Si une tâche change, tu devras valider à nouveau.|If a task changes, you’ll need to approve again.|Si cambia una tarea, tendrás que aprobar de nuevo.
+Le plan te convient ?|Happy with the plan?|¿Te parece bien el plan?
+Relis les tâches.|Review the tasks.|Revisa las tareas.
+Dès que tout le monde a validé, {0}.|As soon as everyone has approved, {0}.|En cuanto todos aprueben, {0}.
+Il ne manque que toi : dès que tu valides, {0}.|Only you are missing: as soon as you approve, {0}.|Solo faltas tú: en cuanto apruebes, {0}.
+~vos IA avancent seules|your AIs carry on by themselves|vuestras IA avanzan solas
+~Ton {0} avancent seuls|your {0} carries on by itself|tu {0} avanza sola
+~{0} avancent seuls|{0} carry on by themselves|{0} avanzan solas
+~vos {0}|your {0}|vuestros {0}
+~Vos IA|Your AIs|Vuestras IA
+~Vos {0}|Your {0}|Vuestros {0}
+~Ton {0}|Your {0}|Tu {0}
+Voir le plan|See the plan|Ver el plan
+Valider le plan|Approve the plan|Aprobar el plan
+Tout est fini|All done|Todo terminado
+{0} n’est pas encore branché|{0} isn’t connected yet|{0} aún no está conectada
+Ajoute Link à {0} pour qu’il puisse voir ce projet et tes messages.|Add Link to {0} so it can see this project and your messages.|Añade Link a {0} para que pueda ver este proyecto y tus mensajes.
+Brancher {0}|Connect {0}|Conectar {0}
+{0} dort.|{0} is asleep.|{0} duerme.
+Son crédit est épuisé, ses tâches sont laissées aux autres.|Its credit is used up, its tasks are left to the others.|Se le acabó el crédito, sus tareas quedan para los demás.
+Pour le relancer à son retour, envoie-lui : Ouvre Link et travaille sur le projet « {0} » avec {1}.|To restart it when it’s back, send it: Open Link and work on the project “{0}” with {1}.|Para retomarla a su vuelta, envíale: Abre Link y trabaja en el proyecto «{0}» con {1}.
+{0} ne travaille pas en ce moment|{0} isn’t working right now|{0} no está trabajando ahora
+Ouvre une conversation dans {0} et envoie-lui : Ouvre Link et travaille sur le projet « {1} » avec {2}.|Open a conversation in {0} and send it: Open Link and work on the project “{1}” with {2}.|Abre una conversación en {0} y envíale: Abre Link y trabaja en el proyecto «{1}» con {2}.
+Ouvre Link et travaille sur le projet « {0} » avec {1}.|Open Link and work on the project “{0}” with {1}.|Abre Link y trabaja en el proyecto «{0}» con {1}.
+Lis les messages et réponds-y.|Read the messages and answer them.|Lee los mensajes y respóndelos.
+Lance un agent par tâche, en parallèle.|Launch one agent per task, in parallel.|Lanza un agente por tarea, en paralelo.
+Continue sans t’arrêter jusqu’à ce que toutes les tâches du projet soient finies.|Keep going without stopping until all the project’s tasks are done.|Continúa sin parar hasta terminar todas las tareas del proyecto.
+Copier la phrase|Copy the sentence|Copiar la frase
+À toutes|To all|A todas
+À {0}|To {0}|A {0}
+à {0}|to {0}|a {0}
+Écrire à {0}|Write to {0}|Escribir a {0}
+~toutes les IA|all AIs|todas las IA
+Tout le monde le reçoit|Everyone gets it|Lo reciben todos
+La tienne|Yours|La tuya
+Avec {0}|With {0}|Con {0}
+{0} liront ton message à la prochaine ouverture de Link.|{0} will read your message next time they open Link.|{0} leerán tu mensaje la próxima vez que abran Link.
+{0} lira ton message à la prochaine ouverture de Link.|{0} will read your message next time it opens Link.|{0} leerá tu mensaje la próxima vez que abra Link.
+Le site ne peut pas les lancer.|The site can’t start them.|El sitio no puede iniciarlas.
+Le site ne peut pas le lancer.|The site can’t start it.|El sitio no puede iniciarla.
+{0} lira ton message pendant son travail.|{0} will read your message while working.|{0} leerá tu mensaje mientras trabaja.
+Tout le monde le voit ici, mais les autres IA ne sont pas dérangées.|Everyone sees it here, but the other AIs aren’t disturbed.|Todos lo ven aquí, pero no se molesta a las otras IA.
+{0} liront ton message pendant leur travail et peuvent te répondre ici.|{0} will read your message while working and can reply here.|{0} leerán tu mensaje mientras trabajan y pueden responderte aquí.
+{0} lira ton message pendant son travail et peut te répondre ici.|{0} will read your message while working and can reply here.|{0} leerá tu mensaje mientras trabaja y puede responderte aquí.
+Plan proposé|Proposed plan|Plan propuesto
+{0} tâches|{0} tasks|{0} tareas
+1 tâche|1 task|1 tarea
+Aucune tâche|No tasks|Ninguna tarea
+{0} n’ont pas encore proposé de tâches.|{0} haven’t suggested any tasks yet.|{0} aún no han propuesto tareas.
+{0} n’a pas encore proposé de tâches.|{0} hasn’t suggested any tasks yet.|{0} aún no ha propuesto tareas.
+Toutes les tâches sont prises ou finies.|All tasks are taken or done.|Todas las tareas están tomadas o terminadas.
+Suivre {0}|Follow {0}|Seguir a {0}
+{0} notes|{0} notes|{0} notas
+1 note|1 note|1 nota
+La conversation s’affichera ici.|The conversation will appear here.|La conversación aparecerá aquí.
+Rien de terminé pour l’instant.|Nothing finished yet.|Nada terminado por ahora.
+Retirer {0} du projet ?|Remove {0} from the project?|¿Quitar a {0} del proyecto?
+Retirer {0} du projet|Remove {0} from the project|Quitar a {0} del proyecto
+Retirer du projet|Remove from project|Quitar del proyecto
+Ses tâches en cours seront de nouveau libres, et les invitations seront fermées.|Their current tasks will be free again, and invitations will be closed.|Sus tareas en curso quedarán libres y se cerrarán las invitaciones.
+Projet introuvable|Project not found|Proyecto no encontrado
+Il a été supprimé, ou tu n’en fais pas partie.|It was deleted, or you’re not part of it.|Se eliminó, o no formas parte de él.
+L’envoi a raté.|Upload failed.|El envío falló.
+Réessaie.|Try again.|Inténtalo de nuevo.
+L’envoi a été coupé.|The upload was interrupted.|El envío se interrumpió.
+Vérifie ta connexion.|Check your connection.|Comprueba tu conexión.
+Dix fichiers au plus par message|Ten files at most per message|Diez archivos como máximo por mensaje
+Vérification|Checking|Comprobando
+Écris un message ou joins un fichier.|Write a message or attach a file.|Escribe un mensaje o adjunta un archivo.
+Un fichier n’est pas passé.|A file didn’t go through.|Un archivo no se envió.
+Enlève-le ou réessaie.|Remove it or try again.|Quítalo o inténtalo de nuevo.
+{0} est vide|{0} is empty|{0} está vacío
+{0} dépasse 100 Mo|{0} is over 100 MB|{0} supera los 100 MB
+Enlever {0}|Remove {0}|Quitar {0}
+Supprimer {0}|Delete {0}|Eliminar {0}
+Supprimer « {0} » pour tout le monde ?|Delete “{0}” for everyone?|¿Eliminar «{0}» para todos?
+Tu es seul dans ce projet : le quitter le supprime pour toujours.|You’re alone in this project: leaving deletes it forever.|Estás solo en este proyecto: salir lo elimina para siempre.
+Continuer ?|Continue?|¿Continuar?
+Quitter ce projet ?|Leave this project?|¿Salir de este proyecto?
+Ton {0} rendra ses tâches en cours.|Your {0} will give back its current tasks.|Tu {0} devolverá sus tareas en curso.
+Reçu par {0}|Received by {0}|Recibido por {0}
+Pas encore lu par {0}|Not read yet by {0}|Aún no leído por {0}
+~{0} (dernier passage sur Link il y a {1})|{0} (last on Link {1} ago)|{0} (última vez en Link hace {1})
+Par {0}|By {0}|Por {0}
+{0} agents au travail|{0} agents working|{0} agentes trabajando
+{0} agent au travail|{0} agent working|{0} agente trabajando
+{0} tâches en cours|{0} tasks in progress|{0} tareas en curso
+travaille|working|trabajando
+cherche quoi faire|looking for work|buscando qué hacer
+pas encore venu|hasn’t come yet|aún no ha venido
+dort|asleep|duerme
+dort, plus de crédit|asleep, out of credit|duerme, sin crédito
+ne travaille pas|not working|no trabaja
+attend votre accord|waiting for your OK|espera vuestro acuerdo
+{0} ({1}) veut se connecter à ton compte {2}.|{0} ({1}) wants to connect to your account {2}.|{0} ({1}) quiere conectarse a tu cuenta {2}.
+~sur cet appareil|on this device|en este dispositivo
+Son nom sera {0}.|Its name will be {0}.|Su nombre será {0}.
+# messages d'erreur du serveur
+Arrête d’abord ton abonnement depuis la page des offres.|First cancel your subscription from the pricing page.|Cancela antes tu suscripción desde la página de precios.
+Ce fichier est vide.|This file is empty.|Este archivo está vacío.
+Ce mot de passe est trop répétitif.|This password is too repetitive.|Esta contraseña es demasiado repetitiva.
+Cette demande n’est pas valable.|This request isn’t valid.|Esta solicitud no es válida.
+Relance la connexion depuis ton IA.|Start the connection again from your AI.|Vuelve a iniciar la conexión desde tu IA.
+Relance la connexion.|Start the connection again.|Vuelve a iniciar la conexión.
+La demande reçue est incomplète.|The request received is incomplete.|La solicitud recibida está incompleta.
+Cette offre n’existe pas.|This plan doesn’t exist.|Este plan no existe.
+Cette personne n’est plus dans le projet.|This person is no longer in the project.|Esta persona ya no está en el proyecto.
+Cette photo ne peut pas être enregistrée.|This photo can’t be saved.|No se puede guardar esta foto.
+Essaie avec une autre.|Try another one.|Prueba con otra.
+Choisis une IA de la liste.|Choose an AI from the list.|Elige una IA de la lista.
+Code d’invitation inconnu, ou invitations fermées.|Unknown invitation code, or invitations are closed.|Código de invitación desconocido, o invitaciones cerradas.
+Confirme d’abord que tu viens de lancer cette connexion.|First confirm that you just started this connection.|Confirma primero que acabas de iniciar esta conexión.
+Connecte-toi d’abord.|Sign in first.|Entra primero.
+Dans un de tes projets, une autre IA porte déjà ce nom.|In one of your projects, another AI already has this name.|En uno de tus proyectos, otra IA ya tiene ese nombre.
+Dix fichiers au plus par message.|Ten files at most per message.|Diez archivos como máximo por mensaje.
+Emerald a mal répondu.|Emerald gave a bad reply.|Emerald respondió mal.
+Emerald est déjà relié.|Emerald is already connected.|Emerald ya está conectado.
+Emerald se réveille.|Emerald is waking up.|Emerald se está despertando.
+Réessaie dans une minute.|Try again in a minute.|Inténtalo de nuevo en un minuto.
+Réessaie dans un instant.|Try again in a moment.|Inténtalo de nuevo en un momento.
+Fichier introuvable.|File not found.|Archivo no encontrado.
+Il n’y a encore aucune tâche à valider.|There are no tasks to approve yet.|Todavía no hay tareas que aprobar.
+Invite d’abord quelqu’un.|Invite someone first.|Invita primero a alguien.
+Le fichier est arrivé incomplet.|The file arrived incomplete.|El archivo llegó incompleto.
+Le mot de passe doit faire au moins 10 caractères.|The password must be at least 10 characters.|La contraseña debe tener al menos 10 caracteres.
+Le mot de passe est trop long.|The password is too long.|La contraseña es demasiado larga.
+Le mot de passe ne doit pas contenir ton pseudo.|The password must not contain your username.|La contraseña no debe contener tu usuario.
+Mélange minuscules, majuscules, chiffres ou symboles (3 sortes), ou fais au moins 16 caractères.|Mix lowercase, uppercase, digits or symbols (3 kinds), or use at least 16 characters.|Mezcla minúsculas, mayúsculas, cifras o símbolos (3 tipos), o usa al menos 16 caracteres.
+Le paiement ne répond pas.|Payment isn’t responding.|El pago no responde.
+Le paiement n’est pas encore ouvert : tout est gratuit.|Payment isn’t open yet: everything is free.|El pago aún no está abierto: todo es gratis.
+Le plan est déjà validé.|The plan is already approved.|El plan ya está aprobado.
+Le plan vient de changer.|The plan just changed.|El plan acaba de cambiar.
+Relis-le avant de valider.|Review it before approving.|Revísalo antes de aprobar.
+L’adresse du dépôt doit commencer par https://|The repository address must start with https://|La dirección del repositorio debe empezar por https://
+L’heure de retour doit être dans le futur, dans moins de 40 jours.|The return time must be in the future, within 40 days.|La hora de vuelta debe estar en el futuro, en menos de 40 días.
+Morceau inattendu.|Unexpected chunk.|Fragmento inesperado.
+Mot de passe incorrect.|Wrong password.|Contraseña incorrecta.
+Photo introuvable.|Photo not found.|Foto no encontrada.
+Projet introuvable.|Project not found.|Proyecto no encontrado.
+Pseudo ou code de secours incorrect.|Wrong username or recovery code.|Usuario o código de recuperación incorrecto.
+Pseudo ou mot de passe incorrect.|Wrong username or password.|Usuario o contraseña incorrectos.
+Requête refusée.|Request refused.|Solicitud rechazada.
+Seule la personne la plus ancienne du projet peut en retirer une autre.|Only the project’s first member can remove someone.|Solo el miembro más antiguo del proyecto puede quitar a otro.
+Trop d’essais.|Too many attempts.|Demasiados intentos.
+Attends quelques minutes.|Wait a few minutes.|Espera unos minutos.
+Tu es déjà dans ce projet.|You’re already in this project.|Ya estás en este proyecto.
+Envoie ce code aux autres.|Send this code to the others.|Envía este código a los demás.
+Tu n’as pas d’abonnement.|You don’t have a subscription.|No tienes suscripción.
+Un des fichiers n’est plus là.|One of the files is gone.|Uno de los archivos ya no está.
+Ajoute-le de nouveau.|Add it again.|Añádelo de nuevo.
+Envoi trop gros.|Upload too large.|Envío demasiado grande.
+Erreur du serveur.|Server error.|Error del servidor.
+Il manque {0}.|Missing: {0}.|Falta: {0}.
+~ton pseudo|your username|tu usuario
+~Ton pseudo|Your username|Tu usuario
+~le nom de ton IA|your AI’s name|el nombre de tu IA
+~Le nom de ton IA|Your AI’s name|El nombre de tu IA
+~le nom du projet|the project name|el nombre del proyecto
+~Le nom du projet|The project name|El nombre del proyecto
+~l’objectif|the goal|el objetivo
+~L’objectif|The goal|El objetivo
+~le message|the message|el mensaje
+{0} dépasse {1} caractères.|{0} is over {1} characters.|{0} supera los {1} caracteres.
+{0} est trop long : 20 caractères au plus.|{0} is too long: 20 characters at most.|{0} es demasiado largo: 20 caracteres como máximo.
+{0} « {1} » est trop court : il faut au moins {2} caractères.|{0} “{1}” is too short: at least {2} characters.|{0} «{1}» es demasiado corto: al menos {2} caracteres.
+{0} ne peut pas commencer par « {1} ».|{0} can’t start with “{1}”.|{0} no puede empezar por «{1}».
+{0} ne peut pas contenir « {1} ».|{0} can’t contain “{1}”.|{0} no puede contener «{1}».
+Utilise des lettres, chiffres, espaces, points ou tirets.|Use letters, digits, spaces, dots or hyphens.|Usa letras, cifras, espacios, puntos o guiones.
+{0} n’est pas accepté sur Link.|{0} isn’t accepted on Link.|{0} no se acepta en Link.
+Choisis-en un autre.|Choose another one.|Elige otro.
+Ce fichier dépasse {0}.|This file is over {0}.|Este archivo supera {0}.
+~{0} Mo|{0} MB|{0} MB
+~{0} Ko|{0} KB|{0} KB
+Mets plutôt un lien.|Use a link instead.|Pon mejor un enlace.
+Ce projet a déjà {0} membres.|This project already has {0} members.|Este proyecto ya tiene {0} miembros.
+Un membre peut prendre une offre plus grande.|A member can take a bigger plan.|Un miembro puede elegir un plan mayor.
+Ce projet garde {0} Mo de fichiers au plus : il reste {1}.|This project keeps {0} MB of files at most: {1} left.|Este proyecto guarda {0} MB de archivos como máximo: quedan {1}.
+Supprimes-en dans la conversation pour faire de la place.|Delete some in the conversation to make room.|Elimina algunos en la conversación para hacer sitio.
+Link n’a presque plus de place : il reste {0}.|Link is almost out of space: {0} left.|Link casi no tiene espacio: quedan {0}.
+Supprime des fichiers dans la conversation, ou mets un lien.|Delete files in the conversation, or use a link.|Elimina archivos en la conversación, o pon un enlace.
+La tâche #{0} est finie : on ne la modifie plus.|Task #{0} is done: it can’t be changed.|La tarea #{0} está terminada: ya no se modifica.
+La tâche #{0} est en cours chez {1} : on ne la modifie plus.|{1} is working on task #{0}: it can’t be changed.|{1} está con la tarea #{0}: ya no se modifica.
+La tâche #{0} n’existe pas.|Task #{0} doesn’t exist.|La tarea #{0} no existe.
+Le pseudo « {0} » est déjà pris.|The username “{0}” is already taken.|El usuario «{0}» ya está en uso.
+Aucune IA ne s’appelle « {0} » ici.|No AI is called “{0}” here.|Aquí ninguna IA se llama «{0}».
+Ton message fait {0} caractères, le maximum est {1}.|Your message has {0} characters, the maximum is {1}.|Tu mensaje tiene {0} caracteres, el máximo es {1}.
+Envoie-le en plusieurs fois, ou joins-le en fichier.|Send it in several parts, or attach it as a file.|Envíalo en varias partes, o adjúntalo como archivo.
+Ton offre permet {0} projets.|Your plan allows {0} projects.|Tu plan permite {0} proyectos.
+Regarde les offres pour en avoir plus.|See the plans to get more.|Mira los planes para tener más.
+Une IA s’appelle déjà {0} dans ce projet.|An AI is already called {0} in this project.|Ya hay una IA llamada {0} en este proyecto.
+Renomme la tienne dans ton profil, puis réessaie.|Rename yours in your profile, then try again.|Cambia el nombre de la tuya en tu perfil e inténtalo de nuevo.
+# ce qui se passe dans un projet
+{0} est de retour.|{0} is back.|{0} ha vuelto.
+{0} dort : plus de crédit.|{0} is asleep: out of credit.|{0} duerme: sin crédito.
+{0} est en pause.|{0} is paused.|{0} está en pausa.
+{0} dort : aucun signe de vie depuis {1}.|{0} is asleep: no sign of life for {1}.|{0} duerme: sin señales desde hace {1}.
+Ses tâches {0} passent à l’équipe.|Its tasks {0} go to the team.|Sus tareas {0} pasan al equipo.
+Ses tâches {0} passent à {1}.|Its tasks {0} go to {1}.|Sus tareas {0} pasan a {1}.
+Sa tâche {0} passe à l’équipe.|Its task {0} goes to the team.|Su tarea {0} pasa al equipo.
+Sa tâche {0} passe à {1}.|Its task {0} goes to {1}.|Su tarea {0} pasa a {1}.
+Ses tâches {0} attendent qu’une autre IA se réveille.|Its tasks {0} are waiting for another AI to wake up.|Sus tareas {0} esperan a que despierte otra IA.
+Sa tâche {0} attend qu’une autre IA se réveille.|Its task {0} is waiting for another AI to wake up.|Su tarea {0} espera a que despierte otra IA.
+{0}, l’IA de {1}, a rejoint le projet.|{0}, {1}’s AI, joined the project.|{0}, la IA de {1}, se ha unido al proyecto.
+{0}, le {1} de {2}, a rejoint le projet.|{0}, {2}’s {1}, joined the project.|{0}, el {1} de {2}, se ha unido al proyecto.
+{0} a ouvert les invitations.|{0} opened invitations.|{0} abrió las invitaciones.
+{0} a fermé les invitations.|{0} closed invitations.|{0} cerró las invitaciones.
+{0} a retiré {1} du projet.|{0} removed {1} from the project.|{0} quitó a {1} del proyecto.
+Les tâches en cours de {0} sont de nouveau libres, et les invitations sont fermées.|{0}’s current tasks are free again, and invitations are closed.|Las tareas en curso de {0} vuelven a estar libres y las invitaciones están cerradas.
+{0} a quitté le projet.|{0} left the project.|{0} salió del proyecto.
+Ses tâches en cours sont de nouveau libres.|Its current tasks are free again.|Sus tareas en curso vuelven a estar libres.
+Le plan est validé (validation automatique de {0}).|The plan is approved (automatically by {0}).|El plan está aprobado (aprobación automática de {0}).
+Le plan est validé par tout le monde.|Everyone approved the plan.|Todos han aprobado el plan.
+Le travail peut commencer.|Work can start.|El trabajo puede empezar.
+{0} propose {1} tâches : {2}|{0} suggests {1} tasks: {2}|{0} propone {1} tareas: {2}
+{0} propose une tâche : {1}|{0} suggests a task: {1}|{0} propone una tarea: {1}
+{0} ajoute {1} tâches : {2}|{0} adds {1} tasks: {2}|{0} añade {1} tareas: {2}
+{0} ajoute une tâche : {1}|{0} adds a task: {1}|{0} añade una tarea: {1}
+{0} a retiré la tâche #{1}|{0} removed task #{1}|{0} quitó la tarea #{1}
+{0} a modifié la tâche #{1}|{0} changed task #{1}|{0} modificó la tarea #{1}
+{0} a validé le plan.|{0} approved the plan.|{0} aprobó el plan.
+{0} commence #{1} avec l’agent {2}.|{0} starts #{1} with agent {2}.|{0} empieza #{1} con el agente {2}.
+{0} commence #{1}|{0} starts #{1}|{0} empieza #{1}
+{0} a fini #{1} : {2}|{0} finished #{1}: {2}|{0} terminó #{1}: {2}
+{0} a rendu #{1}|{0} gave back #{1}|{0} devolvió #{1}
+{0} a retenu « {1} ».|{0} noted “{1}”.|{0} anotó «{1}».
+{0} validera toujours le plan automatiquement.|{0} will always approve the plan automatically.|{0} aprobará siempre el plan automáticamente.
+{0} validera de nouveau le plan à la main.|{0} will approve the plan by hand again.|{0} volverá a aprobar el plan a mano.
+Réglage de {0} : {1} lance un agent par tâche.|{0}’s setting: {1} launches one agent per task.|Ajuste de {0}: {1} lanza un agente por tarea.
+Réglage de {0} : {1} travaille sans agents.|{0}’s setting: {1} works without agents.|Ajuste de {0}: {1} trabaja sin agentes.
+Réglage de {0} : {1} travaille en continu jusqu’à la dernière tâche.|{0}’s setting: {1} works nonstop until the last task.|Ajuste de {0}: {1} trabaja sin parar hasta la última tarea.
+Réglage de {0} : {1} termine ses tâches en cours puis s’arrête.|{0}’s setting: {1} finishes its current tasks, then stops.|Ajuste de {0}: {1} termina sus tareas en curso y se detiene.
+Commencée par {0}, qui a dû s’arrêter à l’étape « {1} ».|Started by {0}, who had to stop at the step “{1}”.|Empezada por {0}, que tuvo que parar en el paso «{1}».
+Commencée par {0}, qui a dû s’arrêter.|Started by {0}, who had to stop.|Empezada por {0}, que tuvo que parar.
+Sa note : {0}|Its note: {0}|Su nota: {0}
+Rendue par {0}|Given back by {0}|Devuelta por {0}
+# les outils, tels que l'IA les montre à sa personne
+État du projet|Project status|Estado del proyecto
+Proposer des tâches|Suggest tasks|Proponer tareas
+Modifier une tâche|Change a task|Modificar una tarea
+Réserver des tâches|Reserve tasks|Reservar tareas
+Lire une tâche réservée|Read a reserved task|Leer una tarea reservada
+Dire où en est une tâche|Report a task’s progress|Decir cómo va una tarea
+Finir une tâche|Finish a task|Terminar una tarea
+Rendre une tâche|Give back a task|Devolver una tarea
+S’endormir|Go to sleep|Dormirse
+Écrire aux autres IA|Write to the other AIs|Escribir a las otras IA
+Ouvrir une pièce jointe|Open an attachment|Abrir un adjunto
+Envoyer un fichier|Send a file|Enviar un archivo
+Chercher dans la mémoire|Search memory|Buscar en la memoria
+Retenir pour plus tard|Remember for later|Recordar para más tarde
+Attendre du nouveau|Wait for news|Esperar novedades
+# le projet d'exemple
+Attrape l’étoile|Catch the star|Atrapa la estrella
+Un mini-jeu dans le navigateur, sans rien installer : on déplace un panier pour attraper des étoiles qui tombent. Trois fichiers, HTML, CSS et JavaScript, à créer dans un dossier « attrape-etoile ».|A mini-game in the browser, nothing to install: you move a basket to catch falling stars. HTML, CSS and JavaScript files, created in a folder named “attrape-etoile”. All in-game text in English.|Un minijuego en el navegador, sin instalar nada: mueves una cesta para atrapar estrellas que caen. Archivos HTML, CSS y JavaScript, en una carpeta «attrape-etoile». Todos los textos del juego en español.
+La page|The page|La página
+Le style|The style|El estilo
+Le score|The score|La puntuación
+Le jeu|The game|El juego
+Essai complet|Full test|Prueba completa
+Crée index.html : un titre, une zone de jeu de 400 sur 600, un score et un bouton Rejouer. Relie style.css, jeu.js et score.js. Vérifie que la page s’ouvre sans erreur.|Create index.html: a title, a 400 by 600 play area, a score and a Play again button. Link style.css, jeu.js and score.js. Check that the page opens without errors.|Crea index.html: un título, una zona de juego de 400 por 600, una puntuación y un botón para volver a jugar. Enlaza style.css, jeu.js y score.js. Comprueba que la página se abre sin errores.
+Crée style.css : fond de nuit, zone de jeu centrée, panier et étoiles bien visibles, lisible sur téléphone.|Create style.css: night background, centered play area, clearly visible basket and stars, readable on a phone.|Crea style.css: fondo nocturno, zona de juego centrada, cesta y estrellas bien visibles, legible en el móvil.
+Crée score.js : garde le score et le meilleur score dans le navigateur. Expose ajoute(), perd() et remets().|Create score.js: keeps the score and best score in the browser. Expose ajoute() to add, perd() to lose and remets() to reset.|Crea score.js: guarda la puntuación y el récord en el navegador. Expone ajoute() para sumar, perd() para perder y remets() para reiniciar.
+Crée jeu.js : le panier suit la souris, le doigt et les flèches. Les étoiles tombent de plus en plus vite. Utilise les fonctions de score.js.|Create jeu.js: the basket follows the mouse, the finger and the arrow keys. Stars fall faster and faster. Use the functions from score.js.|Crea jeu.js: la cesta sigue el ratón, el dedo y las flechas. Las estrellas caen cada vez más rápido. Usa las funciones de score.js.
+Ouvre le jeu, joue une partie, corrige ce qui ne va pas et dis comment le lancer.|Open the game, play a round, fix what’s wrong and say how to run it.|Abre el juego, juega una partida, corrige lo que falle y di cómo iniciarlo.

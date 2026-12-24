@@ -1,11 +1,11 @@
 'use strict';
 // Ce que le site demande au cœur.
-const { Router } = require('express'), P = require('./projets'), { connecte } = require('./comptes'), { base } = require('./oauth');
+const { Router } = require('express'), P = require('./projets'), { connecte } = require('./comptes'), { base } = require('./oauth'), { TR, langueDe } = require('./langues');
 const r = Router(); r.use('/api/projets', connecte);
 r.get('/api/adresse', (_q, res) => res.json({ mcp: base() + '/mcp' }));
 r.get('/api/projets', async (req, res) => res.json(await P.liste(req.s)));
 r.post('/api/projets', async (req, res) => res.json(await P.creer(req.s, req.body)));
-r.post('/api/projets/exemple', async (req, res) => res.json(await P.essayer(req.s)));
+r.post('/api/projets/exemple', async (req, res) => res.json(await P.essayer(req.s, TR[langueDe(req)])));
 r.post('/api/projets/rejoindre', async (req, res) => res.json(await P.rejoindre(req.s, req.body.code)));
 r.get('/api/projets/:id', async (req, res) => res.json(await P.etat(req.s, req.params.id, false, false)));
 r.post('/api/projets/:id/accepter', async (req, res) => res.json(await P.accepter(req.s, req.params.id, req.body.plan)));

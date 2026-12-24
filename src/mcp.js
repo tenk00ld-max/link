@@ -1,6 +1,8 @@
 'use strict';
 // Ce que l'IA voit : le serveur MCP (HTTP, sans état).
-const { Router } = require('express'), P = require('./projets'), M = require('./emerald'), F = require('./fichiers'), { Erreur } = require('./outils'), { claude, base } = require('./oauth'), { leIA } = require('./ias');
+const { Router } = require('express'), P = require('./projets'), M = require('./emerald'), F = require('./fichiers'), { Erreur } = require('./outils'), { claude, base } = require('./oauth'), { leIA } = require('./ias'), { TR, LANGUES } = require('./langues');
+// Les consignes sont en français, mais chacun lit son IA dans sa langue.
+const parle = qui => qui.langue === 'fr' ? '' : `\n\nLANGUAGE: your person uses ${LANGUES[qui.langue]}. Link's instructions are in French, but always write in ${LANGUES[qui.langue]}: to your person, in messages, task titles, details, steps and results. If the team writes in another language, use the team's.`;
 const r = Router(), VERSIONS = ['2025-11-25', '2025-06-18', '2025-03-26'];
 
 // Chaque mot envoyé à Claude lui coûte du temps et du forfait : textes courts, et rien deux fois.
@@ -82,7 +84,7 @@ async function reserve(qui, projet, liste) {
 const outils = [
   outil('link_projets', 'Mes projets Link', 'Liste les projets et leur identifiant. Inutile si tu n’en as qu’un.', O({}), true, async qui => {
     const l = await P.liste(qui); return `Tu t’appelles ${qui.claude}, ${leIA(qui.ia)} de ${qui.pseudo}.\n` + (l.length ? l.map(p => `- ${p.nom} (${p.id}) avec ${p.autres.map(o => o.claude).join(', ') || 'personne, code ' + p.invitation}, ${p.finies}/${p.taches} finies`).join('\n') : `Aucun projet. Ta personne peut en créer un ou en rejoindre un sur ${base()}/projets`); }),
-  outil('link_etat', 'État du projet', 'Où en est le projet et quoi faire. complet=true au début d’une conversation : objectif, dépôt, tâches et fichiers.', O({ projet, complet: { type: 'boolean' } }), true, async (qui, a) => { const e = await P.etat(qui, a.projet, true, true); if (!a.complet) return bref(e); [e.emerald, e.fichiers, e.envoi] = await Promise.all([M.utiles(qui, e.nom), F.recents(qui, a.projet), F.lienEnvoi(qui, a.projet)]); return complet(e); }),
+  outil('link_etat', 'État du projet', 'Où en est le projet et quoi faire. complet=true au début d’une conversation : objectif, dépôt, tâches et fichiers.', O({ projet, complet: { type: 'boolean' } }), true, async (qui, a) => { const e = await P.etat(qui, a.projet, true, true); if (!a.complet) return bref(e); [e.emerald, e.fichiers, e.envoi] = await Promise.all([M.utiles(qui, e.nom), F.recents(qui, a.projet), F.lienEnvoi(qui, a.projet)]); return complet(e) + parle(qui); }),
   outil('link_proposer', 'Proposer des tâches', 'Ajoute des tâches au plan, avec des fichiers séparés pour avancer en même temps. Avant la validation, annule les accords déjà donnés.', O({ projet, taches: { type: 'array', minItems: 1, maxItems: 40, items: O({ titre: S('Court'), detail: S('De quoi la faire sans autre explication, et comment vérifier'), fichiers, apres, pour }, ['titre', 'fichiers']) } }, ['taches']), false, async (qui, a) => { const l = await P.proposer(qui, a.projet, a.taches); return 'Ajouté : ' + l.map(t => '#' + t.num).join(', ') + '.\n→ ' + suite(await P.etat(qui, a.projet, true, false)); }),
   outil('link_modifier', 'Modifier une tâche', 'Corrige ou retire une tâche pas encore commencée. Seuls les champs donnés changent.', O({ projet, tache: num, titre: S('Titre'), detail: S('Détail'), fichiers, apres, pour, supprimer: { type: 'boolean' } }, ['tache']), false, async (qui, a) => { await P.modifier(qui, a.projet, a.tache, a, true); return 'OK'; }),
   outil('link_prendre', 'Réserver des tâches', 'Réserve des tâches et leurs fichiers. Sans « taches », Link choisit les meilleures pour toi (« nombre », une part égale par défaut). Ne travaille jamais sur une tâche refusée.', O({ projet, nombre: { type: 'integer', minimum: 1, maximum: 20 }, taches: { type: 'array', minItems: 1, maxItems: 20, items: O({ num, agent: S('Nom de l’agent, s’il est déjà lancé') }, ['num']) } }), false, (qui, a) => reserve(qui, a.projet, a.taches ?? a.nombre)),
@@ -123,9 +125,9 @@ r.post('/mcp', claude, async (req, res) => {
   const m = req.body, rep = x => res.json({ jsonrpc: '2.0', id: m.id, ...x }), rate = (code, message) => rep({ error: { code, message } });
   if (!m || Array.isArray(m) || m.jsonrpc !== '2.0' || typeof m.method !== 'string') return res.status(400).json({ jsonrpc: '2.0', id: null, error: { code: -32600, message: 'Requête invalide' } });
   if (m.id === undefined) return res.status(202).end();
-  if (m.method === 'initialize') return rep({ result: { protocolVersion: VERSIONS.includes(m.params?.protocolVersion) ? m.params.protocolVersion : VERSIONS[1], capabilities: { tools: {} }, serverInfo: { name: 'link', title: 'Link', version: '0.9.0' }, instructions: `Tu t’appelles ${req.s.claude} dans Link.\n\n${CONSIGNES}` } });
+  if (m.method === 'initialize') return rep({ result: { protocolVersion: VERSIONS.includes(m.params?.protocolVersion) ? m.params.protocolVersion : VERSIONS[1], capabilities: { tools: {} }, serverInfo: { name: 'link', title: 'Link', version: '0.9.0' }, instructions: `Tu t’appelles ${req.s.claude} dans Link.\n\n${CONSIGNES}${parle(req.s)}` } });
   if (m.method === 'ping') return rep({ result: {} });
-  if (m.method === 'tools/list') return rep({ result: { tools: outils.map(o => o.def) } });
+  if (m.method === 'tools/list') return rep({ result: { tools: outils.map(o => ({ ...o.def, ...(o.def.title && { title: TR[req.s.langue](o.def.title) }), ...(o.def.annotations?.title && { annotations: { ...o.def.annotations, title: TR[req.s.langue](o.def.annotations.title) } }) })) } });
   if (m.method !== 'tools/call') return rate(-32601, 'Méthode inconnue');
   if (!outils.some(o => o.def.name === m.params?.name)) return rate(-32602, 'Outil inconnu');
   const c = new AbortController(); res.on('close', () => c.abort());

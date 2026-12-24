@@ -14,8 +14,8 @@ app.use(require('./offres').entree); app.use(express.json({ limit: '300kb' })); 
 app.get('/api/etat', (_q, res) => res.json({ ok: true }));
 for (const m of ['./comptes', './oauth', './emerald', './fichiers', './mcp', './offres', './api']) app.use(require(m).routes);
 app.use('/api', () => { throw new Erreur(404, 'Adresse inconnue.'); });
-app.use(express.static(web, { extensions: ['html'], setHeaders: (res, f) => res.set('Cache-Control', f.endsWith('.woff2') ? 'public, max-age=604800' : 'no-cache') }));
-app.use((_q, res) => res.status(404).sendFile(path.join(web, '404.html')));
+app.use(require('./langues').routes); app.use(express.static(web, { extensions: ['html'], setHeaders: (res, f) => res.set('Cache-Control', f.endsWith('.woff2') ? 'public, max-age=604800' : 'no-cache') }));
+app.use((req, res) => res.status(404).type('html').send(require('./langues').introuvable(req)));
 app.use((e, _q, res, _n) => {
   if (res.headersSent) return res.end();
   if (e instanceof Erreur) return res.status(e.statut).json({ erreur: e.message, ...(e.champ && { champ: e.champ }) });
