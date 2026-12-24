@@ -7,7 +7,7 @@ const txt = (v, n, quoi) => { const s = typeof v === 'string' ? v.trim() : ''; i
 const nomAgent = v => { const n = libre(v, 40); return n && !interdit(n) ? n : null; };
 const libre = (v, n) => typeof v === 'string' ? v.trim().slice(0, n) : '';
 
-/* qui = { compte, claude, pseudo } ; « claude » est le nom de son IA (Claude ou Codex) ; parClaude = l'appel vient de l'IA, pas du site */
+/* qui = { compte, claude, pseudo } ; « claude » est le nom de son IA (Claude, Codex ou ChatGPT) ; parClaude = l'appel vient de l'IA, pas du site */
 async function avec(qui, id, parClaude, f) {
   if (!UUID.test(id || '')) throw new Erreur(404, 'Projet introuvable.');
   let bouge = false, livrer = null;

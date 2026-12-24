@@ -46,7 +46,7 @@ test('comptes', async () => {
 test('connexion de Claude', async () => {
   const r = await fetch(U + '/mcp', { method: 'POST', headers: { 'content-type': 'application/json' }, body: '{}' }); assert.equal(r.status, 401); assert.match(r.headers.get('www-authenticate'), /resource_metadata="http.*oauth-protected-resource/);
   const m = await (await fetch(U + '/.well-known/oauth-authorization-server')).json(); assert.equal(m.issuer, U);
-  for (const v of ['https://pirate.fr/cb', 'https://claude.ai.pirate.fr/', 'http://claude.ai/']) assert.equal((await fetch(U + '/oauth/enregistre', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ redirect_uris: [v] }) })).status, 400);
+  for (const v of ['https://pirate.fr/cb', 'https://claude.ai.pirate.fr/', 'http://claude.ai/', 'https://chatgpt.com/', 'https://chatgpt.com/connector/oauth/a/../../x', 'https://chatgpt.com/connector/oauth/a?x=1', 'https://chatgpt.com.pirate.fr/connector_platform_oauth_redirect', 'http://chatgpt.com/connector/oauth/a']) assert.equal((await fetch(U + '/oauth/enregistre', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ redirect_uris: [v] }) })).status, 400);
   await branche(a); await branche(b, 'http://localhost:4567/callback'); await branche(c);
   assert.equal((await jeton(a.corps)).error, 'invalid_grant'); // un code ne sert qu'une fois
   const s = await jeton({ grant_type: 'refresh_token', refresh_token: a.suite, client_id: a.client }); assert.ok(s.access_token); a.jeton = s.access_token;
@@ -124,9 +124,10 @@ test('sans agents, link_avancer apporte les messages en pleine tâche', async ()
 });
 test('un Codex et un Claude ensemble', async () => {
   const ia = async p => (await site(a, '/api/projets/' + id)).membres.find(m => m.pseudo === p.pseudo).ia, avant = b.jeton; assert.equal(await ia(b), 'Claude');
-  await branche(b, 'http://127.0.0.1:41529/callback', 'Codex'); assert.match((await rpc(b, 'initialize', {})).result.instructions, /Claude ou Codex/); assert.equal(await ia(b), 'Codex'); assert.equal(await ia(a), 'Claude'); assert.equal((await site(b, '/api/moi')).ia, 'Codex');
+  await branche(b, 'http://127.0.0.1:41529/callback', 'Codex'); assert.match((await rpc(b, 'initialize', {})).result.instructions, /Claude, Codex ou ChatGPT/); assert.equal(await ia(b), 'Codex'); assert.equal(await ia(a), 'Claude'); assert.equal((await site(b, '/api/moi')).ia, 'Codex');
   assert.match((await outil(a, 'link_etat', { complet: true })).t, /\(Codex\), pour Max/); const l = await outil(b, 'link_projets'); assert.equal(l.e, false); assert.match(l.t, /le Codex de Max/);
   await outil(b, 'link_message', { texte: 'ici codex' }); assert.equal((await site(a, '/api/projets/' + id)).messages.at(-1).ia, 'Codex'); await outil(a, 'link_etat'); assert.equal((await site(b, '/api/ia', { ia: 'Autre' })).s, 400); assert.equal((await site(b, '/api/ia', { ia: 'Claude' })).ia, 'Claude'); assert.equal(await ia(b), 'Claude'); await outil(b, 'link_projets'); assert.equal(await ia(b), 'Codex');
+  for (const r of ['https://chatgpt.com/connector_platform_oauth_redirect', 'https://chatgpt.com/connector/oauth/aB-3_x']) { await branche(b, r, 'Un autre nom'); assert.equal((await rpc(b, 'tools/list')).result.tools.length, 13); assert.equal(await ia(b), 'ChatGPT'); }
   b.jeton = avant; await outil(b, 'link_projets'); assert.equal(await ia(b), 'Claude'); // l'IA affichée est la dernière utilisée
 });
 test('enchaîner, modération et photo', async () => {

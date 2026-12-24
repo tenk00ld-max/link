@@ -109,11 +109,12 @@ details summary{cursor:pointer;font-size:15px;color:var(--doux);padding:4px 0}
 
 
 /* Claude ou Codex : chacun son signe et sa couleur */
-:root{--claude:#ffd08a;--codex:#8df0c4}:root[data-theme=jour]{--claude:#8a4b00;--codex:#00664a}
-:root .espace{--claude:#ffd08a;--codex:#8df0c4}
-.ia{--k:var(--claude);display:inline-flex;align-items:center;gap:5px;height:24px;padding:0 9px 0 7px;border-radius:12px;font-size:13px;font-weight:600;line-height:1;letter-spacing:0;white-space:nowrap;vertical-align:middle;color:var(--k);background:color-mix(in srgb,var(--k) 15%,transparent);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--k) 45%,transparent)}.ia[data-ia=Codex]{--k:var(--codex);border-radius:6px}
+:root{--claude:#ffd08a;--codex:#8df0c4;--chatgpt:#d3c2ff}:root[data-theme=jour]{--claude:#8a4b00;--codex:#00664a;--chatgpt:#5a35b8}
+:root .espace{--claude:#ffd08a;--codex:#8df0c4;--chatgpt:#d3c2ff}
+.ia{--k:var(--claude);display:inline-flex;align-items:center;gap:5px;height:24px;padding:0 9px 0 7px;border-radius:12px;font-size:13px;font-weight:600;line-height:1;letter-spacing:0;white-space:nowrap;vertical-align:middle;color:var(--k);background:color-mix(in srgb,var(--k) 15%,transparent);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--k) 45%,transparent)}.ia[data-ia=Codex]{--k:var(--codex);border-radius:6px}.ia[data-ia=ChatGPT]{--k:var(--chatgpt);border-radius:12px 12px 12px 3px}
 .ia svg{width:13px;height:13px;flex:none;fill:none;stroke:currentColor;stroke-width:3;stroke-linecap:round;stroke-linejoin:round}
 .choixia{border:0;padding:0;margin:0;display:grid;gap:9px}.choixia legend{font-weight:500;padding:0;margin-bottom:9px}.choixia>div{position:relative;display:inline-flex;justify-self:start;padding:4px;border-radius:26px;background:var(--verre);box-shadow:inset 0 0 0 1px var(--trait)}
 .choixia label{position:relative;display:flex;cursor:pointer;border-radius:22px}.choixia input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:pointer}.choixia .ia{height:44px;padding:0 20px;gap:8px;font-size:16px;background:none;box-shadow:none;transition:color .3s}.choixia .ia svg{width:16px;height:16px}.choixia .sur .ia{color:var(--creux)}.choixia label:has(:focus-visible){outline:2px solid var(--encre);outline-offset:2px}
-:root[data-ia=Claude] [data-pour=Codex],:root[data-ia=Codex] [data-pour=Claude]{display:none}[data-pour]{display:grid;gap:14px}
+[data-pour]{display:none;gap:14px}:root[data-ia=Claude] [data-pour=Claude],:root[data-ia=Codex] [data-pour=Codex],:root[data-ia=ChatGPT] [data-pour=ChatGPT]{display:grid}
 .voie h2 .ia{margin-left:10px;transform:translateY(-2px)}#fil b .ia{margin-left:8px;height:21px;font-size:12px}.projets .ia{margin-left:8px}.etiquettes .claude .ia{position:static;opacity:1;text-shadow:none;height:20px;font-size:12px;margin:2px 0;background:color-mix(in srgb,var(--k) 22%,var(--espace));color:var(--k)}.nom .ia{margin-left:8px;text-shadow:none;background:color-mix(in srgb,var(--k) 22%,var(--fond))}
+@media(max-width:480px){.choixia .ia{padding:0 12px;gap:6px;font-size:15px}}

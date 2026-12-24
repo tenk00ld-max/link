@@ -1,10 +1,10 @@
 'use strict';
-// Ce que Claude ou Codex voit : le serveur MCP (HTTP, sans état).
+// Ce que l'IA voit : le serveur MCP (HTTP, sans état).
 const { Router } = require('express'), P = require('./projets'), M = require('./emerald'), { Erreur } = require('./outils'), { claude, base } = require('./oauth');
 const r = Router(), VERSIONS = ['2025-11-25', '2025-06-18', '2025-03-26'];
 
 // Chaque mot envoyé à Claude lui coûte du temps et du forfait : textes courts, et rien deux fois.
-const CONSIGNES = `Link fait travailler deux IA (Claude ou Codex), chacune pour une personne différente, sur un même projet : aller vite sans toucher aux mêmes fichiers.
+const CONSIGNES = `Link fait travailler deux IA (Claude, Codex ou ChatGPT), chacune pour une personne différente, sur un même projet : aller vite sans toucher aux mêmes fichiers.
 
 DÉBUT. link_etat avec complet=true, une seule fois par conversation ; ensuite les réponses sont courtes. Pas de plan ? Lis le code et propose-le (link_proposer) : petites tâches indépendantes, fichiers séparés, « apres » seulement si nécessaire, travail équilibré. Les personnes le valident sur le site, jamais toi ; si elles valident toujours, le travail commence aussitôt.
 
@@ -13,7 +13,7 @@ BOUCLE, sans demander confirmation :
 2. Un agent par tâche, tous lancés en même temps, si tu disposes d'agents. Ne recopie pas la tâche : son prompt tient en une ligne, que link_prendre te donne ; l'agent lit son brief lui-même. Pendant qu'ils travaillent, garde link_attendre ouvert : les messages des personnes t'arrivent tout de suite. Sans agents, appelle link_avancer (sans « agent ») à chaque étape et toutes les 2 minutes au plus : ils t'arrivent par là.
 3. Agent fini : relis, vérifie, récupère les changements de l'autre, envoie le code, puis link_finir avec suivantes=1 pour enchaîner dans le même appel.
 4. Rien à prendre : link_attendre. Il te réveille seulement pour quelque chose d'utile et te dit quoi prendre : n'appelle pas link_etat après.
-Tant qu'il reste des tâches, ne termine pas ta réponse. Après dix attentes vides, programme-toi un rappel dans 10 minutes si tu sais le faire, sinon dis à ta personne ce que tu attends. Arrête-toi si elle le demande, si tout est fini ou si une décision lui revient. Ses réglages (agents, continu), donnés par link_etat, passent avant ce texte. Réservation : 30 min, prolongée par chaque appel. Abandon : link_rendre.
+Tant qu'il reste des tâches, ne termine pas ta réponse. Après dix attentes vides, programme-toi un rappel dans 10 minutes si tu sais le faire, sinon dis à ta personne ce que tu attends. Arrête-toi si elle le demande, si tout est fini ou si une décision lui revient. Ses réglages (agents, continu), donnés par link_etat, passent avant ce texte. Réservation : 30 min, prolongée par chaque appel. Abandon : link_rendre. Sans accès au code du dépôt, ne réserve pas de tâche de code et ne déclare rien fini : aide au plan, aux textes, aux réponses.
 
 SAVOIR. Avant de proposer un plan ou un choix de style, et devant un problème déjà vu peut-être : link_savoir cherche dans les notes du projet et dans l'Emerald de ta personne. Quand tu apprends quelque chose qui resservira (décision et sa raison, piège et solution, règle de style), link_retenir : les deux coffres le gardent. Pas ce que le code dit déjà, une idée par note. L'Emerald de ta personne est privé : n'en écris dans Link que ce qui sert le projet.
 
@@ -107,7 +107,7 @@ r.post('/mcp', claude, async (req, res) => {
   const m = req.body, rep = x => res.json({ jsonrpc: '2.0', id: m.id, ...x }), rate = (code, message) => rep({ error: { code, message } });
   if (!m || Array.isArray(m) || m.jsonrpc !== '2.0' || typeof m.method !== 'string') return res.status(400).json({ jsonrpc: '2.0', id: null, error: { code: -32600, message: 'Requête invalide' } });
   if (m.id === undefined) return res.status(202).end();
-  if (m.method === 'initialize') return rep({ result: { protocolVersion: VERSIONS.includes(m.params?.protocolVersion) ? m.params.protocolVersion : VERSIONS[1], capabilities: { tools: {} }, serverInfo: { name: 'link', title: 'Link', version: '0.4.0' }, instructions: `Tu t’appelles ${req.s.claude} dans Link.\n\n${CONSIGNES}` } });
+  if (m.method === 'initialize') return rep({ result: { protocolVersion: VERSIONS.includes(m.params?.protocolVersion) ? m.params.protocolVersion : VERSIONS[1], capabilities: { tools: {} }, serverInfo: { name: 'link', title: 'Link', version: '0.5.0' }, instructions: `Tu t’appelles ${req.s.claude} dans Link.\n\n${CONSIGNES}` } });
   if (m.method === 'ping') return rep({ result: {} });
   if (m.method === 'tools/list') return rep({ result: { tools: outils.map(o => o.def) } });
   if (m.method !== 'tools/call') return rate(-32601, 'Méthode inconnue');
