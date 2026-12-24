@@ -22,7 +22,8 @@ addEventListener('dragover', e => e.preventDefault()); addEventListener('drop', 
 // La photo est recadrée et réduite ici : l'original, avec sa position et sa date, ne quitte jamais l'appareil.
 $('#garde').onclick = () => occupe($('#garde'), async () => { const c = document.createElement('canvas'); c.width = c.height = 256; c.getContext('2d').drawImage(cv, 0, 0, 256, 256); moi.photo = (await api('/photo', { image: c.toDataURL('image/jpeg', .86).split(',')[1] })).photo; montre(); setTimeout(ferme, 500); }).catch(e => avis(e.message));
 $('#retire').onclick = async () => { try { await api('/photo', { image: null }); moi.photo = null; montre(); } catch (e) { avis(e.message); } };
-envoi($('#nommer'), async d => { moi.claude = (await api('/claude', d)).claude; montre(); avis(`Ton IA s’appelle ${moi.claude}`); });
+envoi($('#nommer'), async d => { moi.claude = (await api('/claude', d)).claude; montre(); avis(`Ton ${moi.ia} s’appelle ${moi.claude}`); });
+$('.choixia').addEventListener('change', async e => { try { moi.ia = (await api('/ia', { ia: e.target.value })).ia; avis(`Link affiche maintenant ${moi.ia}`); } catch (x) { choisirIA(moi.ia); avis(x.message); } });
 envoi($('#supprimer'), async d => { if (!confirm('Supprimer ton compte pour toujours ? Tu quitteras tous tes projets.')) return; await api('/compte/supprime', d); location.href = '/'; });
 $('#debrancher').onclick = () => api('/debrancher', {}).then(() => avis('Toutes tes IA sont débranchées'), e => avis(e.message));
 $('#sortir').onclick = () => api('/deconnexion', {}).then(() => location.href = '/', e => avis(e.message));

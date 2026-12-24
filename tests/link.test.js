@@ -105,7 +105,7 @@ test('expiration et reprise', async () => {
 test('messages et attente', async () => {
   await outil(a, 'link_etat'); await outil(b, 'link_etat'); assert.match((await outil(a, 'link_attendre')).t, /Rien de nouveau/);
   const t = Date.now(), at = outil(a, 'link_attendre'); await new Promise(r => setTimeout(r, 300)); await outil(b, 'link_message', { texte: 'heros.js expose saute()' });
-  assert.match((await at).t, /Dan \(l’autre IA.*saute/); assert.ok(Date.now() - t < 1300);
+  assert.match((await at).t, /Dan \(l’autre Claude.*saute/); assert.ok(Date.now() - t < 1300);
   await site(a, `/api/projets/${id}/message`, { texte: 'Allez !' }); assert.match((await outil(a, 'link_attendre')).t, /Lea \(ta personne/); assert.match((await outil(b, 'link_attendre')).t, /Lea \(l’autre personne/);
   assert.match((await outil(a, 'link_finir', { tache: 1, resultat: 'fait, abc123' })).t, /finie/); await outil(b, 'link_finir', { tache: 3, resultat: 'ok' }); assert.match((await outil(b, 'link_prendre', { taches: [{ num: 4 }] })).t, /OBTENUE/);
 });
@@ -125,7 +125,8 @@ test('sans agents, link_avancer apporte les messages en pleine tâche', async ()
 test('un Codex et un Claude ensemble', async () => {
   const ia = async p => (await site(a, '/api/projets/' + id)).membres.find(m => m.pseudo === p.pseudo).ia, avant = b.jeton; assert.equal(await ia(b), 'Claude');
   await branche(b, 'http://127.0.0.1:41529/callback', 'Codex'); assert.match((await rpc(b, 'initialize', {})).result.instructions, /Claude ou Codex/); assert.equal(await ia(b), 'Codex'); assert.equal(await ia(a), 'Claude'); assert.equal((await site(b, '/api/moi')).ia, 'Codex');
-  assert.match((await outil(a, 'link_etat', { complet: true })).t, /\(Codex\), pour Max/); const l = await outil(b, 'link_projets'); assert.equal(l.e, false); assert.match(l.t, /l’IA de Max/);
+  assert.match((await outil(a, 'link_etat', { complet: true })).t, /\(Codex\), pour Max/); const l = await outil(b, 'link_projets'); assert.equal(l.e, false); assert.match(l.t, /le Codex de Max/);
+  await outil(b, 'link_message', { texte: 'ici codex' }); assert.equal((await site(a, '/api/projets/' + id)).messages.at(-1).ia, 'Codex'); await outil(a, 'link_etat'); assert.equal((await site(b, '/api/ia', { ia: 'Autre' })).s, 400); assert.equal((await site(b, '/api/ia', { ia: 'Claude' })).ia, 'Claude'); assert.equal(await ia(b), 'Claude'); await outil(b, 'link_projets'); assert.equal(await ia(b), 'Codex');
   b.jeton = avant; await outil(b, 'link_projets'); assert.equal(await ia(b), 'Claude'); // l'IA affichée est la dernière utilisée
 });
 test('enchaîner, modération et photo', async () => {

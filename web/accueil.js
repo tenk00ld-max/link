@@ -17,7 +17,8 @@ $('#moins').onclick = () => va(etape - 1); $('#plus').onclick = () => va(etape +
 addEventListener('wheel', e => { const p = panneaux[etape]; if (e.ctrlKey || Math.abs(e.deltaY) < 12 || (p.contains(e.target) && p.scrollHeight > p.clientHeight + 4)) return; const t = Date.now(); if (t < repos) return; repos = t + 900; va(etape + Math.sign(e.deltaY)); }, { passive: true });
 addEventListener('keydown', e => { if (e.target.closest('input') || e.altKey || e.ctrlKey || e.metaKey) return; const d = { ArrowDown: 1, ArrowRight: 1, PageDown: 1, ArrowUp: -1, ArrowLeft: -1, PageUp: -1 }[e.key]; if (d) { e.preventDefault(); va(etape + d); } });
 /* ---------- Claude : le nom ---------- */
-const nomme = () => { $$('[data-nova]').forEach(e => e.textContent = nom); $$('a[href^="/connexion?nouveau"]').forEach(a => a.href = '/connexion?nouveau=1' + (nom === 'Nova' ? '' : '&claude=' + encodeURIComponent(nom))); };
+const nomme = () => { $$('[data-nova]').forEach(e => e.textContent = nom); const ia = document.documentElement.dataset.ia; $$('a[href^="/connexion?nouveau"]').forEach(a => a.href = '/connexion?nouveau=1' + (ia ? '&ia=' + ia : '') + (nom === 'Nova' ? '' : '&claude=' + encodeURIComponent(nom))); };
+document.addEventListener('change', e => { if (e.target.closest('.choixia')) { nomme(); S?.onde(0); note(620, .4, .05); } });
 $('#nom').oninput = e => { nom = e.target.value.trim() || 'Nova'; nomme(); S?.onde(0); note(500 + Math.random() * 200, .15, .03); };
 /* ---------- Fichiers : le jeu des réservations ---------- */
 const DEPART = 'Fais glisser un fichier vers un anneau.', dit = (t, c = '') => { const e = $('#dit'); e.textContent = t; e.className = 'dit ' + c; }; let tourDan = 0;

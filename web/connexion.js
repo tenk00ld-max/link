@@ -3,7 +3,7 @@ const p = new URLSearchParams(location.search), f = $('#f'); let mode = p.has('n
 let retour = '/projets'; try { const u = new URL(p.get('retour') || '/projets', location.origin); if (u.origin === location.origin) retour = u.pathname + u.search; } catch {}
 function montre() {
   const n = mode === 'nouveau', o = mode === 'oubli', t = n ? 'Créer un compte' : o ? 'Changer de mot de passe' : 'Se connecter';
-  $('#titre').textContent = $('#ok').textContent = t; $('#lc').hidden = !n; f.claude.required = n; $('#ls').hidden = !o; f.secours.required = o; $('#aide').hidden = !n && !o; $('#lm').textContent = o ? 'Nouveau mot de passe' : 'Mot de passe';
+  $('#titre').textContent = $('#ok').textContent = t; $('#lc').hidden = $('.choixia').hidden = $('.choixia').disabled = !n; f.claude.required = n; $('#ls').hidden = !o; f.secours.required = o; $('#aide').hidden = !n && !o; $('#lm').textContent = o ? 'Nouveau mot de passe' : 'Mot de passe';
   f.mdp.autocomplete = n || o ? 'new-password' : 'current-password'; $('#bascule').textContent = n || o ? 'J’ai déjà un compte' : 'Créer un compte'; $('#oubli').hidden = mode !== 'entrer'; f.querySelector('.erreur').textContent = '';
 }
 $('#bascule').onclick = () => { mode = mode === 'entrer' ? 'nouveau' : 'entrer'; montre(); }; $('#oubli').onclick = () => { mode = 'oubli'; montre(); };

@@ -37,7 +37,7 @@ async function avec(qui, id, parClaude, f) {
 const change = id => signal.emit(id);
 
 /* ---------- Projets ---------- */
-const liste = qui => q(`select p.id, p.nom, p.etat, p.invitation, (select c.claude from link_membres o join link_comptes c on c.id = o.compte where o.projet = p.id and o.compte <> $1 limit 1) as autre,
+const liste = qui => q(`select p.id, p.nom, p.etat, p.invitation, (select c.claude from link_membres o join link_comptes c on c.id = o.compte where o.projet = p.id and o.compte <> $1 limit 1) as autre, (select c.ia from link_membres o join link_comptes c on c.id = o.compte where o.projet = p.id and o.compte <> $1 limit 1) as autreia,
   (select count(*)::int from link_taches t where t.projet = p.id) as taches, (select count(*)::int from link_taches t where t.projet = p.id and t.etat = 'finie') as finies
   from link_projets p join link_membres m on m.projet = p.id where m.compte = $1 order by p.cree desc`, [qui.compte]);
 async function creer(qui, d) {
@@ -56,7 +56,7 @@ async function rejoindre(qui, brut) {
     if (m.some(x => x.claude.toLowerCase() === qui.claude.toLowerCase())) throw new Erreur(400, `Vos deux IA s’appellent ${qui.claude}. Renomme la tienne, puis réessaie.`);
     await db('insert into link_membres (projet, compte, lu) values ($1, $2, coalesce((select max(id) from link_messages where projet = $1), 0))', [p.id, qui.compte]);
     await db('update link_projets set invitation = null where id = $1', [p.id]); await db('update link_membres set accord = false where projet = $1', [p.id]);
-    await db("insert into link_messages (projet, genre, texte) values ($1, 'evenement', $2)", [p.id, `${qui.claude}, l’IA de ${qui.pseudo}, a rejoint le projet.`]); return p.id;
+    await db("insert into link_messages (projet, genre, texte) values ($1, 'evenement', $2)", [p.id, `${qui.claude}, le ${qui.ia} de ${qui.pseudo}, a rejoint le projet.`]); return p.id;
   });
   change(id); return { id };
 }
@@ -87,7 +87,7 @@ async function etat(qui, id, parClaude, lit) {
     return r;
   });
 }
-const message = (m, x) => ({ id: +m.id, genre: m.genre === 'debut' ? 'evenement' : m.genre, bruit: m.genre === 'debut', de: m.de ? (m.genre === 'humain' ? x.membres.find(o => o.compte === m.de)?.pseudo || 'un ancien membre' : x.nom(m.de)) : null, moi: m.de === x.moi.compte, texte: m.texte, cree: m.cree,
+const message = (m, x) => ({ id: +m.id, genre: m.genre === 'debut' ? 'evenement' : m.genre, bruit: m.genre === 'debut', de: m.de ? (m.genre === 'humain' ? x.membres.find(o => o.compte === m.de)?.pseudo || 'un ancien membre' : x.nom(m.de)) : null, moi: m.de === x.moi.compte, texte: m.texte, cree: m.cree, ...(m.genre === 'claude' && { ia: x.membres.find(o => o.compte === m.de)?.ia }),
   ...(m.genre === 'humain' && { recu: x.membres.filter(o => +o.recu >= +m.id || (+o.lu >= +m.id && o.cree < m.cree)).map(o => o.claude) }) });
 
 /* ---------- Le plan ---------- */

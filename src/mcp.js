@@ -28,7 +28,7 @@ const O = (properties, required = []) => ({ type: 'object', properties, required
 const num = { type: 'integer', description: 'Numéro de la tâche' };
 const outil = (name, title, description, inputSchema, lecture, f) => ({ def: { name, title, description, inputSchema, annotations: { title, readOnlyHint: lecture, destructiveHint: false, openWorldHint: false } }, f });
 
-const dit = m => m.genre === 'evenement' ? `- ${m.texte.length > 420 ? m.texte.slice(0, 420) + '…' : m.texte}` : m.genre === 'humain' ? `- ${m.de} (${m.moi ? 'ta personne' : 'l’autre personne'}, depuis le site) : « ${m.texte} »` : `- ${m.moi ? 'toi' : m.de + ' (l’autre IA)'} : « ${m.texte} »`;
+const dit = m => m.genre === 'evenement' ? `- ${m.texte.length > 420 ? m.texte.slice(0, 420) + '…' : m.texte}` : m.genre === 'humain' ? `- ${m.de} (${m.moi ? 'ta personne' : 'l’autre personne'}, depuis le site) : « ${m.texte} »` : `- ${m.moi ? 'toi' : `${m.de} (l’autre ${m.ia || 'IA'})`} : « ${m.texte} »`;
 const depuis = s => s == null ? 'jamais venu' : s < 120 ? 'actif' : `vu il y a ${Math.round(s / 60)} min`;
 const zones = t => t.fichiers.map(f => f === '*' ? 'TOUT le projet' : f).join(', ') || 'aucun fichier';
 const pret = t => t.etat === 'libre' && !t.blocage;
@@ -76,7 +76,7 @@ async function reserve(qui, projet, liste) {
 }
 const outils = [
   outil('link_projets', 'Mes projets Link', 'Liste les projets et leur identifiant. Inutile si tu n’en as qu’un.', O({}), true, async qui => {
-    const l = await P.liste(qui); return `Tu t’appelles ${qui.claude}, l’IA de ${qui.pseudo}.\n` + (l.length ? l.map(p => `- ${p.nom} (${p.id}) avec ${p.autre || 'personne, code ' + p.invitation}, ${p.finies}/${p.taches} finies`).join('\n') : `Aucun projet. Ta personne peut en créer un ou en rejoindre un sur ${base()}/projets`); }),
+    const l = await P.liste(qui); return `Tu t’appelles ${qui.claude}, le ${qui.ia} de ${qui.pseudo}.\n` + (l.length ? l.map(p => `- ${p.nom} (${p.id}) avec ${p.autre || 'personne, code ' + p.invitation}, ${p.finies}/${p.taches} finies`).join('\n') : `Aucun projet. Ta personne peut en créer un ou en rejoindre un sur ${base()}/projets`); }),
   outil('link_etat', 'État du projet', 'Où en est le projet et quoi faire. complet=true au début d’une conversation : objectif, dépôt, tâches et fichiers.', O({ projet, complet: { type: 'boolean' } }), true, async (qui, a) => { const e = await P.etat(qui, a.projet, true, true); if (!a.complet) return bref(e); e.emerald = await M.utiles(qui, e.nom); return complet(e); }),
   outil('link_proposer', 'Proposer des tâches', 'Ajoute des tâches au plan, avec des fichiers séparés pour avancer en même temps. Avant la validation, annule les accords déjà donnés.', O({ projet, taches: { type: 'array', minItems: 1, maxItems: 40, items: O({ titre: S('Court'), detail: S('De quoi la faire sans autre explication, et comment vérifier'), fichiers, apres, pour }, ['titre', 'fichiers']) } }, ['taches']), false, async (qui, a) => { const l = await P.proposer(qui, a.projet, a.taches); return 'Ajouté : ' + l.map(t => '#' + t.num).join(', ') + '.\n→ ' + suite(await P.etat(qui, a.projet, true, false)); }),
   outil('link_modifier', 'Modifier une tâche', 'Corrige ou retire une tâche pas encore commencée. Seuls les champs donnés changent.', O({ projet, tache: num, titre: S('Titre'), detail: S('Détail'), fichiers, apres, pour, supprimer: { type: 'boolean' } }, ['tache']), false, async (qui, a) => { await P.modifier(qui, a.projet, a.tache, a, true); return 'OK'; }),

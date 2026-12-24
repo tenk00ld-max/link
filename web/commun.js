@@ -11,7 +11,7 @@ async function api(url, corps) {
 async function occupe(b, f) { if (!b) return f(); b.classList.remove('secoue'); const t = setTimeout(() => b.classList.add('charge'), 120); try { const r = await f(); b.classList.add('fait'); setTimeout(() => b.classList.remove('fait'), 1100); return r; } catch (e) { b.classList.add('secoue'); throw e; } finally { clearTimeout(t); b.classList.remove('charge'); } }
 // Le visage d'une personne : sa photo, ou l'initiale de son Claude.
 const visage = m => m.photo ? el('img', { className: 'visage', src: '/api/photo/' + m.photo, alt: '', width: 256, height: 256 }) : el('span', { className: 'visage', textContent: [...m.claude][0].toUpperCase(), ariaHidden: 'true' });
-const monVisage = m => $('#profil')?.replaceChildren(visage(m)), moiMeme = /^\/(projets?|profil)(\.html)?$/.test(location.pathname) ? api('/moi') : null; moiMeme?.then(monVisage, () => {});
+const monVisage = m => $('#profil')?.replaceChildren(visage(m)), moiMeme = /^\/(projets?|profil)(\.html)?$/.test(location.pathname) ? api('/moi') : null; moiMeme?.then(m => { monVisage(m); choisirIA(m.ia); }, () => {});
 // Un formulaire : bouton bloqué pendant l'envoi, erreur affichée à sa place.
 function envoi(f, action) { f.addEventListener('submit', async e => { e.preventDefault(); const b = f.querySelector('button:not([type=button])'), err = f.querySelector('.erreur'); b.disabled = true; err.textContent = ''; try { await occupe(b, () => action(Object.fromEntries(new FormData(f)))); } catch (x) { err.textContent = x.message; } b.disabled = false; }); }
 async function copie(t) { try { await navigator.clipboard.writeText(t); avis('Copié'); } catch { avis('Copie impossible : sélectionne le texte'); } }

@@ -12,6 +12,7 @@ const session = req => parJeton(/(?:^|;\s*)link=([\w-]+)/.exec(req.headers.cooki
 const connecte = async (req, _res, next) => { req.s = await session(req); if (!req.s) throw new Erreur(401, 'Connecte-toi d’abord.'); next(); };
 async function ouvre(res, compte) { const j = jeton(); await q("insert into link_sessions (jeton, compte, genre, nom, expire) values ($1, $2, 'site', 'Site', now() + interval '60 days')", [h(j), compte]); pose(res, j, 60 * JOUR); }
 function nomClaude(v) { const n = texte(v, 60).replace(/\s+/g, ' '); if (!/^[\p{L}\p{N}][\p{L}\p{N} _'’-]{0,19}$/u.test(n)) throw new Erreur(400, 'Le nom de ton IA fait 1 à 20 caractères : lettres, chiffres, espaces, tirets.'); if (interdit(n)) throw new Erreur(400, 'Ce nom n’est pas accepté sur Link. Choisis-en un autre.'); return n; }
+const iaDe = v => ['Claude', 'Codex'].includes(v) ? v : null;
 const cleSecours = v => h('secours' + texte(v, 40).toUpperCase().replace(/[^A-Z0-9]/g, ''));
 const neufSecours = () => code() + '-' + code();
 
@@ -20,7 +21,7 @@ r.post('/api/inscription', async (req, res) => {
   if (!/^[\p{L}\p{N}_-]{3,20}$/u.test(pseudo)) throw new Erreur(400, 'Le pseudo fait 3 à 20 caractères : lettres, chiffres, tirets.'); if (interdit(pseudo)) throw new Erreur(400, 'Ce pseudo n’est pas accepté sur Link. Choisis-en un autre.');
   const p = problemeMdp(req.body.mdp, pseudo); if (p) throw new Erreur(400, p);
   const secours = neufSecours();
-  const [c] = await q('insert into link_comptes (pseudo, mdp, secours, claude) values ($1, $2, $3, $4) on conflict do nothing returning id', [pseudo, await hacheMdp(req.body.mdp), cleSecours(secours), claude]);
+  const [c] = await q('insert into link_comptes (pseudo, mdp, secours, claude, ia) values ($1, $2, $3, $4, $5) on conflict do nothing returning id', [pseudo, await hacheMdp(req.body.mdp), cleSecours(secours), claude, iaDe(req.body.ia) || 'Claude']);
   if (!c) throw new Erreur(400, 'Ce pseudo est déjà pris.');
   await ouvre(res, c.id); res.json({ secours });
 });
@@ -44,6 +45,7 @@ r.post('/api/claude', connecte, async (req, res) => {
   if ((await q('select 1 from link_membres a join link_membres b on b.projet = a.projet and b.compte <> a.compte join link_comptes c on c.id = b.compte where a.compte = $1 and lower(c.claude) = lower($2)', [req.s.compte, n])).length) throw new Erreur(400, 'Ton partenaire a déjà donné ce nom à son IA.');
   await q('update link_comptes set claude = $2 where id = $1', [req.s.compte, n]); res.json({ claude: n });
 });
+r.post('/api/ia', connecte, async (req, res) => { const ia = iaDe(req.body.ia); if (!ia) throw new Erreur(400, 'Choisis Claude ou Codex.'); await q('update link_comptes set ia = $2 where id = $1', [req.s.compte, ia]); res.json({ ia }); });
 /* Photo de profil : un petit JPEG préparé par le navigateur. Seuls la personne et ses partenaires de projet peuvent la voir. */
 r.post('/api/photo', connecte, async (req, res) => {
   limite('photo' + req.s.compte, 30); if (req.body.image === null) { await q('delete from link_photos where compte = $1', [req.s.compte]); return res.json({ photo: null }); }
