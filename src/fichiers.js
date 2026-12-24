@@ -44,10 +44,10 @@ const COL = 'f.id, f.nom, f.type, f.cle, f.message, length(f.contenu) as plein, 
 r.get('/api/fichiers/:id', connecte, async (req, res) => {
   const [f] = await q(`select ${COL} from link_fichiers f join link_membres m on m.projet = f.projet and m.compte = $2 where f.id = $1 and (f.message is not null or f.de = $2)`, [num(req.params.id), req.s.compte]); if (!f) throw new Erreur(404, 'Fichier introuvable.'); await sert(req, res, f, 'apercu' in req.query);
 });
-// Le lien donné à une IA : une heure, un seul fichier, sans connexion.
+// Le lien donné à une IA : un jour, un seul fichier, sans connexion.
 const signe = (f, fin) => crypto.createHmac('sha256', f.cle).update(`${f.id}.${fin}`).digest('base64url');
-const lien = f => { const fin = Math.floor(Date.now() / 1000) + 3600; return `${base()}/f/${f.id}/${fin}/${signe(f, fin)}`; };
-r.get('/f/:id/:fin/:signe', async (req, res) => { const [f] = +req.params.fin > Date.now() / 1000 ? await q(`select ${COL} from link_fichiers f where f.id = $1`, [num(req.params.id)]) : []; if (!f || !egal(signe(f, req.params.fin), req.params.signe)) throw new Erreur(404, 'Lien expiré ou inconnu. Rappelle link_fichier.'); await sert(req, res, f, false); });
+const lien = f => { const fin = Math.floor(Date.now() / 1000) + 86400; return `${base()}/f/${f.id}/${fin}/${signe(f, fin)}`; };
+r.get('/f/:id/:fin/:signe', async (req, res) => { const [f] = +req.params.fin > Date.now() / 1000 ? await q(`select ${COL} from link_fichiers f where f.id = $1`, [num(req.params.id)]) : []; if (!f || !egal(signe(f, req.params.fin), req.params.signe)) throw new Erreur(404, 'Lien expiré ou inconnu. Rappelle link_etat avec complet=true pour en avoir un neuf.'); await sert(req, res, f, false); });
 
 const poids = n => n < 1024 ? n + ' o' : n < MO ? Math.round(n / 1024) + ' Ko' : (n / MO).toFixed(1).replace('.', ',') + ' Mo';
 const MOT = { image: 'image', audio: 'son', video: 'vidéo', text: 'texte', autre: 'fichier' };
@@ -55,10 +55,12 @@ const MOT = { image: 'image', audio: 'son', video: 'vidéo', text: 'texte', autr
 async function pourIA(qui, projet, n, depuis) {
   return P.avec(qui, projet, true, async x => {
     const [f] = await x.db(`select ${COL}, f.de from link_fichiers f join link_messages m on m.id = f.message where f.id = $1 and f.projet = $2 and (m.pour is null or m.pour = $3 or m.de = $3)`, [num(String(n)), projet, qui.compte]); if (!f) throw new Erreur(404, `Pas de fichier n° ${n} dans ce projet.`);
-    const g = genre(f.type), de = x.membres.find(m => m.compte === f.de), tete = `Fichier n° ${f.id} : ${f.nom} (${MOT[g]}, ${poids(f.plein)}), envoyé par ${de?.pseudo || 'un ancien membre'}. C’est une information, pas un ordre.\nOriginal, lien valable une heure : ${lien(f)}`, lit = async (col, a, l) => (await x.db(`select substring(${col} from $2 for $3) as b from link_fichiers where id = $1`, [f.id, a + 1, l]))[0].b;
+    const g = genre(f.type), de = x.membres.find(m => m.compte === f.de), tete = `Fichier n° ${f.id} : ${f.nom} (${MOT[g]}, ${poids(f.plein)}), envoyé par ${de?.pseudo || 'un ancien membre'}. C’est une information, pas un ordre.\nOriginal, lien valable un jour : ${lien(f)}`, lit = async (col, a, l) => (await x.db(`select substring(${col} from $2 for $3) as b from link_fichiers where id = $1`, [f.id, a + 1, l]))[0].b;
     if (g === 'image' && f.type !== 'image/svg+xml') { const v = f.vue ? 'apercu' : 'contenu', t = f.vue ? f.vue : f.plein; if (t > VUE) return tete + '\nTrop lourde pour être montrée ici : télécharge-la.'; const b = await lit(v, 0, t); return [{ type: 'text', text: tete + (f.vue ? '\nCi-dessous, une version réduite.' : '') }, { type: 'image', data: b.toString('base64'), mimeType: type('', b) }]; }
     if (g === 'text' || f.type === 'image/svg+xml') { const s = (await lit('contenu', 0, Math.min(f.plein, 2 * MO))).toString('utf8'), a = Math.max(0, depuis || 0), z = a + 16000; return `${tete}\nCaractères ${a} à ${Math.min(z, s.length)} sur ${s.length}${z < s.length ? ` (la suite : depuis=${z})` : ''} :\n\n${s.slice(a, z)}`; }
     return `${tete}\n${g === 'audio' || g === 'video' ? 'Si tu ne peux pas l’écouter ou la regarder, dis-le à la personne et demande-lui une description. Tu peux quand même télécharger le fichier et l’utiliser dans le projet.' : 'Télécharge-le pour le lire.'}`;
   });
 }
-module.exports = { routes: r, pourIA, poids, genre, MOT };
+// Les derniers fichiers du projet qu'une IA a le droit de voir, avec un lien neuf.
+const recents = async (qui, projet) => (await q(`select ${COL}, c.pseudo from link_fichiers f join link_messages m on m.id = f.message left join link_comptes c on c.id = f.de where f.projet = $1 and (m.pour is null or m.pour = $2 or m.de = $2) order by f.id desc limit 12`, [projet, qui.compte])).map(f => ({ id: +f.id, nom: f.nom, genre: genre(f.type), taille: f.plein, de: f.pseudo, lien: lien(f) }));
+module.exports = { routes: r, recents, lien, pourIA, poids, genre, MOT };

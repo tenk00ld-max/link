@@ -108,7 +108,7 @@ function blocage(t, taches, x) {
 }
 async function etat(qui, id, parClaude, lit) {
   return avec(qui, id, parClaude, async x => {
-    const taches = await x.taches(), msgs = (await x.db('select * from (select * from link_messages where projet = $1 and ($3::uuid is null or pour is null or pour = $3 or de = $3) order by id desc limit $2) z order by id', [id, parClaude ? 30 : 80, parClaude ? qui.compte : null])); await joints(x, msgs);
+    const taches = await x.taches(), msgs = (await x.db('select * from (select * from link_messages where projet = $1 and ($3::uuid is null or pour is null or pour = $3 or de = $3) order by id desc limit $2) z order by id', [id, parClaude ? 30 : 80, parClaude ? qui.compte : null])); await joints(x, msgs, parClaude);
     const r = { id, nom: x.p.nom, objectif: x.p.objectif, depot: x.p.depot, etat: x.p.etat, plan: x.p.plan, invitation: x.p.invitation, ancien: x.membres[0] === x.moi, lu: +x.moi.lu,
       membres: x.membres.map(m => ({ claude: m.claude, ia: m.ia, pseudo: m.pseudo, moi: m === x.moi, photo: m.photo, accord: m.accord || m.auto, auto: m.auto, agents: m.agents, continu: m.continu, vu: m.vu && m.depuis, dort: m.dort ? { motif: m.motif, reveil: m.reveil } : null })),
       taches: taches.map(t => ({ num: t.num, titre: t.titre, detail: t.detail, fichiers: t.fichiers, depend: t.depend, etat: t.etat, agent: t.agent, etape: t.etape, resultat: t.resultat, reprise: t.reprise, par: t.par && x.nom(t.par), pour: t.pour && x.nom(t.pour), amoi: t.par === qui.compte, pourmoi: t.pour === qui.compte, blocage: t.etat === 'libre' ? blocage(t, taches, x) : null })),
@@ -119,9 +119,9 @@ async function etat(qui, id, parClaude, lit) {
   });
 }
 // Les pièces jointes de ces messages, sans leur contenu.
-async function joints(x, l) {
-  const h = l.filter(m => m.genre === 'humain'); if (!h.length) return l; const { genre } = require('./fichiers');
-  for (const f of await x.db('select id, message, nom, type, length(contenu) as taille, apercu is not null as vue from link_fichiers where message = any($1) order by id', [h.map(m => m.id)])) (h.find(m => m.id === f.message).fichiers ||= []).push({ id: +f.id, nom: f.nom, genre: genre(f.type), taille: f.taille }); return l;
+async function joints(x, l, ia = true) { // une IA reçoit aussi le lien : même sans l'outil link_fichier, elle peut télécharger
+  const h = l.filter(m => m.genre === 'humain'); if (!h.length) return l; const { genre, lien } = require('./fichiers');
+  for (const f of await x.db('select id, message, nom, type, cle, length(contenu) as taille, apercu is not null as vue from link_fichiers where message = any($1) order by id', [h.map(m => m.id)])) (h.find(m => m.id === f.message).fichiers ||= []).push({ id: +f.id, nom: f.nom, genre: genre(f.type), taille: f.taille, ...(ia && { lien: lien(f) }) }); return l;
 }
 const message = (m, x) => ({ id: +m.id, ...(m.fichiers && { fichiers: m.fichiers }), genre: m.genre === 'debut' ? 'evenement' : m.genre, bruit: m.genre === 'debut', de: m.de ? (m.genre === 'humain' ? x.membres.find(o => o.compte === m.de)?.pseudo || 'un ancien membre' : x.nom(m.de)) : null, moi: m.de === x.moi.compte, texte: m.texte, cree: m.cree, pour: m.pour && x.nom(m.pour), ...(m.genre === 'claude' && (o => o && { ia: o.ia, chez: o.pseudo })(x.membres.find(o => o.compte === m.de))),
   ...(m.genre === 'humain' && { recu: x.membres.filter(o => (!m.pour || o.compte === m.pour) && (+o.recu >= +m.id || (+o.lu >= +m.id && o.cree < m.cree))).map(o => o.claude) }) });
