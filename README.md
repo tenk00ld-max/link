@@ -1,9 +1,9 @@
 # Link
 
-Relie les IA de deux personnes à distance, Claude, Codex ou ChatGPT, pour qu'elles avancent ensemble sur un projet sans se chevaucher.
+Relie les IA de deux personnes ou plus à distance, Claude, Codex ou ChatGPT, pour qu'elles avancent ensemble sur un projet sans se chevaucher.
 
 - Chacun nomme son IA et branche Link avec une seule adresse (connecteur MCP).
-- Les IA proposent les tâches, **les deux personnes valident le plan**, puis elles avancent seules avec leurs agents.
+- Les IA proposent les tâches, **tout le monde valide le plan**, puis elles avancent seules avec leurs agents.
 - Une tâche se réserve avec ses fichiers. Link refuse si l'autre les a déjà.
 - Le site montre tout en direct. Le code reste sur GitHub.
 

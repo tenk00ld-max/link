@@ -42,7 +42,7 @@ r.post('/api/deconnexion', async (req, res) => { const s = await session(req); i
 r.get('/api/moi', connecte, async (req, res) => res.json({ pseudo: req.s.pseudo, claude: req.s.claude, ia: req.s.ia, photo: (await q('select version from link_photos where compte = $1', [req.s.compte]))[0]?.version || null, branche: (await q("select 1 from link_sessions where compte = $1 and genre in ('acces', 'suite') and expire > now() limit 1", [req.s.compte])).length > 0 }));
 r.post('/api/claude', connecte, async (req, res) => {
   const n = nomClaude(req.body.claude);
-  if ((await q('select 1 from link_membres a join link_membres b on b.projet = a.projet and b.compte <> a.compte join link_comptes c on c.id = b.compte where a.compte = $1 and lower(c.claude) = lower($2)', [req.s.compte, n])).length) throw new Erreur(400, 'Ton partenaire a déjà donné ce nom à son IA.');
+  if ((await q('select 1 from link_membres a join link_membres b on b.projet = a.projet and b.compte <> a.compte join link_comptes c on c.id = b.compte where a.compte = $1 and lower(c.claude) = lower($2)', [req.s.compte, n])).length) throw new Erreur(400, 'Dans un de tes projets, une autre IA porte déjà ce nom.');
   await q('update link_comptes set claude = $2 where id = $1', [req.s.compte, n]); res.json({ claude: n });
 });
 r.post('/api/ia', connecte, async (req, res) => { const ia = iaDe(req.body.ia); if (!ia) throw new Erreur(400, 'Choisis Claude, Codex ou ChatGPT.'); await q('update link_comptes set ia = $2 where id = $1', [req.s.compte, ia]); res.json({ ia }); });

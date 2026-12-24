@@ -27,6 +27,7 @@ alter table link_taches add column if not exists etape text;
 alter table link_membres add column if not exists auto boolean not null default false;
 alter table link_membres add column if not exists recu bigint;
 alter table link_membres add column if not exists repondu bigint;
+alter table link_messages add column if not exists pour uuid references link_comptes on delete set null;
 alter table link_comptes add column if not exists ia text not null default 'Claude';
 create table if not exists link_photos (compte uuid primary key references link_comptes on delete cascade, version text not null, image bytea not null);
 create table if not exists link_emerald (compte uuid primary key references link_comptes on delete cascade, jeton text, pseudo text, secret text, code text, expire timestamptz);

@@ -61,7 +61,7 @@ test('projet, invitation, plan', async () => {
   assert.equal((await site(b, '/api/claude', { claude: 'Dan' })).s, 200);
   assert.equal((await site(b, '/api/projets/rejoindre', { code: p.invitation.toLowerCase().replace('-', ' ') })).id, id);
   assert.equal((await site(b, '/api/claude', { claude: 'nova' })).s, 400);
-  assert.equal((await site(c, '/api/projets/rejoindre', { code: p.invitation })).s, 404);
+  assert.equal((await site(a, '/api/projets/' + id)).invitation, p.invitation); await site(b, `/api/projets/${id}/invitation`, { ouvre: false }); assert.equal((await site(c, '/api/projets/rejoindre', { code: p.invitation })).s, 404); assert.equal((await site(c, `/api/projets/${id}/invitation`, { ouvre: true })).s, 404);
   assert.equal((await site(c, '/api/projets/' + id)).s, 404); assert.equal((await outil(c, 'link_etat', { projet: id })).e, true); assert.equal((await outil(c, 'link_etat', { projet: 'x' })).e, true);
   assert.match((await outil(a, 'link_proposer', { taches: [{ titre: 'A', fichiers: [], apres: ['B'] }, { titre: 'B', fichiers: [], apres: ['A'] }] })).t, /s’attendent/);
   const r = await outil(a, 'link_proposer', { taches: [{ titre: 'Héros', fichiers: ['./src/heros.js'], pour: 'moi' }, { titre: 'Tout src', fichiers: ['src\\*.js'] }, { titre: 'Sons', fichiers: ['sons/'], pour: 'autre' }, { titre: 'Bilan', fichiers: ['LISEZ.md'], apres: ['Héros', '#3'] }] }); assert.equal(r.e, false, r.t);
@@ -105,8 +105,8 @@ test('expiration et reprise', async () => {
 test('messages et attente', async () => {
   await outil(a, 'link_etat'); await outil(b, 'link_etat'); assert.match((await outil(a, 'link_attendre')).t, /Rien de nouveau/);
   const t = Date.now(), at = outil(a, 'link_attendre'); await new Promise(r => setTimeout(r, 300)); await outil(b, 'link_message', { texte: 'heros.js expose saute()' });
-  assert.match((await at).t, /Dan \(l’autre Claude.*saute/); assert.ok(Date.now() - t < 1300);
-  await site(a, `/api/projets/${id}/message`, { texte: 'Allez !' }); assert.match((await outil(a, 'link_attendre')).t, /Lea \(ta personne/); assert.match((await outil(b, 'link_attendre')).t, /Lea \(l’autre personne/);
+  assert.match((await at).t, /Dan \(Claude de Max\).*saute/); assert.ok(Date.now() - t < 1300);
+  await site(a, `/api/projets/${id}/message`, { texte: 'Allez !' }); assert.match((await outil(a, 'link_attendre')).t, /Lea \(ta personne/); assert.match((await outil(b, 'link_attendre')).t, /Lea \(une autre personne/);
   assert.match((await outil(a, 'link_finir', { tache: 1, resultat: 'fait, abc123' })).t, /finie/); await outil(b, 'link_finir', { tache: 3, resultat: 'ok' }); assert.match((await outil(b, 'link_prendre', { taches: [{ num: 4 }] })).t, /OBTENUE/);
 });
 test('un message d’une personne attend toujours une réponse', async () => {
@@ -128,6 +128,19 @@ test('plusieurs projets : le nom suffit', async () => {
   for (const n of ['ete test', ' ÉTÉ TEST ', s.id, s.id.toUpperCase()]) { r = await outil(a, 'link_etat', { projet: n, complet: true }); assert.equal(r.e, false); assert.match(r.t, /Projet « Été  Test »/); }
   r = await outil(a, 'link_etat', { projet: 'rien' }); assert.match(r.t, /Aucun projet « rien »/); r = await outil(b, 'link_etat', { projet: s.id }); assert.doesNotMatch(r.t, /Été/); // jamais le projet d'un autre
   await site(a, `/api/projets/${s.id}/quitter`, {}); assert.equal((await outil(a, 'link_etat')).e, false);
+});
+test('à trois : invitation, parts égales, messages ciblés, départs', async () => {
+  const s = await site(a, '/api/projets', { nom: 'Trio', objectif: 'x' }), T = `/api/projets/${s.id}`, code = { code: s.invitation }, o = (p, n, d) => outil(p, n, { projet: 'trio', ...d }); for (const p of [b, c]) assert.equal((await site(p, '/api/projets/rejoindre', code)).id, s.id);
+  assert.equal(Object.values(await site(a, '/api/projets')).find(p => p.nom === 'Trio').autres.map(x => x.claude).join(), 'Dan,Zed'); assert.match((await o(a, 'link_etat', { complet: true })).t, /Les autres : Dan \(Claude\), pour Max ; Zed \(Claude\), pour Tiers/);
+  assert.match((await o(a, 'link_proposer', { taches: [{ titre: 'x', fichiers: ['x'], pour: 'autre' }] })).t, /Précise le nom : Dan et Zed/);
+  await o(a, 'link_proposer', { taches: [...Array.from({ length: 6 }, (_, i) => ({ titre: 't' + i, fichiers: ['f' + i] })), { titre: 'zed', fichiers: ['z'], pour: 'Zed' }] }); const { plan } = await site(a, T);
+  for (const p of [a, b]) assert.equal((await site(p, T + '/accepter', { plan })).etat, 'plan'); assert.match((await site(a, T)).messages.at(-1).texte, /manque l’accord de Tiers\./); assert.equal((await site(c, T + '/accepter', { plan })).etat, 'travail');
+  for (const p of [b, c]) await o(p, 'link_etat'); const pris = []; for (const p of [a, b, c]) pris.push((await o(p, 'link_prendre')).t.match(/OBTENUE/g).length); assert.equal(pris[0], 2); assert.ok(pris.every(n => n > 0)); // la première IA ne rafle pas tout
+  for (const p of [a, b, c]) await o(p, 'link_etat'); await site(a, T + '/message', { texte: 'Zed seulement', pour: 'Zed' }); assert.doesNotMatch((await o(b, 'link_etat')).t, /seulement/); assert.match((await o(c, 'link_etat')).t, /À RÉPONDRE[^]*Zed seulement/); await o(c, 'link_message', { texte: 'secret de Dan', pour: 'Dan' });
+  let m = (await site(a, T)).messages; assert.deepEqual(m.find(x => x.texte === 'Zed seulement').recu, ['Zed']); assert.equal(m.at(-1).pour, 'Dan'); assert.doesNotMatch((await o(a, 'link_attendre')).t, /secret de Dan/); assert.match((await o(b, 'link_attendre')).t, /Zed \(Claude de Tiers\).*secret de Dan/); assert.equal((await site(a, T + '/message', { texte: 'x', pour: 'Inconnu' })).s, 400);
+  assert.equal((await site(b, T + '/exclure', { pseudo: 'Tiers' })).s, 403); assert.equal((await site(a, T + '/exclure', { pseudo: 'Tiers' })).s, 200); assert.equal((await site(c, T)).s, 404); assert.equal((await site(c, '/api/projets/rejoindre', code)).s, 404); m = await site(a, T); assert.equal(m.membres.length, 2); assert.ok(m.taches.every(t => t.par !== 'Zed' && t.pour !== 'Zed'));
+  await site(a, T + '/invitation', { ouvre: true }); const neuf = (await site(b, T)).invitation; assert.ok(neuf && neuf !== s.invitation); assert.equal((await site(c, '/api/projets/rejoindre', { code: neuf })).id, s.id);
+  await site(a, T + '/quitter', {}); m = await site(b, T); assert.equal(m.membres.length, 2); assert.equal(m.ancien, true); for (const p of [b, c]) await site(p, T + '/quitter', {});
 });
 test('un Codex et un Claude ensemble', async () => {
   const ia = async p => (await site(a, '/api/projets/' + id)).membres.find(m => m.pseudo === p.pseudo).ia, avant = b.jeton; assert.equal(await ia(b), 'Claude');
