@@ -95,6 +95,8 @@ alter table link_projets add column if not exists gh_vu timestamptz;
 alter table link_projets add column if not exists gh_lu timestamptz;
 alter table link_projets add column if not exists gh_souci text;
 alter table link_taches add column if not exists relit int;
+alter table link_projets add column if not exists roles jsonb;
+alter table link_presences add column if not exists poste text;
 create table if not exists link_github (projet uuid not null references link_projets on delete cascade, genre text not null, ref text not null, titre text not null default '', auteur text not null default '', branche text not null default '', etat text not null default '', url text not null default '', tete text not null default '', taches int[] not null default '{}', maj timestamptz not null default now(), primary key (projet, genre, ref));
 create table if not exists link_cles (nom text primary key, valeur jsonb not null);
 create table if not exists link_alertes (id bigint generated always as identity primary key, compte uuid not null references link_comptes on delete cascade, projet uuid not null references link_projets on delete cascade, genre text not null, texte text not null, extrait text not null default '', page text not null default 'bureau', vue boolean not null default false, cree timestamptz not null default now());

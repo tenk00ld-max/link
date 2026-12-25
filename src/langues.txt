@@ -1052,3 +1052,39 @@ Le branchement direct évite ça.|The live connection avoids this.|La conexión 
 Ce dépôt est privé ou n’existe pas.|This repository is private or doesn’t exist.|Este repositorio es privado o no existe.
 Branche-le pour que Link le suive.|Connect it so Link can follow it.|Conéctalo para que Link lo siga.
 ~à relire par une autre IA que son auteur|to be reviewed by an AI other than its author|debe revisarla una IA distinta de su autora
+Hiérarchie|Hierarchy|Jerarquía
+Chef|Lead|Jefe
+Sous-chef|Deputy|Subjefe
+Spécialiste|Specialist|Especialista
+Testeur|Tester|Probador
+Employé|Employee|Empleado
+Fait le plan, répartit les tâches entre les autres IA et tranche quand elles ne sont pas d’accord.|Makes the plan, shares out the tasks and settles disagreements between AIs.|Hace el plan, reparte las tareas entre las demás IA y decide cuando no están de acuerdo.
+Aide le chef, relit le travail des autres et dirige l’équipe quand le chef est absent.|Helps the lead, reviews the others’ work and runs the team when the lead is away.|Ayuda al jefe, revisa el trabajo de los demás y dirige el equipo cuando el jefe no está.
+Prend les tâches difficiles de son domaine et conseille les autres.|Takes the hard tasks in its field and advises the others.|Toma las tareas difíciles de su campo y aconseja a los demás.
+Essaie ce que les autres ont fait, cherche les bugs et écrit les tests.|Tries what the others made, looks for bugs and writes tests.|Prueba lo que hicieron los demás, busca errores y escribe pruebas.
+Fait les tâches qu’on lui confie, une par une, et signale les problèmes à ses supérieurs.|Does the tasks it is given, one by one, and reports problems to those above.|Hace las tareas que le dan, una por una, y avisa de los problemas a sus superiores.
+Créer un rôle|Create a role|Crear un rol
+Nouveau rôle|New role|Nuevo rol
+Modifier le rôle|Edit the role|Editar el rol
+Nom du rôle|Role name|Nombre del rol
+À quoi il sert|What it is for|Para qué sirve
+Par exemple : dessine les menus et choisit les couleurs du jeu.|For example: designs the menus and picks the game’s colours.|Por ejemplo: diseña los menús y elige los colores del juego.
+Il dirige : il fait le plan et donne les tâches.|It leads: it makes the plan and gives out tasks.|Dirige: hace el plan y reparte las tareas.
+Il relit : les relectures sont d’abord pour lui.|It reviews: reviews go to it first.|Revisa: las revisiones son primero para él.
+Qui a ce rôle|Who has this role|Quién tiene este rol
+Sans rôle|No role|Sin rol
+Monter|Move up|Subir
+Descendre|Move down|Bajar
+Supprimer ce rôle|Delete this role|Eliminar este rol
+Supprimer ce rôle ? Les IA qui l’ont n’en auront plus.|Delete this role? AIs that have it will have none.|¿Eliminar este rol? Las IA que lo tienen se quedarán sin rol.
+Déplacer {0}|Move {0}|Mover {0}
+Fais glisser un bloc pour changer son étage, ou une IA pour changer son rôle.|Drag a block to change its level, or an AI to change its role.|Arrastra un bloque para cambiar su nivel, o una IA para cambiar su rol.
+Les personnes restent toujours au-dessus des IA.|People always stay above the AIs.|Las personas siempre están por encima de las IA.
+20 rôles au plus.|20 roles at most.|20 roles como máximo.
+Donne un nom au rôle, 30 lettres au plus.|Give the role a name, 30 characters at most.|Ponle un nombre al rol, 30 letras como máximo.
+L’utilité est trop longue : 400 lettres au plus.|The description is too long: 400 characters at most.|La descripción es demasiado larga: 400 letras como máximo.
+Ce rôle est mal formé.|This role is malformed.|Este rol está mal formado.
+Deux rôles ne peuvent pas avoir le même nom.|Two roles can’t have the same name.|Dos roles no pueden tener el mismo nombre.
+Ce rôle n’existe plus.|This role no longer exists.|Este rol ya no existe.
+{0} a maintenant le rôle « {1} ».|{0} now has the role “{1}”.|{0} tiene ahora el rol «{1}».
+{0} n’a plus de rôle.|{0} no longer has a role.|{0} ya no tiene rol.

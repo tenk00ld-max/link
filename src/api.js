@@ -22,6 +22,7 @@ r.post('/api/projets/:id/exclure', async (req, res) => res.json(await P.exclure(
 r.post('/api/projets/:id/role', async (req, res) => res.json(await P.donneRole(req.s, req.params.id, req.body.pseudo, req.body.role)));
 r.post('/api/projets/:id/droits', async (req, res) => res.json(await P.droits(req.s, req.params.id, req.body)));
 r.post('/api/projets/:id/regles', async (req, res) => res.json(await P.reglesProjet(req.s, req.params.id, req.body)));
+r.post('/api/projets/:id/roles', async (req, res) => res.json(await P.hierarchie(req.s, req.params.id, req.body)));
 r.get('/api/projets/:id/memoire', async (req, res) => res.json(await P.memoire(req.s, req.params.id)));
 r.post('/api/projets/:id/memoire', async (req, res) => res.json(await P.ecrisFiche(req.s, req.params.id, req.body)));
 r.get('/api/projets/:id/memoire/:fiche', async (req, res) => res.json(await P.versions(req.s, req.params.id, +req.params.fiche)));

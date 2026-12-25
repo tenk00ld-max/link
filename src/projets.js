@@ -4,6 +4,7 @@ const { EventEmitter } = require('events'), { q, transaction } = require('./base
 const signal = new EventEmitter(); signal.setMaxListeners(0);
 const BAIL = 15, PLACES = 20, UUID = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
 const txt = (v, n, quoi) => { const s = typeof v === 'string' ? v.trim() : ''; if (!s) throw new Erreur(400, `Il manque ${quoi}.`); if (s.length > n) throw new Erreur(400, `${quoi[0].toUpperCase() + quoi.slice(1)} dépasse ${n} caractères.`); return s; };
+const R = require('./roles');
 const sansSecret = (...l) => { const s = secretDans(l.filter(v => typeof v === 'string').join('\n')); if (s) throw new Erreur(400, `Refusé : ce texte contient ${s}. Tout le projet pourrait lire ce secret : retire-le, et dis plutôt où le trouver.`); };
 const nomAgent = v => { const n = libre(v, 40); return n && !interdit(n) ? n : null; };
 const et = l => l.length > 1 ? l.slice(0, -1).join(', ') + ' et ' + l.at(-1) : l[0] || '';
@@ -189,6 +190,7 @@ function blocage(t, taches, x) {
   for (const o of taches) if (o.num !== t.num && o.etat === 'en_cours') for (const a of t.fichiers) for (const b of o.fichiers) if (recouvre(a, b)) return `${a === '*' ? 'tout le projet' : a} touche une zone déjà prise par ${x.nom(o.par)} (tâche #${o.num})`;
   const m = t.pour && x.autres.find(m => m.id === t.pour); if (m?.present && !refus(m, t)) return `attribuée à ${m.claude}`;
   if (t.relit && !x.site && taches.some(o => o.num === t.relit && o.par === x.moi.id) && x.autres.some(m => m.present && !refus(m, t))) return 'à relire par une autre IA que son auteur';
+  if (t.relit && !x.site && !t.pour && !R.de(x.p, x.moi)?.relit) { const auteur = taches.find(o => o.num === t.relit)?.par, l = x.autres.find(m => m.present && m.id !== auteur && R.de(x.p, m)?.relit && !refus(m, t)); if (l) return `relecture pour ${l.claude}`; }
   if (x.site) return x.membres.every(m => refus(m, t)) ? 'aucune IA n’a le droit de la faire' : null;
   const non = refus(x.moi, t); return non && `pas pour toi : ${non}`;
 }
@@ -196,9 +198,9 @@ async function etat(qui, id, parClaude, lit) {
   return avec(qui, id, parClaude, async x => {
     const taches = await x.taches(), msgs = (await x.db("select * from (select * from link_messages where projet = $1 and genre <> 'journal' and ($3::uuid is null or pour is null or pour = $3 or de = $3) order by id desc limit $2) z order by id", [id, parClaude ? 30 : 80, parClaude ? x.moi.id : null])); await joints(x, msgs, parClaude);
     const mots = new Map(parClaude ? [] : (await x.db('select tache, count(*)::int n from link_messages where projet = $1 and tache is not null group by tache', [id])).map(o => [o.tache, o.n]));
-    const r = { id, nom: x.p.nom, objectif: x.p.objectif, depot: x.p.depot, etat: x.p.etat, plan: x.p.plan, invitation: x.p.invitation, role: x.perso.role, createur: x.personnes[0].role === 'responsable' ? x.personnes[0].pseudo : null, plusAnciens: !parClaude && msgs.length === 80, exemple: x.p.exemple, relecture: x.p.relecture, github: await require('./github').resume(x, taches), bilan: bilan(taches), lu: +x.moi.lu,
+    const r = { id, nom: x.p.nom, objectif: x.p.objectif, depot: x.p.depot, etat: x.p.etat, plan: x.p.plan, invitation: x.p.invitation, role: x.perso.role, createur: x.personnes[0].role === 'responsable' ? x.personnes[0].pseudo : null, plusAnciens: !parClaude && msgs.length === 80, exemple: x.p.exemple, relecture: x.p.relecture, roles: R.deP(x.p), github: await require('./github').resume(x, taches), bilan: bilan(taches), lu: +x.moi.lu,
       personnes: x.personnes.map(o => ({ pseudo: o.pseudo, photo: o.photo, moi: o === x.perso, role: o.role, accord: o.role === 'lecteur' || o.accord || o.auto, auto: o.auto })),
-      membres: x.membres.filter(m => m.role !== 'lecteur' || m.compte === qui.compte).map(m => ({ claude: m.claude, role: m.role, interdits: m.interdits, zones: m.zones, ia: m.ia, modele: m.modele, look: m.look, pseudo: m.pseudo, moi: parClaude ? m === x.moi : m.compte === qui.compte, photo: m.photo, accord: m.accord || m.auto, auto: m.auto, agents: m.agents, continu: m.continu, vu: m.vu && m.depuis, dort: m.dort ? { motif: m.motif, reveil: m.reveil } : null })),
+      membres: x.membres.filter(m => m.role !== 'lecteur' || m.compte === qui.compte).map(m => ({ claude: m.claude, role: m.role, interdits: m.interdits, zones: m.zones, ia: m.ia, modele: m.modele, look: m.look, poste: R.de(x.p, m)?.id || null, pseudo: m.pseudo, moi: parClaude ? m === x.moi : m.compte === qui.compte, photo: m.photo, accord: m.accord || m.auto, auto: m.auto, agents: m.agents, continu: m.continu, vu: m.vu && m.depuis, dort: m.dort ? { motif: m.motif, reveil: m.reveil } : null })),
       taches: taches.map(t => ({ num: t.num, relit: t.relit, mots: mots.get(t.num) || 0, titre: t.titre, detail: t.detail, fichiers: t.fichiers, depend: t.depend, etat: t.etat, agent: t.agent, etape: t.etape, resultat: t.resultat, reprise: t.reprise, par: t.par && x.nom(t.par), pour: t.pour && x.nom(t.pour), amoi: x.a(t.par), pourmoi: x.a(t.pour), ...(parClaude && t.etat === 'libre' && refus(x.moi, t) && { interdite: true }), blocage: t.etat === 'libre' ? blocage(t, taches, x) : null })),
       memoire: (await x.db("select count(*)::int as n, coalesce(sum(v), 0)::int as v, max(id)::int as der, bool_or(sorte = 'essentiel') as essentiel from link_savoirs where projet = $1", [id]))[0],
       messages: msgs.map(m => message(m, x)) };
@@ -216,7 +218,9 @@ const message = (m, x) => ({ id: +m.id, ...(m.fichiers && { fichiers: m.fichiers
 
 /* ---------- Le plan ---------- */
 const fichiers = v => { if (v != null && !Array.isArray(v)) throw new Erreur(400, 'fichiers doit être une liste.'); if ((v || []).length > 40) throw new Erreur(400, 'Trop de fichiers pour une seule tâche : réserve un dossier ou découpe-la.'); return [...new Set((v || []).map(normalise))]; };
-const pourQui = (v, x) => { if (v == null || v === '' || v === 'libre') return null; if (v === 'moi') return x.moi.id; if (v === 'autre') { if (x.autres.length === 1) return x.autres[0].id; throw new Erreur(400, x.autres.length ? `Précise le nom : ${et(x.autres.map(m => m.claude))}.` : 'Personne d’autre n’a encore rejoint le projet.'); } const m = x.membres.find(m => m.claude.toLowerCase() === String(v).toLowerCase() && m.role !== 'lecteur'); if (!m) throw new Erreur(400, `Aucune IA ne s’appelle « ${v} » ici.`); return m.id; };
+const pourQui = (v, x) => { if (v == null || v === '' || v === 'libre') return null; if (v === 'moi') return x.moi.id; if (v === 'autre') { if (x.autres.length === 1) return x.autres[0].id; throw new Erreur(400, x.autres.length ? `Précise le nom : ${et(x.autres.map(m => m.claude))}.` : 'Personne d’autre n’a encore rejoint le projet.'); } const m = x.membres.find(m => m.claude.toLowerCase() === String(v).toLowerCase() && m.role !== 'lecteur'); if (!m) throw new Erreur(400, `Aucune IA ne s’appelle « ${v} » ici.`); if (!x.site && m !== x.moi && R.auDessus(x.p, m, x.moi)) throw new Erreur(403, `${m.claude} est au-dessus de toi : propose-lui la tâche avec link_message.`); return m.id; };
+// Le plan appartient à celle qui dirige, tant qu'elle est là.
+const sonPlan = x => { const c = !x.site && R.patron(x); if (c) throw new Erreur(403, `C’est ${c.claude} (${R.de(x.p, c).nom}) qui s’occupe du plan : écris-lui avec link_message.`); };
 async function planChange(x, id) { if (x.p.etat === 'plan') { await x.db('update link_projets set plan = plan + 1 where id = $1', [id]); await x.db('update link_membres set accord = false where projet = $1', [id]); } }
 // Le travail démarre quand chacun a validé ce plan, ou a choisi sur le site de toujours valider.
 async function demarre(x, id) {
@@ -229,7 +233,7 @@ const boucle = taches => { const vu = new Map(); const va = n => { if (vu.get(n)
 const aValider = async (x, id) => { if (await demarre(x, id) || x.p.etat !== 'plan') return; const l = await x.db("select compte from link_membres where projet = $1 and role <> 'lecteur' and not accord and not auto", [id]); await x.previens(l.map(o => o.compte).filter(c => !x.site || c !== x.perso.compte), 'plan', 'Le plan attend ta validation.', '', 'taches'); };
 const proposer = (qui, id, d, parClaude = true) => avec(qui, id, parClaude, async x => {
   x.sorte = 'plan'; x.exige('plan');
-  if (!Array.isArray(d) || !d.length || d.length > 40) throw new Erreur(400, 'Propose entre 1 et 40 tâches à la fois.');
+  sonPlan(x); if (!Array.isArray(d) || !d.length || d.length > 40) throw new Erreur(400, 'Propose entre 1 et 40 tâches à la fois.');
   const la = await x.taches(); if (la.length + d.length > 300) throw new Erreur(400, 'Ce projet a trop de tâches. Crées-en un nouveau.');
   let n = la.at(-1)?.num || 0;
   sansSecret(...d.flatMap(t => [t?.titre, t?.detail])); const neuves = d.map(t => ({ num: ++n, titre: txt(t?.titre, 120, 'le titre d’une tâche'), detail: libre(t.detail, 3000), fichiers: fichiers(t.fichiers), pour: pourQui(t.pour, x), brut: t.apres || [] }));
@@ -242,7 +246,7 @@ const proposer = (qui, id, d, parClaude = true) => avec(qui, id, parClaude, asyn
 });
 const modifier = (qui, id, num, d, parClaude) => avec(qui, id, parClaude, async x => {
   x.sorte = 'plan'; x.exige('plan'); sansSecret(d.titre, d.detail);
-  const taches = await x.taches(), t = taches.find(t => t.num === num); if (!t) throw new Erreur(404, `La tâche #${num} n’existe pas.`);
+  sonPlan(x); const taches = await x.taches(), t = taches.find(t => t.num === num); if (!t) throw new Erreur(404, `La tâche #${num} n’existe pas.`);
   if (t.etat !== 'libre') throw new Erreur(409, `La tâche #${num} est ${t.etat === 'finie' ? 'finie' : 'en cours chez ' + x.nom(t.par)} : on ne la modifie plus.`);
   if (d.supprimer) { await x.db('delete from link_taches where projet = $1 and num = $2', [id, num]); await x.db('update link_taches set depend = array_remove(depend, $2) where projet = $1', [id, num]); }
   else {
@@ -278,8 +282,8 @@ const prendre = (qui, id, d) => avec(qui, id, true, async x => {
   if (tenues.length) await x.db('update link_taches set retenue = true where projet = $1 and num = any($2)', [id, tenues]);
   if (!Array.isArray(d)) { // sans liste : Link choisit, d'abord les tâches prévues pour ce Claude, puis les libres, sans zones communes. Sans nombre demandé : une part égale, pour que chacun ait du travail
     const dispo = taches.filter(t => t.etat === 'libre' && !blocage(t, taches, x)), amoi = dispo.filter(t => t.pour === x.moi.id).length, part = Math.min(5, amoi + Math.ceil((dispo.length - amoi) / Math.max(1, x.membres.filter(m => m.present && !m.interdits.includes('travail')).length)));
-    const max = Math.max(1, Math.min(20, +d || part)); d = []; const vues = [];
-    for (const t of dispo.sort((a, b) => (b.pour === x.moi.id) - (a.pour === x.moi.id) || a.num - b.num)) { if (d.length >= max) break; if (vues.some(o => t.fichiers.some(f => o.fichiers.some(g => recouvre(f, g))))) continue; vues.push(t); d.push({ num: t.num }); }
+    const max = Math.max(1, Math.min(20, +d || part)); d = []; const vues = [], role = R.de(x.p, x.moi), gout = new Map(dispo.map(t => [t, (t.relit && role?.relit ? 5 : 0) + R.goutDe(role)(t)]));
+    for (const t of dispo.sort((a, b) => (b.pour === x.moi.id) - (a.pour === x.moi.id) || gout.get(b) - gout.get(a) || a.num - b.num)) { if (d.length >= max) break; if (vues.some(o => t.fichiers.some(f => o.fichiers.some(g => recouvre(f, g))))) continue; vues.push(t); d.push({ num: t.num }); }
   } else if (!d.length || d.length > 20) throw new Erreur(400, 'Demande entre 1 et 20 tâches.');
   for (const v of d) {
     const num = +v?.num, t = taches.find(t => t.num === num), non = raison => r.push({ num, pris: false, raison });
@@ -366,6 +370,13 @@ const ecrisFiche = (qui, id, d) => { limite('ret' + qui.compte, 60); const f = f
     if (await x.retient({ ...f, entier: true, fiche: la, auteur: x.perso.pseudo })) await x.dit('evenement', `${x.perso.pseudo} a ${la ? 'modifié' : 'ajouté'} « ${f.titre} » dans la mémoire du projet.`); return (await x.db(`select ${COLF} from link_savoirs where projet = $1 and lower(titre) = lower($2)`, [id, f.titre]))[0]; }); };
 const retireFiche = (qui, id, n) => avec(qui, id, false, async x => { x.sorte = 'memoire'; const f = await laFiche(x, id, n); await x.db('delete from link_savoirs where id = $1', [n]); await x.dit('evenement', `${x.perso.pseudo} a retiré « ${f.titre} » de la mémoire du projet.`); return { ok: true }; });
 
+// La hiérarchie : les rôles, leur étage, et quelle IA tient lequel.
+const hierarchie = (qui, id, d) => avec(qui, id, false, async x => {
+  x.sorte = 'droits'; chef(x); const roles = R.valide(d.roles), postes = d.postes && typeof d.postes === 'object' ? d.postes : {}; sansSecret(...roles.flatMap(r => [r.nom, r.utilite])); const change = [];
+  if (JSON.stringify(roles) !== JSON.stringify(R.deP(x.p))) await x.db('update link_projets set roles = $2 where id = $1', [id, JSON.stringify(roles)]);
+  for (const m of x.membres) { const avant = R.de(x.p, m)?.id || null, v = Object.hasOwn(postes, m.claude) ? postes[m.claude] : avant, r = roles.find(r => r.id === v); if (v !== null && Object.hasOwn(postes, m.claude) && !r) throw new Erreur(400, 'Ce rôle n’existe plus.'); if ((r?.id || null) !== m.poste) await x.db('update link_presences set poste = $3 where projet = $1 and qui = $2', [id, m.id, r?.id || null]); if ((r?.id || null) !== avant) change.push([m, r]); }
+  for (const [m, r] of change) await x.dit('evenement', r ? `${m.claude} a maintenant le rôle « ${r.nom} ».` : `${m.claude} n’a plus de rôle.`); return { ok: true };
+});
 const reglesProjet = (qui, id, d) => avec(qui, id, false, async x => {
   x.sorte = 'droits'; chef(x); if (typeof d.relecture === 'boolean' && d.relecture !== x.p.relecture) { await x.db('update link_projets set relecture = $2 where id = $1', [id, d.relecture]); await x.dit('evenement', `${x.perso.pseudo} a ${d.relecture ? 'activé' : 'coupé'} la relecture entre IA.`); }
   if (typeof d.depot === 'string') { const v = d.depot.trim(); if (v.length > 300 || (v && !/^https:\/\/[^\s"'<>]+$/.test(v))) throw new Erreur(400, 'L’adresse du dépôt doit commencer par https://', { champ: 'depot' }); sansSecret(v); if (v !== x.p.depot) { await x.db('update link_projets set depot = $2, gh_secret = null, gh_vu = null, gh_lu = null, gh_souci = null where id = $1', [id, v]); await x.db('delete from link_github where projet = $1', [id]); await x.dit('evenement', `${x.perso.pseudo} a changé l’adresse du dépôt.`); } } return { ok: true };
@@ -390,4 +401,4 @@ async function attendre(qui, id, ms, coupe) {
     } finally { signal.off(id, f); }
   }
 }
-module.exports = { chef, reglesProjet, DROITS, lache, anciens, declare, signal, liste, creer, essayer, rejoindre, inviter, exclure, donneRole, droits, historique, permet, quitter, dormir, reveiller, etat, proposer, deplacer, mots, modifier, accepter, prendre, clore, avancer, reglages, ecrire, poste, courrier, agentsEnCours, retenir, savoirs, memoire, versions, ecrisFiche, retireFiche, SORTES_FICHE, attendre, avec };
+module.exports = { chef, hierarchie, reglesProjet, DROITS, lache, anciens, declare, signal, liste, creer, essayer, rejoindre, inviter, exclure, donneRole, droits, historique, permet, quitter, dormir, reveiller, etat, proposer, deplacer, mots, modifier, accepter, prendre, clore, avancer, reglages, ecrire, poste, courrier, agentsEnCours, retenir, savoirs, memoire, versions, ecrisFiche, retireFiche, SORTES_FICHE, attendre, avec };

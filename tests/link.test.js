@@ -367,6 +367,17 @@ test('GitHub : signature, commits, PR, tests, relecture, look', async () => {
   assert.deepEqual((await site(a, `/api/ias/${i.id}/look`, { look: L })).look.bijoux, ['watch']); assert.equal((await site(b, T)).membres.find(m => m.claude === i.nom).look.tenue, 'suit_and_tie'); for (const x of [{ ...L, haut: '../x' }, { ...L, cHaut: 'red' }, { ...L, peau: 9 }, 'x']) assert.equal((await site(a, `/api/ias/${i.id}/look`, { look: x })).s, 400); assert.equal((await site(b, `/api/ias/${i.id}/look`, { look: L })).s, 404); await site(a, `/api/ias/${i.id}/look`, { look: null });
   for (const p of [a, b]) await site(p, T + '/quitter', {});
 });
+test('hiérarchie : rôles prêts, rôles à soi, qui dirige', async () => {
+  const s = await site(a, '/api/projets', { nom: 'Rangs', objectif: 'x' }), T = `/api/projets/${s.id}`, o = (p, n, d) => outil(p, n, { projet: 'Rangs', ...d }); await site(b, '/api/projets/rejoindre', { code: s.invitation }); for (const p of [a, b]) await o(p, 'link_etat');
+  let e = await site(a, T); assert.deepEqual(e.roles.map(r => r.nom), ['Chef', 'Sous-chef', 'Spécialiste', 'Testeur', 'Employé']); const [A, B] = [e.membres.find(m => m.moi).claude, e.membres.find(m => !m.moi).claude], R = e.roles;
+  assert.equal((await site(b, T + '/roles', { roles: R })).s, 403); for (const roles of ['x', [{ ...R[0], nom: '' }], [R[0], { ...R[1], nom: 'chef' }], [R[0], R[0]], Array(21).fill(R[0])]) assert.equal((await site(a, T + '/roles', { roles })).s, 400); assert.equal((await site(a, T + '/roles', { roles: R, postes: { [A]: 'rien' } })).s, 400);
+  const roles = [...R, { id: 'son', nom: 'Musicien', utilite: 'Compose les musiques et les bruitages', niveau: 2.5 }]; assert.equal((await site(a, T + '/roles', { roles, postes: { [A]: 'chef', [B]: 'son' } })).ok, true); e = await site(a, T); assert.deepEqual(e.roles.map(r => r.niveau), [1, 2, 3, 4, 4, 5]); assert.equal(e.membres.find(m => !m.moi).poste, 'son');
+  const lu = (await o(b, 'link_etat', { complet: true })).t; assert.match(lu, /Ton rôle : Musicien\. Compose/); assert.match(lu, new RegExp(`Au-dessus de toi : ${A} \\(Chef\\)`)); assert.match(lu, /prépare le plan/); assert.match((await o(b, 'link_proposer', { taches: [{ titre: 'X' }] })).t, /s’occupe du plan/);
+  assert.doesNotMatch((await o(a, 'link_proposer', { taches: [{ titre: 'Menu', fichiers: ['m.js'] }, { titre: 'Page', fichiers: ['p.js'] }, { titre: 'Les musiques', fichiers: ['s.js'] }] })).t, /s’occupe/); const { plan } = await site(a, T); for (const p of [a, b]) await site(p, T + '/accepter', { plan });
+  await o(b, 'link_prendre', { nombre: 1 }); const pris = (await site(a, T)).taches.filter(t => t.etat === 'en_cours').map(t => t.num); assert.ok(pris.includes(3), 'la musique va au musicien : ' + pris);
+  await site(a, T + '/roles', { roles: e.roles.filter(r => r.id !== 'son') }); assert.equal((await site(a, T)).membres.find(m => !m.moi).poste, null); await site(a, T + '/roles', { roles: [{ ...R[0], id: 'bas', nom: 'Petit chef', niveau: 2 }, { ...R[4], niveau: 1 }], postes: { [A]: 'bas', [B]: 'employe' } }); assert.match((await o(a, 'link_modifier', { tache: 2, pour: B })).t, /au-dessus de toi/);
+  for (const p of [a, b]) await site(p, T + '/quitter', {});
+});
 test('départ et suppression', async () => {
   await site(b, `/api/projets/${id}/quitter`, {}); const e = await site(a, '/api/projets/' + id); assert.equal(e.membres.length, 1); assert.ok(e.invitation); assert.equal(e.taches[3].etat, 'libre');
   assert.equal((await outil(b, 'link_etat', { projet: id })).e, true);
