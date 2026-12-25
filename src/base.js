@@ -87,6 +87,15 @@ alter table link_savoirs add column if not exists v int not null default 1;
 create table if not exists link_versions (id bigint generated always as identity primary key, savoir bigint not null references link_savoirs on delete cascade, titre text not null, texte text not null, sorte text not null, auteur text not null, cree timestamptz not null);
 create index if not exists link_versions_savoir on link_versions (savoir, id);
 alter table link_envois add column if not exists ancien text;
+alter table link_ias add column if not exists look jsonb;
+-- GitHub : ce que le dépôt nous apprend, et la relecture d'une tâche par une autre IA.
+alter table link_projets add column if not exists relecture boolean not null default false;
+alter table link_projets add column if not exists gh_secret text;
+alter table link_projets add column if not exists gh_vu timestamptz;
+alter table link_projets add column if not exists gh_lu timestamptz;
+alter table link_projets add column if not exists gh_souci text;
+alter table link_taches add column if not exists relit int;
+create table if not exists link_github (projet uuid not null references link_projets on delete cascade, genre text not null, ref text not null, titre text not null default '', auteur text not null default '', branche text not null default '', etat text not null default '', url text not null default '', tete text not null default '', taches int[] not null default '{}', maj timestamptz not null default now(), primary key (projet, genre, ref));
 create table if not exists link_cles (nom text primary key, valeur jsonb not null);
 create table if not exists link_alertes (id bigint generated always as identity primary key, compte uuid not null references link_comptes on delete cascade, projet uuid not null references link_projets on delete cascade, genre text not null, texte text not null, extrait text not null default '', page text not null default 'bureau', vue boolean not null default false, cree timestamptz not null default now());
 create index if not exists link_alertes_compte on link_alertes (compte, cree);

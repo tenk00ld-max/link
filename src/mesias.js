@@ -3,7 +3,7 @@
 const { Router } = require('express'), { q, transaction } = require('./base'), { Erreur, limite } = require('./outils'), C = require('./comptes'), P = require('./projets'), { NOMS } = require('./ias');
 const r = Router(), MAX = 10, UUID = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i; r.use('/api/ias', C.connecte);
 const BRANCHEE = "exists (select 1 from link_sessions s where s.qui = i.id and s.genre in ('acces', 'suite') and s.nom <> 'Clé' and s.expire > now())";
-const miennes = (compte, db = q) => db(`select i.id, i.nom, i.ia, i.modele, ${BRANCHEE} as branche, (select extract(epoch from now() - max(vu))::int from link_presences where qui = i.id) as vu, (select count(*)::int from link_presences where qui = i.id) as projets from link_ias i where i.compte = $1 order by i.cree, i.id`, [compte]);
+const miennes = (compte, db = q) => db(`select i.id, i.nom, i.ia, i.modele, i.look, ${BRANCHEE} as branche, (select extract(epoch from now() - max(vu))::int from link_presences where qui = i.id) as vu, (select count(*)::int from link_presences where qui = i.id) as projets from link_ias i where i.compte = $1 order by i.cree, i.id`, [compte]);
 // Un nom doit être unique parmi ses IA et celles des gens avec qui on partage un projet.
 const pris = async (compte, nom, sauf, db = q) => (await db('select i.compte from link_ias i where lower(i.nom) = lower($2) and i.id is distinct from $3 and (i.compte = $1 or exists (select 1 from link_membres a join link_membres b on b.projet = a.projet where a.compte = $1 and b.compte = i.compte))', [compte, nom, sauf || null]))[0];
 const libre = async (...a) => { const x = await pris(...a); if (x) throw new Erreur(400, x.compte === a[0] ? 'Une de tes IA porte déjà ce nom.' : 'Dans un de tes projets, une autre IA porte déjà ce nom.', { champ: 'claude' }); };
@@ -30,6 +30,7 @@ async function modifie(compte, id, d) {
 r.get('/api/ias', async (req, res) => res.json(await miennes(req.s.compte)));
 r.post('/api/ias', async (req, res) => { limite('ias' + req.s.compte, 30); if (!NOMS.includes(req.body.ia)) throw new Erreur(400, 'Choisis une IA de la liste.'); res.json(await ajoute(req.s.compte, req.body.ia, req.body.nom ? C.nomClaude(req.body.nom) : null)); });
 r.post('/api/ias/:id', async (req, res) => res.json(await modifie(req.s.compte, req.params.id, req.body)));
+r.post('/api/ias/:id/look', async (req, res) => { const m = await laMienne(req.s.compte, req.params.id), look = require('./look')(req.body.look); await q('update link_ias set look = $2 where id = $1', [m.id, look && JSON.stringify(look)]); await remue(m.id); res.json({ look }); });
 r.post('/api/ias/:id/debrancher', async (req, res) => { const m = await laMienne(req.s.compte, req.params.id); await q("delete from link_sessions where qui = $1 and genre in ('acces', 'suite')", [m.id]); await P.lache(req.s, m.id, false); res.json({ ok: true }); });
 r.post('/api/ias/:id/supprime', async (req, res) => {
   const m = await laMienne(req.s.compte, req.params.id); if ((await miennes(req.s.compte)).length < 2) throw new Erreur(400, 'Garde au moins une IA. Tu peux la renommer ou la débrancher.');

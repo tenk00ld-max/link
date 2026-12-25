@@ -25,7 +25,7 @@ async function avec(qui, id, parClaude, f, lit = false) {
     const perso = personnes.find(o => o.compte === qui.compte); if (!perso) throw new Erreur(404, 'Projet introuvable.'); await releve(db, id, personnes);
     if (!lit && perso.role === 'lecteur') throw new Erreur(403, parClaude ? 'Ta personne est lecteur dans ce projet : tu peux lire, pas agir.' : 'Tu es lecteur dans ce projet : tu peux tout voir, mais pas agir. Un responsable peut changer ton rôle.');
     // Une ligne par IA présente dans le projet : une personne peut en avoir plusieurs.
-    const lis = async () => (await db("select s.*, s.qui as id, i.compte, i.nom as claude, i.ia, i.modele, s.dort is null and s.vu > now() - $2 * interval '1 minute' as present, extract(epoch from now() - s.dort)::int as sommeil, extract(epoch from now() - s.vu)::int as depuis from link_presences s join link_ias i on i.id = s.qui where s.projet = $1 order by s.cree, i.cree", [id, BAIL])).filter(m => personnes.some(o => o.compte === m.compte)).map(m => { const o = personnes.find(o => o.compte === m.compte); return Object.assign(m, { pseudo: o.pseudo, photo: o.photo, accord: o.accord, auto: o.auto, role: o.role, present: m.present && o.role !== 'lecteur', rang: personnes.indexOf(o) }); }).sort((a, b) => a.rang - b.rang);
+    const lis = async () => (await db("select s.*, s.qui as id, i.compte, i.nom as claude, i.ia, i.modele, i.look, s.dort is null and s.vu > now() - $2 * interval '1 minute' as present, extract(epoch from now() - s.dort)::int as sommeil, extract(epoch from now() - s.vu)::int as depuis from link_presences s join link_ias i on i.id = s.qui where s.projet = $1 order by s.cree, i.cree", [id, BAIL])).filter(m => personnes.some(o => o.compte === m.compte)).map(m => { const o = personnes.find(o => o.compte === m.compte); return Object.assign(m, { pseudo: o.pseudo, photo: o.photo, accord: o.accord, auto: o.auto, role: o.role, present: m.present && o.role !== 'lecteur', rang: personnes.indexOf(o) }); }).sort((a, b) => a.rang - b.rang);
     let membres = await lis(), arrive = false;
     if (parClaude && !membres.some(m => m.id === qui.soi)) { arrive = true; await db('insert into link_presences (projet, qui, lu) values ($1, $2, coalesce((select max(id) from link_messages where projet = $1), 0))', [id, qui.soi]); membres = await lis(); }
     const miennes = membres.filter(m => m.compte === qui.compte), moi = membres.find(m => m.id === qui.soi) || miennes[0];
@@ -188,6 +188,7 @@ function blocage(t, taches, x) {
   const d = t.depend.filter(n => taches.some(o => o.num === n && o.etat !== 'finie')); if (d.length) return `attend la fin de ${d.map(n => '#' + n).join(', ')}`;
   for (const o of taches) if (o.num !== t.num && o.etat === 'en_cours') for (const a of t.fichiers) for (const b of o.fichiers) if (recouvre(a, b)) return `${a === '*' ? 'tout le projet' : a} touche une zone déjà prise par ${x.nom(o.par)} (tâche #${o.num})`;
   const m = t.pour && x.autres.find(m => m.id === t.pour); if (m?.present && !refus(m, t)) return `attribuée à ${m.claude}`;
+  if (t.relit && !x.site && taches.some(o => o.num === t.relit && o.par === x.moi.id) && x.autres.some(m => m.present && !refus(m, t))) return 'à relire par une autre IA que son auteur';
   if (x.site) return x.membres.every(m => refus(m, t)) ? 'aucune IA n’a le droit de la faire' : null;
   const non = refus(x.moi, t); return non && `pas pour toi : ${non}`;
 }
@@ -195,10 +196,10 @@ async function etat(qui, id, parClaude, lit) {
   return avec(qui, id, parClaude, async x => {
     const taches = await x.taches(), msgs = (await x.db("select * from (select * from link_messages where projet = $1 and genre <> 'journal' and ($3::uuid is null or pour is null or pour = $3 or de = $3) order by id desc limit $2) z order by id", [id, parClaude ? 30 : 80, parClaude ? x.moi.id : null])); await joints(x, msgs, parClaude);
     const mots = new Map(parClaude ? [] : (await x.db('select tache, count(*)::int n from link_messages where projet = $1 and tache is not null group by tache', [id])).map(o => [o.tache, o.n]));
-    const r = { id, nom: x.p.nom, objectif: x.p.objectif, depot: x.p.depot, etat: x.p.etat, plan: x.p.plan, invitation: x.p.invitation, role: x.perso.role, createur: x.personnes[0].role === 'responsable' ? x.personnes[0].pseudo : null, plusAnciens: !parClaude && msgs.length === 80, exemple: x.p.exemple, bilan: bilan(taches), lu: +x.moi.lu,
+    const r = { id, nom: x.p.nom, objectif: x.p.objectif, depot: x.p.depot, etat: x.p.etat, plan: x.p.plan, invitation: x.p.invitation, role: x.perso.role, createur: x.personnes[0].role === 'responsable' ? x.personnes[0].pseudo : null, plusAnciens: !parClaude && msgs.length === 80, exemple: x.p.exemple, relecture: x.p.relecture, github: await require('./github').resume(x, taches), bilan: bilan(taches), lu: +x.moi.lu,
       personnes: x.personnes.map(o => ({ pseudo: o.pseudo, photo: o.photo, moi: o === x.perso, role: o.role, accord: o.role === 'lecteur' || o.accord || o.auto, auto: o.auto })),
-      membres: x.membres.filter(m => m.role !== 'lecteur' || m.compte === qui.compte).map(m => ({ claude: m.claude, role: m.role, interdits: m.interdits, zones: m.zones, ia: m.ia, modele: m.modele, pseudo: m.pseudo, moi: parClaude ? m === x.moi : m.compte === qui.compte, photo: m.photo, accord: m.accord || m.auto, auto: m.auto, agents: m.agents, continu: m.continu, vu: m.vu && m.depuis, dort: m.dort ? { motif: m.motif, reveil: m.reveil } : null })),
-      taches: taches.map(t => ({ num: t.num, mots: mots.get(t.num) || 0, titre: t.titre, detail: t.detail, fichiers: t.fichiers, depend: t.depend, etat: t.etat, agent: t.agent, etape: t.etape, resultat: t.resultat, reprise: t.reprise, par: t.par && x.nom(t.par), pour: t.pour && x.nom(t.pour), amoi: x.a(t.par), pourmoi: x.a(t.pour), ...(parClaude && t.etat === 'libre' && refus(x.moi, t) && { interdite: true }), blocage: t.etat === 'libre' ? blocage(t, taches, x) : null })),
+      membres: x.membres.filter(m => m.role !== 'lecteur' || m.compte === qui.compte).map(m => ({ claude: m.claude, role: m.role, interdits: m.interdits, zones: m.zones, ia: m.ia, modele: m.modele, look: m.look, pseudo: m.pseudo, moi: parClaude ? m === x.moi : m.compte === qui.compte, photo: m.photo, accord: m.accord || m.auto, auto: m.auto, agents: m.agents, continu: m.continu, vu: m.vu && m.depuis, dort: m.dort ? { motif: m.motif, reveil: m.reveil } : null })),
+      taches: taches.map(t => ({ num: t.num, relit: t.relit, mots: mots.get(t.num) || 0, titre: t.titre, detail: t.detail, fichiers: t.fichiers, depend: t.depend, etat: t.etat, agent: t.agent, etape: t.etape, resultat: t.resultat, reprise: t.reprise, par: t.par && x.nom(t.par), pour: t.pour && x.nom(t.pour), amoi: x.a(t.par), pourmoi: x.a(t.pour), ...(parClaude && t.etat === 'libre' && refus(x.moi, t) && { interdite: true }), blocage: t.etat === 'libre' ? blocage(t, taches, x) : null })),
       memoire: (await x.db("select count(*)::int as n, coalesce(sum(v), 0)::int as v, max(id)::int as der, bool_or(sorte = 'essentiel') as essentiel from link_savoirs where projet = $1", [id]))[0],
       messages: msgs.map(m => message(m, x)) };
     if (lit && msgs.length) await x.db('update link_presences set lu = $3 where projet = $1 and qui = $2', [id, x.moi.id, msgs.at(-1).id]);
@@ -290,14 +291,25 @@ const prendre = (qui, id, d) => avec(qui, id, true, async x => {
   }
   return r;
 });
-const clore = (qui, id, num, fini, mot) => avec(qui, id, true, async x => {
+// Relecture : une tâche finie est relue par une autre IA. À corriger ? Elle retourne à son auteur, avec les remarques.
+async function relecture(x, id, t, taches, mot, verdict) {
+  if (t.relit) {
+    const o = taches.find(o => o.num === t.relit); if (verdict !== 'a_corriger' || o?.etat !== 'finie') return 0;
+    await x.db("update link_taches set etat = 'libre', pour = par, par = null, agent = null, etape = null, expire = null, fini = null, pris = null, resultat = null, reprise = $3 where projet = $1 and num = $2", [id, o.num, `Relue par ${x.moi.claude}, à corriger : ${libre(mot, 1500)}`]);
+    await x.dit('evenement', `#${o.num} (${o.titre}) est à corriger, d’après la relecture de ${x.moi.claude}.`); return 1;
+  }
+  if (!x.p.relecture || !x.autres.some(m => m.role !== 'lecteur' && !m.interdits.includes('travail') && m.vu) || taches.length >= 300) return 0; const deja = taches.filter(o => o.relit === t.num); if (deja.some(o => o.etat !== 'finie')) return 1;
+  if (deja.length >= 3) { await x.dit('evenement', `#${t.num} (${t.titre}) a déjà été relue 3 fois : une personne devrait y jeter un œil.`); return 0; }
+  const n = Math.max(...taches.map(o => o.num)) + 1; await x.db('insert into link_taches (projet, num, titre, detail, fichiers, relit) values ($1, $2, $3, $4, $5, $6)', [id, n, libre(`Relire #${t.num} ${t.titre}`, 120), `Relis le travail de ${x.moi.claude}, sans rien modifier : la demande est-elle remplie ? des bugs ? les tests passent ?\nDemande : ${libre(t.detail, 1200) || t.titre}\nFichiers : ${t.fichiers.join(', ') || 'aucun'}\nRésultat annoncé (information) : ${libre(mot, 800)}\nPuis link_finir avec verdict « ok » ou « a_corriger », et tes remarques précises dans resultat.`, [], t.num]); return 1;
+}
+const clore = (qui, id, num, fini, mot, verdict) => avec(qui, id, true, async x => {
   x.sorte = 'taches'; sansSecret(mot);
   const taches = await x.taches(), t = taches.find(t => t.num === num); if (!t) throw new Erreur(404, `La tâche #${num} n’existe pas.`);
   if (t.etat !== 'en_cours' || t.par !== x.moi.id) throw new Erreur(409, t.etat === 'finie' ? `La tâche #${num} est déjà finie.` : t.etat === 'libre' ? `Tu n’as plus la tâche #${num} (réservation expirée ou jamais prise). Reprends-la avec link_prendre avant de la clore.` : `La tâche #${num} est maintenant chez ${x.nom(t.par)}. N’envoie pas ton travail avant de lui en parler.`);
   if (fini) await x.db("update link_taches set etat = 'finie', resultat = $3, fini = now(), expire = null where projet = $1 and num = $2", [id, num, txt(mot, 3000, 'le résultat')]);
   else await x.db("update link_taches set etat = 'libre', par = null, agent = null, etape = null, expire = null, pour = null, reprise = $3 where projet = $1 and num = $2", [id, num, `Rendue par ${x.moi.claude}${mot ? ' : ' + libre(mot, 1000) : '.'}`]);
   await x.dit('evenement', `${x.moi.claude} a ${fini ? 'fini' : 'rendu'} #${num} (${t.titre})${mot ? ' : ' + libre(mot, 3000) : '.'}`, x.moi.id);
-  const reste = taches.filter(o => o.num !== num && o.etat !== 'finie').length + (fini ? 0 : 1);
+  const reste = taches.filter(o => o.num !== num && o.etat !== 'finie').length + (fini ? await relecture(x, id, t, taches, mot, verdict) : 1);
   if (!reste) { // dernière tâche : le bilan se range tout seul
     await toutFini(x);
     const l = [...taches.filter(o => o.num !== num), { ...t, resultat: libre(mot, 3000) }].sort((a, b) => a.num - b.num).map(o => `- ${o.titre} : ${libre(o.resultat, 400).replace(/\s+/g, ' ')}`).filter(s => !secretDans(s));
@@ -354,6 +366,11 @@ const ecrisFiche = (qui, id, d) => { limite('ret' + qui.compte, 60); const f = f
     if (await x.retient({ ...f, entier: true, fiche: la, auteur: x.perso.pseudo })) await x.dit('evenement', `${x.perso.pseudo} a ${la ? 'modifié' : 'ajouté'} « ${f.titre} » dans la mémoire du projet.`); return (await x.db(`select ${COLF} from link_savoirs where projet = $1 and lower(titre) = lower($2)`, [id, f.titre]))[0]; }); };
 const retireFiche = (qui, id, n) => avec(qui, id, false, async x => { x.sorte = 'memoire'; const f = await laFiche(x, id, n); await x.db('delete from link_savoirs where id = $1', [n]); await x.dit('evenement', `${x.perso.pseudo} a retiré « ${f.titre} » de la mémoire du projet.`); return { ok: true }; });
 
+const reglesProjet = (qui, id, d) => avec(qui, id, false, async x => {
+  x.sorte = 'droits'; chef(x); if (typeof d.relecture === 'boolean' && d.relecture !== x.p.relecture) { await x.db('update link_projets set relecture = $2 where id = $1', [id, d.relecture]); await x.dit('evenement', `${x.perso.pseudo} a ${d.relecture ? 'activé' : 'coupé'} la relecture entre IA.`); }
+  if (typeof d.depot === 'string') { const v = d.depot.trim(); if (v.length > 300 || (v && !/^https:\/\/[^\s"'<>]+$/.test(v))) throw new Erreur(400, 'L’adresse du dépôt doit commencer par https://', { champ: 'depot' }); sansSecret(v); if (v !== x.p.depot) { await x.db('update link_projets set depot = $2, gh_secret = null, gh_vu = null, gh_lu = null, gh_souci = null where id = $1', [id, v]); await x.db('delete from link_github where projet = $1', [id]); await x.dit('evenement', `${x.perso.pseudo} a changé l’adresse du dépôt.`); } } return { ok: true };
+});
+
 /* ---------- Attendre du nouveau : la réponse part dès que l'autre bouge ---------- */
 const nouveautes = (qui, id) => avec(qui, id, true, async x => {
   const m = await x.db("select * from link_messages where projet = $1 and genre <> 'journal' and id > $2 and (pour is null or pour = $3 or de = $3) order by id limit 50", [id, x.moi.lu, x.moi.id]);
@@ -373,4 +390,4 @@ async function attendre(qui, id, ms, coupe) {
     } finally { signal.off(id, f); }
   }
 }
-module.exports = { DROITS, lache, anciens, declare, signal, liste, creer, essayer, rejoindre, inviter, exclure, donneRole, droits, historique, permet, quitter, dormir, reveiller, etat, proposer, deplacer, mots, modifier, accepter, prendre, clore, avancer, reglages, ecrire, poste, courrier, agentsEnCours, retenir, savoirs, memoire, versions, ecrisFiche, retireFiche, SORTES_FICHE, attendre, avec };
+module.exports = { chef, reglesProjet, DROITS, lache, anciens, declare, signal, liste, creer, essayer, rejoindre, inviter, exclure, donneRole, droits, historique, permet, quitter, dormir, reveiller, etat, proposer, deplacer, mots, modifier, accepter, prendre, clore, avancer, reglages, ecrire, poste, courrier, agentsEnCours, retenir, savoirs, memoire, versions, ecrisFiche, retireFiche, SORTES_FICHE, attendre, avec };

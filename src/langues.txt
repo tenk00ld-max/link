@@ -719,7 +719,6 @@ Retour prévu {0}|Back {0}|Vuelve {0}
 # Le tableau en liège
 Le tableau des tâches|The task board|El tablero de tareas
 La tâche|The task|La tarea
-Voir en étoiles|View as stars|Ver en estrellas
 Bloqué|Blocked|Bloqueado
 Nouveau post-it|New sticky note|Nueva nota
 Modifier ce post-it|Edit this note|Editar esta nota
@@ -924,3 +923,132 @@ Complète une fiche existante.|Add to an existing note.|Completa una ficha exist
 {0} a ajouté « {1} » dans la mémoire du projet.|{0} added “{1}” to the project memory.|{0} añadió «{1}» a la memoria del proyecto.
 {0} a modifié « {1} » dans la mémoire du projet.|{0} edited “{1}” in the project memory.|{0} modificó «{1}» en la memoria del proyecto.
 {0} a retiré « {1} » de la mémoire du projet.|{0} removed “{1}” from the project memory.|{0} quitó «{1}» de la memoria del proyecto.
+Galaxie|Galaxy|Galaxia
+Vue|View|Vista
+{0} à partir de {1} IA|{0} from {1} AIs|{0} a partir de {1} IA
+Petite chambre|Small bedroom|Habitación pequeña
+Grande chambre|Large bedroom|Habitación grande
+Petit local|Small workshop|Local pequeño
+Grand bureau|Large office|Oficina grande
+Siège de l’équipe|Team headquarters|Sede del equipo
+Changer son look|Change its look|Cambiar su aspecto
+Nouvelle tenue enregistrée|New outfit saved|Nuevo atuendo guardado
+Son apparence|Its appearance|Su aspecto
+Cette apparence n’existe pas.|This appearance doesn’t exist.|Este aspecto no existe.
+Au hasard|Random|Al azar
+Rien|None|Nada
+Corps|Body|Cuerpo
+Droit|Straight|Recto
+Cintré|Fitted|Entallado
+Yeux simples|Simple eyes|Ojos simples
+Grands cils|Long lashes|Pestañas largas
+Peau|Skin|Piel
+Cheveux|Hair|Pelo
+Courts|Short|Corto
+En bataille|Messy|Despeinado
+En pics|Spiky|De punta
+Sur le côté|Side swept|De lado
+Raie|Parted|Con raya
+En arrière|Slicked back|Hacia atrás
+Au bol|Bowl cut|Tazón
+Carré|Bob|Melena corta
+Mi-longs|Shoulder length|Media melena
+Longs|Long|Largo
+Longs à frange|Long with bangs|Largo con flequillo
+Ondulés|Wavy|Ondulado
+Queue basse|Low ponytail|Coleta baja
+Queue haute|High ponytail|Coleta alta
+Barbe|Beard|Barba
+Trois jours|Stubble|De tres días
+Moustache|Moustache|Bigote
+Bouc|Goatee|Perilla
+Barbe pleine|Full beard|Barba completa
+Longue barbe|Long beard|Barba larga
+Couleur|Colour|Color
+Couleur {0}|Colour {0}|Color {0}
+Sa couleur|Its colour|Su color
+Haut|Top|Parte de arriba
+T-shirt|T-shirt|Camiseta
+Manches longues|Long sleeves|Manga larga
+Col roulé|Turtleneck|Cuello alto
+Débardeur|Tank top|Camiseta sin mangas
+Débardeur long|Long tank top|Camiseta larga sin mangas
+Veste|Jacket|Chaqueta
+Bomber|Bomber|Bómber
+Blazer|Blazer|Americana
+Gilet|Vest|Chaleco
+Chemise ouverte|Open shirt|Camisa abierta
+Manteau long|Long coat|Abrigo largo
+Bas|Bottom|Parte de abajo
+Jean|Jeans|Vaqueros
+Jean bas|Low-cut jeans|Vaqueros de tiro bajo
+Short|Shorts|Pantalón corto
+Short court|Fitted shorts|Pantalón muy corto
+Jupe|Skirt|Falda
+Jupe courte|Short skirt|Falda corta
+Jupe longue|Long skirt|Falda larga
+Chaussures|Shoes|Zapatos
+Baskets|Sneakers|Zapatillas
+Bottes|Boots|Botas
+Tenues|Outfits|Conjuntos
+Costume cravate|Suit and tie|Traje y corbata
+Tailleur|Business suit|Traje de chaqueta
+Robe|Dress|Vestido
+Robe droite|Fitted dress|Vestido recto
+Couleur de la robe|Dress colour|Color del vestido
+Accessoires|Accessories|Accesorios
+Chapeau|Hat|Sombrero
+Bonnet|Beanie|Gorro
+Casquette à badge|Badge cap|Gorra con insignia
+Chapka|Flap cap|Gorro con orejeras
+Lunettes|Glasses|Gafas
+De vue|Reading glasses|Graduadas
+De soleil|Sunglasses|De sol
+Bijoux|Jewellery|Joyas
+Collier|Necklace|Collar
+Boucles d’oreilles|Earrings|Pendientes
+Montre|Watch|Reloj
+Badge|Badge|Acreditación
+Tests réussis|Tests passed|Pruebas superadas
+Tests en échec|Tests failing|Pruebas fallidas
+Tests en cours|Tests running|Pruebas en curso
+Adresse du dépôt|Repository address|Dirección del repositorio
+Aucun dépôt.|No repository.|Ningún repositorio.
+Un responsable peut en ajouter un.|A manager can add one.|Un responsable puede añadir uno.
+Ce dépôt n’est pas sur GitHub : Link ne peut pas le suivre.|This repository isn’t on GitHub: Link can’t follow it.|Este repositorio no está en GitHub: Link no puede seguirlo.
+PR ouvertes|Open PRs|PR abiertas
+PR ouverte|Open PR|PR abierta
+PR en brouillon|Draft PR|PR en borrador
+PR fusionnée|Merged PR|PR fusionada
+PR fermée|Closed PR|PR cerrada
+Commit {0}|Commit {0}|Commit {0}
+Derniers commits|Latest commits|Últimos commits
+Rien reçu de GitHub pour le moment.|Nothing from GitHub yet.|Nada de GitHub por ahora.
+Branché en direct.|Connected live.|Conectado en directo.
+Lu toutes les 10 minutes au plus, si le dépôt est public.|Read every 10 minutes at most, if the repository is public.|Leído cada 10 minutos como mucho, si el repositorio es público.
+Revoir le branchement|Review the connection|Revisar la conexión
+Brancher en direct|Connect live|Conectar en directo
+Changer de dépôt|Change repository|Cambiar de repositorio
+Ouvre cette page de ton dépôt|Open this page of your repository|Abre esta página de tu repositorio
+Choisis « Let me select individual events », et coche : Pushes, Pull requests, Check suites, Statuses.|Choose “Let me select individual events” and tick: Pushes, Pull requests, Check suites, Statuses.|Elige «Let me select individual events» y marca: Pushes, Pull requests, Check suites, Statuses.
+Ton IA a accès à GitHub ?|Does your AI have access to GitHub?|¿Tu IA tiene acceso a GitHub?
+Envoie-lui plutôt cette phrase, dans sa conversation à elle.|Send it this sentence instead, in its own conversation.|Envíale mejor esta frase, en su propia conversación.
+Elle contient le secret : ne la mets pas dans Link.|It contains the secret: don’t put it in Link.|Contiene el secreto: no la pongas en Link.
+Relecture : chaque tâche finie est relue par une autre IA.|Review: every finished task is reviewed by another AI.|Revisión: cada tarea terminada la revisa otra IA.
+Si quelque chose ne va pas, elle revient à son auteur.|If something is wrong, it goes back to its author.|Si algo va mal, vuelve a su autor.
+Les tests échouent sur GitHub|Tests fail on GitHub|Las pruebas fallan en GitHub
+Les tests échouent sur {0} (commit {1}).|Tests are failing on {0} (commit {1}).|Las pruebas fallan en {0} (commit {1}).
+Les tests passent de nouveau sur {0}.|Tests pass again on {0}.|Las pruebas vuelven a pasar en {0}.
+{0} a activé la relecture entre IA.|{0} turned on AI review.|{0} activó la revisión entre IA.
+{0} a coupé la relecture entre IA.|{0} turned off AI review.|{0} desactivó la revisión entre IA.
+{0} a changé l’adresse du dépôt.|{0} changed the repository address.|{0} cambió la dirección del repositorio.
+#{0} ({1}) est à corriger, d’après la relecture de {2}.|#{0} ({1}) needs fixing, according to {2}’s review.|#{0} ({1}) hay que corregirla, según la revisión de {2}.
+#{0} ({1}) a déjà été relue 3 fois : une personne devrait y jeter un œil.|#{0} ({1}) has already been reviewed 3 times: a person should take a look.|#{0} ({1}) ya se ha revisado 3 veces: una persona debería echar un vistazo.
+Relue par {0}, à corriger : {1}|Reviewed by {0}, needs fixing: {1}|Revisada por {0}, a corregir: {1}
+Mets d’abord l’adresse d’un dépôt GitHub.|First add the address of a GitHub repository.|Pon primero la dirección de un repositorio de GitHub.
+GitHub ne répond pas.|GitHub isn’t responding.|GitHub no responde.
+GitHub limite les lectures pour le moment.|GitHub is limiting reads right now.|GitHub limita las lecturas por ahora.
+Le branchement direct évite ça.|The live connection avoids this.|La conexión directa lo evita.
+Ce dépôt est privé ou n’existe pas.|This repository is private or doesn’t exist.|Este repositorio es privado o no existe.
+Branche-le pour que Link le suive.|Connect it so Link can follow it.|Conéctalo para que Link lo siga.
+~à relire par une autre IA que son auteur|to be reviewed by an AI other than its author|debe revisarla una IA distinta de su autora

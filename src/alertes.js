@@ -2,7 +2,7 @@
 /* Les notifications. Chacune se range dans la cloche du site, et part aussi sur les appareils où la personne l'a demandé.
    Le contenu est chiffré pour l'appareil : le service d'envoi du navigateur ne peut pas le lire. */
 const { Router } = require('express'), webpush = require('web-push'), { q } = require('./base'), { Erreur, limite } = require('./outils'), { connecte } = require('./comptes'), { base } = require('./oauth'), { TR } = require('./langues');
-const GENRES = ['plan', 'message', 'sommeil', 'fini', 'equipe'], r = Router(); r.use('/api/alertes', connecte);
+const GENRES = ['plan', 'message', 'sommeil', 'fini', 'equipe', 'essais'], r = Router(); r.use('/api/alertes', connecte);
 // On n'écrit qu'aux services d'envoi des navigateurs : une adresse libre ferait de Link un relais vers n'importe quel serveur.
 const SERVICES = /^(fcm\.googleapis\.com|([\w-]+\.)+push\.services\.mozilla\.com|updates\.push\.services\.mozilla\.com|([\w-]+\.)*push\.apple\.com|([\w-]+\.)+notify\.windows\.com)$/, essai = process.env.PUSH_ESSAI || null;
 const permise = u => { try { u = new URL(u); return (u.protocol === 'https:' && !u.port && !u.username && SERVICES.test(u.hostname)) || (!!essai && u.origin === essai); } catch { return false; } };
