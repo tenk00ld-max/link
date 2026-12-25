@@ -11,11 +11,11 @@
   window.choisirIA = (ia, garde = true) => {
     if (!IAS.includes(ia)) return; if (garde) try { localStorage.setItem(CLE, ia); } catch {}
     R.dataset.ia = ia; tous('[data-pour]').forEach(e => e.hidden = e.dataset.pour !== ia); tous('[data-ia-nom]').forEach(e => e.textContent = ia); tous('[data-ia-moi]').forEach(e => { e.classList.add('ia'); remplit(e, ia); }); tous('[data-ia-lui]').forEach(e => { e.classList.add('ia'); remplit(e, IAS.find(x => x !== ia)); });
-    tous('.choixia input').forEach(i => i.checked = i.value === ia); glisses.forEach(f => f());
+    tous('.choixia:not(.quelle) input').forEach(i => i.checked = i.value === ia); glisses.forEach(f => f());
   };
   tous('.ia[data-ia]').forEach(e => remplit(e, e.dataset.ia));
   tous('.choixia>div').forEach(d => d.innerHTML = IAS.map(ia => `<label><input type="radio" name="ia" value="${ia}" required><span class="ia"></span></label>`).join('')); tous('.choixia .ia').forEach((e, i) => remplit(e, IAS[i % IAS.length], false));
   tous('.choixia>div').forEach(d => glisses.push(window.glisse(d, 'label', 'label:has(:checked)')));
-  document.addEventListener('change', e => { if (e.target.closest('.choixia')) window.choisirIA(e.target.value); });
+  document.addEventListener('change', e => { if (e.target.closest('.choixia:not(.quelle)')) window.choisirIA(e.target.value); });
   let lu; try { lu = localStorage.getItem(CLE); } catch {} window.choisirIA(new URLSearchParams(location.search).get('ia') || lu, false);
 }

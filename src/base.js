@@ -55,7 +55,22 @@ create table if not exists link_emerald (compte uuid primary key references link
 create table if not exists link_savoirs (id bigint generated always as identity primary key, projet uuid not null references link_projets on delete cascade, titre text not null, texte text not null, auteur text not null, cree timestamptz not null default now());
 create unique index if not exists link_savoirs_titre on link_savoirs (projet, lower(titre));
 create table if not exists link_envois (id bigint generated always as identity primary key, compte uuid not null references link_comptes on delete cascade, projet text not null, titre text not null, texte text not null, auteur text not null);
-create index if not exists link_envois_compte on link_envois (compte, id);`;
+create index if not exists link_envois_compte on link_envois (compte, id);
+-- Une personne peut avoir plusieurs IA. La première garde l'identifiant du compte : tout ce qui existait reste à elle.
+create table if not exists link_ias (id uuid primary key default gen_random_uuid(), compte uuid not null references link_comptes on delete cascade, nom text not null, ia text not null default 'Claude', modele text, cree timestamptz not null default now());
+create unique index if not exists link_ias_nom on link_ias (compte, lower(nom));
+insert into link_ias (id, compte, nom, ia, cree) select id, id, claude, ia, cree from link_comptes c where not exists (select 1 from link_ias where compte = c.id) on conflict do nothing;
+alter table link_sessions add column if not exists qui uuid references link_ias on delete cascade;
+alter table link_autorisations add column if not exists qui uuid references link_ias on delete cascade;
+create table if not exists link_presences (projet uuid not null references link_projets on delete cascade, qui uuid not null references link_ias on delete cascade, agents boolean not null default true, continu boolean not null default true, vu timestamptz, lu bigint not null default 0, recu bigint, repondu bigint, dort timestamptz, motif text, reveil timestamptz, cle uuid not null default gen_random_uuid(), cree timestamptz not null default now(), primary key (projet, qui));
+create index if not exists link_presences_qui on link_presences (qui);
+insert into link_presences (projet, qui, agents, continu, vu, lu, recu, repondu, dort, motif, reveil, cle, cree) select m.projet, (select id from link_ias i where i.compte = m.compte order by cree, id limit 1), agents, continu, vu, lu, recu, repondu, dort, motif, reveil, cle, cree from link_membres m where not exists (select 1 from link_presences p join link_ias i on i.id = p.qui where p.projet = m.projet and i.compte = m.compte);
+do $$ begin
+  if exists (select 1 from pg_constraint where conname = 'link_taches_par_fkey' and confrelid = 'link_comptes'::regclass) then
+    alter table link_taches drop constraint link_taches_par_fkey, drop constraint link_taches_pour_fkey, add constraint link_taches_par_fkey foreign key (par) references link_ias on delete set null, add constraint link_taches_pour_fkey foreign key (pour) references link_ias on delete set null;
+    alter table link_messages drop constraint link_messages_de_fkey, drop constraint link_messages_pour_fkey, add constraint link_messages_pour_fkey foreign key (pour) references link_ias on delete set null;
+  end if;
+end $$;`;
 async function prepare() { // la base gratuite peut dormir : on insiste un peu
   for (let i = 1; ; i++) try { await pool.query(TABLES); return; } catch (e) { if (i >= 6) throw e; console.error('Base pas encore prête : ' + e.message); await new Promise(r => setTimeout(r, i * 2000)); }
 }

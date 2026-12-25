@@ -13,7 +13,7 @@ const E = { liaisons: new Map(), f: new Map(), rev: 0, valide: true, port: 3988 
   const out = { acceptes: [], conflits: [], refus: [] }; for (const x of c.changements) { const v = E.f.get(x.chemin); if ((v?.rev || 0) !== x.base) { out.conflits.push({ chemin: x.chemin }); continue; } E.f.set(x.chemin, { contenu: x.contenu, rev: ++E.rev }); out.acceptes.push({ chemin: x.chemin, rev: E.rev }); } rep(200, { rev: E.rev, ...out });
 });
 const MDP = 'Une phrase assez longue';
-async function site(p, url, corps, methode) { const r = await fetch(U + url, { method: methode || (corps ? 'POST' : 'GET'), headers: { origin: U, 'content-type': 'application/json', 'accept-language': 'fr', cookie: p.cookie || '' }, body: corps && JSON.stringify(corps) }); const c = r.headers.get('set-cookie'); if (c) p.cookie = c.split(';')[0]; return { s: r.status, ...(await r.json()) }; }
+async function site(p, url, corps, methode) { const r = await fetch(U + url, { method: methode || (corps ? 'POST' : 'GET'), headers: { origin: U, 'content-type': 'application/json', 'accept-language': 'fr', cookie: p.cookie || '' }, body: corps && JSON.stringify(corps) }); const c = r.headers.get('set-cookie'); if (c) p.cookie = c.split(';')[0]; const j = await r.json(); return Array.isArray(j) ? j : { s: r.status, ...j }; }
 async function personne(pseudo, claude) { const p = { pseudo }; const r = await site(p, '/api/inscription', { pseudo, claude, mdp: MDP }); assert.equal(r.s, 200, r.erreur); p.secours = r.secours; return p; }
 const RETOUR = 'https://claude.ai/api/mcp/auth_callback';
 async function branche(p, retour = RETOUR, nom = 'Claude') {
@@ -29,7 +29,7 @@ const outil = async (p, name, args = {}) => { const r = (await rpc(p, 'tools/cal
 
 test.before(async () => {
   await new Promise(ok => faux.listen(E.port, ok));
-  await db.query('drop table if exists link_abos, link_morceaux, link_fichiers, link_emerald, link_envois, link_savoirs, link_photos, link_messages, link_taches, link_membres, link_projets, link_autorisations, link_clients, link_sessions, link_comptes');
+  await db.query('drop table if exists link_presences, link_ias, link_abos, link_morceaux, link_fichiers, link_emerald, link_envois, link_savoirs, link_photos, link_messages, link_taches, link_membres, link_projets, link_autorisations, link_clients, link_sessions, link_comptes cascade');
   srv = spawn('node', ['src/serveur.js'], { env: { ...process.env, PORT, ATTENTE_MS: '1500', EMERALD_URL: 'http://localhost:' + E.port, PUBLIC_URL: '' }, stdio: ['ignore', 'pipe', 'inherit'] }); await new Promise(ok => srv.stdout.once('data', ok));
 });
 test.after(async () => { srv.kill(); faux.close(); faux.closeAllConnections(); await db.end(); });
@@ -152,7 +152,7 @@ test('endormie : crédit, silence, reprise et réveil', async () => {
   let m = await de(a, 'Dan'); assert.equal(m.dort.motif, 'credit'); assert.ok(Math.abs(new Date(m.dort.reveil) - Date.now() - 130 * 6e4) < 6e4); assert.equal((await de(b, 'Dan', '/api/projets/' + autre.id)).dort.motif, 'credit');
   let t = (await o(a, 'link_attendre')).t; assert.match(t, /Dan dort : plus de crédit\. Ses tâches #1 \(n1\), #2 \(n2\) passent à l’équipe/); assert.match(t, /Dan dort, plus de crédit, retour dans 2 h/); assert.match(t, /À prendre : #1/);
   assert.match((await o(a, 'link_prendre', { taches: [{ num: 1 }] })).t, /OBTENUE #1/); assert.match((await o(a, 'link_brief', { tache: 1 })).t, /Commencée par Dan.*écrit le code.*branche nuit-1 poussée/);
-  await o(b, 'link_attendre'); assert.ok((await de(a, 'Dan')).dort); await db.query("update link_membres set dort = now() - interval '5 min' where dort is not null"); // un appel encore ouvert ne réveille pas, un vrai retour si
+  await o(b, 'link_attendre'); assert.ok((await de(a, 'Dan')).dort); await db.query("update link_presences set dort = now() - interval '5 min' where dort is not null"); // un appel encore ouvert ne réveille pas, un vrai retour si
   t = (await o(b, 'link_etat')).t; assert.match(t, /Dan est de retour/); assert.equal((await de(a, 'Dan')).dort, null); assert.equal((await de(b, 'Dan', '/api/projets/' + autre.id)).dort, null); assert.match((await o(b, 'link_finir', { tache: 1, resultat: 'x' })).t, /maintenant chez/);
   for (const reveil of ['2020-01-01', 'hier', new Date(Date.now() + 90 * 864e5)]) assert.equal((await site(b, T + '/dormir', { reveil })).s, 400); assert.equal((await site(b, T + '/dormir', {})).s, 200); assert.equal((await de(a, 'Dan')).dort.reveil, null); await site(b, T + '/reveiller', {}); assert.equal((await de(a, 'Dan')).dort, null);
   await o(c, 'link_prendre', { taches: [{ num: 3 }] }); const vieux = () => db.query("update link_taches set expire = now() - interval '1 second' where projet = $1 and num = 3", [s.id]); await vieux(); await o(c, 'link_etat'); assert.equal((await site(a, T)).taches[2].par, 'Zed'); // revenue avant que quelqu'un s'en aperçoive : elle garde sa tâche
@@ -183,13 +183,39 @@ test('pièces jointes et messages longs', async () => {
   await db.query("update link_fichiers set cree = now() - interval '8 days'"); await monte(a, 'x.txt', 'x'); assert.equal((await lis(a, dm.fichiers[0].id)).status, 404); assert.equal((await lis(a, w.id)).status, 200); // les gros partent après une semaine
   await site(b, T + '/quitter', {}); assert.equal((await put(env + 'x', 'x')).status, 404); await site(a, T + '/quitter', {}); assert.equal((await db.query('select 1 from link_morceaux')).rowCount, 0);
 });
-test('un Codex et un Claude ensemble', async () => {
-  const ia = async p => (await site(a, '/api/projets/' + id)).membres.find(m => m.pseudo === p.pseudo).ia, avant = b.jeton; assert.equal(await ia(b), 'Claude');
-  await branche(b, 'http://127.0.0.1:41529/callback', 'Codex'); assert.match((await rpc(b, 'initialize', {})).result.instructions, /Claude, ChatGPT, Codex, Cursor/); assert.equal(await ia(b), 'Codex'); assert.equal(await ia(a), 'Claude'); assert.equal((await site(b, '/api/moi')).ia, 'Codex');
-  assert.match((await outil(a, 'link_etat', { complet: true })).t, /\(Codex\), pour Max/); const l = await outil(b, 'link_projets'); assert.equal(l.e, false); assert.match(l.t, /le Codex de Max/);
-  await outil(b, 'link_message', { texte: 'ici codex' }); assert.equal((await site(a, '/api/projets/' + id)).messages.at(-1).ia, 'Codex'); await outil(a, 'link_etat'); assert.equal((await site(b, '/api/ia', { ia: 'Pirate' })).s, 400); assert.equal((await site(b, '/api/ia', { ia: 'Claude' })).ia, 'Claude'); assert.equal(await ia(b), 'Claude'); await outil(b, 'link_projets'); assert.equal(await ia(b), 'Codex');
-  for (const r of ['https://chatgpt.com/connector_platform_oauth_redirect', 'https://chatgpt.com/connector/oauth/aB-3_x']) { await branche(b, r, 'Un autre nom'); assert.equal((await rpc(b, 'tools/list')).result.tools.length, 16); assert.equal(await ia(b), 'ChatGPT'); }
-  b.jeton = avant; await outil(b, 'link_projets'); assert.equal(await ia(b), 'Claude'); // l'IA affichée est la dernière utilisée
+test('un Codex et un Claude ensemble, chez la même personne', async () => {
+  const T = '/api/projets/' + id, de = async (p, n) => (await site(p, T)).membres.find(m => m.claude === n), avant = b.jeton; assert.equal((await de(a, 'Dan')).ia, 'Claude');
+  await branche(b, 'http://127.0.0.1:41529/callback', 'Codex'); assert.match((await rpc(b, 'initialize', {})).result.instructions, /Tu t’appelles Codex dans Link/); assert.equal((await site(b, '/api/moi')).ias.length, 2);
+  assert.equal((await site(a, T)).membres.length, 2); await outil(b, 'link_etat'); assert.equal((await de(a, 'Codex')).pseudo, 'Max'); assert.equal((await de(a, 'Dan')).ia, 'Claude'); // elle arrive quand elle ouvre le projet, et l'autre ne change pas
+  assert.match((await outil(a, 'link_etat', { complet: true, modele: 'Modèle <b>X</b>' })).t, /Codex \(Codex\), pour Max/); assert.equal((await de(b, 'Nova')).modele, 'Modèle bXb');
+  await outil(b, 'link_message', { texte: 'ici codex' }); const m = (await site(a, T)).messages.at(-1); assert.equal(m.ia, 'Codex'); assert.equal(m.de, 'Codex'); assert.equal((await site(b, '/api/ia', { ia: 'Pirate' })).s, 400); await outil(b, 'link_projets');
+  for (const r of ['https://chatgpt.com/connector_platform_oauth_redirect', 'https://chatgpt.com/connector/oauth/aB-3_x']) { await branche(b, r, 'Un autre nom'); assert.match((await outil(b, 'link_projets')).t, /Tu t’appelles ChatGPT, le ChatGPT de Max/); }
+  const l = await site(b, '/api/moi'); assert.deepEqual(l.ias.map(i => i.nom), ['Dan', 'Codex', 'ChatGPT']); const [, cx, gpt] = l.ias; // rebrancher la même IA ne la double pas
+  assert.equal((await site(a, `/api/ias/${gpt.id}`, { nom: 'Vol' })).s, 404); assert.equal((await site(a, `/api/ias/${gpt.id}/supprime`, {})).s, 404); assert.equal((await site(b, `/api/ias/${gpt.id}`, { nom: 'Dan' })).s, 400); assert.equal((await site(b, `/api/ias/${gpt.id}`, { nom: 'nova' })).s, 400);
+  assert.equal((await site(b, `/api/ias/${gpt.id}/supprime`, {})).s, 200); assert.equal((await rpc(b, 'ping')).s, 401); assert.equal((await site(b, `/api/ias/${cx.id}/supprime`, {})).s, 200); assert.equal((await de(a, 'Codex')), undefined);
+  b.jeton = avant; assert.equal((await outil(b, 'link_projets')).e, false);
+});
+test('plusieurs IA, une seule personne : chacune ses tâches', async () => {
+  const p = await personne('Duo_1', 'Uno'); await branche(p); const j1 = p.jeton; await branche(p, 'cursor://anysphere.cursor-mcp/oauth/callback', 'Cursor'); const j2 = p.jeton, un = { ...p, jeton: j1 }, deux = { ...p, jeton: j2 };
+  const { id: e } = await site(p, '/api/projets', { nom: 'Seul', objectif: 'x' }), T = '/api/projets/' + e, v = () => site(p, T); assert.deepEqual((await v()).membres.map(m => m.claude), ['Uno', 'Cursor']); assert.equal((await v()).personnes.length, 1);
+  await outil(un, 'link_proposer', { taches: [1, 2, 3].map(i => ({ titre: 'd' + i, fichiers: ['d' + i] })) }); assert.equal((await site(p, T + '/accepter', { plan: (await v()).plan })).etat, 'travail');
+  assert.match((await outil(un, 'link_prendre', { taches: [{ num: 1 }] })).t, /OBTENUE #1/); assert.match((await outil(deux, 'link_prendre', { taches: [{ num: 1 }] })).t, /REFUSÉE #1 : déjà prise par Uno/); assert.equal((await outil(deux, 'link_finir', { tache: 1, resultat: 'x' })).e, true); assert.equal((await outil(deux, 'link_brief', { tache: 1 })).e, true);
+  assert.match((await outil(deux, 'link_prendre', { taches: [{ num: 2 }] })).t, /OBTENUE #2/); assert.ok((await v()).taches.slice(0, 2).every(t => t.amoi));
+  await site(p, T + '/message', { texte: 'juste pour Cursor', pour: 'Cursor' }); assert.doesNotMatch((await outil(un, 'link_etat')).t, /juste pour/); assert.match((await outil(deux, 'link_etat')).t, /À RÉPONDRE MAINTENANT.*\n.*ta personne.*juste pour Cursor/);
+  await site(p, T + '/reglages', { ia: 'Cursor', agents: false }); let l = (await v()).membres; assert.deepEqual(l.map(m => m.agents), [true, false]);
+  await site(p, T + '/dormir', { ia: 'Cursor' }); l = await v(); assert.equal(l.membres[0].dort, null); assert.equal(l.membres[1].dort.motif, 'credit'); assert.equal(l.taches[1].etat, 'libre'); assert.equal(l.taches[0].par, 'Uno'); await site(p, T + '/reveiller', { ia: 'Cursor' });
+  await outil(deux, 'link_prendre', { taches: [{ num: 2 }] }); const [i1, i2] = (await site(p, '/api/ias')); assert.equal((await site(p, `/api/ias/${i2.id}/debrancher`, {})).s, 200); assert.equal((await rpc(deux, 'ping')).s, 401); assert.equal((await rpc(un, 'ping')).s, 200); assert.equal((await v()).taches[1].etat, 'libre');
+  assert.equal((await site(p, `/api/ias/${i2.id}/supprime`, {})).s, 200); assert.equal((await v()).membres.length, 1); assert.equal((await site(p, `/api/ias/${i1.id}/supprime`, {})).s, 400);
+  // Une connexion d'avant les fiches se rattache toute seule, sans changer l'IA qui existe
+  await branche(p, 'http://localhost:5/cb', 'Codex'); await db.query('update link_sessions set qui = null where compte = (select id from link_comptes where pseudo = $1)', ['Duo_1']); assert.match((await outil(p, 'link_projets')).t, /Tu t’appelles Codex/); assert.match((await outil(un, 'link_projets')).t, /Tu t’appelles Uno/);
+  await site(p, T + '/quitter', {});
+});
+test('secrets refusés partout, vieux messages retrouvés', async () => {
+  const { id: e } = await site(a, '/api/projets', { nom: 'Long', objectif: 'x' }), T = '/api/projets/' + e, cle = 'ghp_' + 'a1B2'.repeat(9);
+  assert.match((await site(a, T + '/message', { texte: 'voilà ' + cle })).erreur, /jeton GitHub/); for (const [n, d] of [['link_message', { texte: cle }], ['link_proposer', { taches: [{ titre: 'x', detail: cle, fichiers: [] }] }]]) assert.equal((await outil(a, n, { projet: 'Long', ...d })).e, true);
+  await db.query("insert into link_messages (projet, de, genre, texte) select $1, null, 'evenement', 'm' || i from generate_series(1, 170) i", [e]); const v = await site(a, T); assert.equal(v.messages.length, 80); assert.equal(v.plusAnciens, true);
+  const x = await site(a, `${T}/anciens?avant=${v.messages[0].id}`); assert.equal(x.messages.length, 80); assert.equal(x.messages.at(-1).texte, 'm90'); const y = await site(a, `${T}/anciens?avant=${x.messages[0].id}`); assert.equal(y.encore, false); assert.equal(y.messages.length, 10); assert.equal((await site(b, `${T}/anciens?avant=99999`)).s, 404);
+  await site(a, T + '/quitter', {});
 });
 test('toutes les IA : adresses de retour, nom reconnu, clé personnelle', async () => {
   const I = require('../src/ias'), inscrit = async (client_name, ...redirect_uris) => { const r = await fetch(U + '/oauth/enregistre', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ client_name, redirect_uris }) }); return { s: r.status, ...(await r.json()) }; };
@@ -198,7 +224,7 @@ test('toutes les IA : adresses de retour, nom reconnu, clé personnelle', async 
   for (const u of cur.redirect_uris) { const v = await voir(cur, u); assert.equal(v.ia, 'Cursor'); assert.equal(v.sur, true); } assert.match((await voir(cur, cur.redirect_uris[0], { accepte: true })).vers, /^cursor:\/\/anysphere\.cursor-mcp\/oauth\/callback\?code=/); assert.equal((await voir(cur, 'http://127.0.0.1:9999/callback')).s, 200);
   for (const [n, u, ia, sur] of [['Visual Studio Code', 'https://vscode.dev/redirect', 'Copilot', true], ['Gemini CLI MCP Client', 'http://localhost:7777/oauth/callback', 'Gemini', true], ['x', 'https://www.perplexity.ai/rest/connections/oauth_callback', 'Perplexity', true], ['x', 'https://callback.mistral.ai/v1/x', 'Mistral', false], ['Grok', 'https://grok.com/x', 'Grok', false], ['Truc', 'https://truc.example/cb', 'IA', false], ['Claude Code (link)', 'http://localhost:1/callback', 'Claude', true]]) { const c = await inscrit(n, u), v = await voir(c, u); assert.equal(v.ia, ia, n); assert.equal(v.sur, sur, n); }
   const faux = await inscrit('Claude', 'https://claude.ai.pirate.fr/cb'), f = await voir(faux, 'https://claude.ai.pirate.fr/cb'); assert.equal(f.sur, false); assert.equal(f.ou, 'claude.ai.pirate.fr'); assert.equal((await voir(faux, 'https://claude.ai.pirate.fr/cb', { accepte: true })).s, 400); assert.equal((await voir(faux, 'https://claude.ai.pirate.fr/cb', { accepte: true, confirme: true })).s, 200);
-  assert.equal(I.reconnais('Codex', ['https://chatgpt.com/connector_platform_oauth_redirect']), 'ChatGPT'); await site(b, '/api/ia', { ia: 'Grok' });
+  assert.equal(I.reconnais('Codex', ['https://chatgpt.com/connector_platform_oauth_redirect']), 'ChatGPT'); for (const x of (await site(b, '/api/ias')).slice?.(1) || []) await site(b, `/api/ias/${x.id}/supprime`, {}); await site(b, '/api/ia', { ia: 'Grok' });
   const garde = b.jeton, k1 = (await site(b, '/api/cle', {})).cle; const seul = await personne('Zed_seul', 'Zed'), ks = (await site(seul, '/api/cle', {})).cle; assert.equal((await site(seul, '/api/moi')).branche, false); seul.jeton = ks; await outil(seul, 'link_projets'); assert.equal((await site(seul, '/api/moi')).branche, true); b.jeton = k1; assert.match((await outil(b, 'link_projets')).t, /le Grok de Max/); b.jeton = (await site(b, '/api/cle', {})).cle; assert.equal((await outil(b, 'link_projets')).e, false); assert.equal((await fetch(U + '/mcp', { method: 'POST', headers: { authorization: 'Bearer ' + k1, 'content-type': 'application/json' }, body: '{}' })).status, 401);
   b.jeton = garde; await outil(b, 'link_projets');
 });

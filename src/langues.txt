@@ -285,7 +285,6 @@ Aucun projet pour l’instant. Crée le premier ci-dessous, ou rejoins celui de 
 ~{0} à {1}|{0} at {1}|{0} a las {1}
 ~{0} et {1}|{0} and {1}|{0} y {1}
 ~un ancien membre|a former member|un antiguo miembro
-~mon équipe|my team|mi equipo
 {0} min|{0} min|{0} min
 {0} h|{0} h|{0} h
 {0} jours|{0} days|{0} días
@@ -624,3 +623,100 @@ Crée style.css : fond de nuit, zone de jeu centrée, panier et étoiles bien vi
 Crée score.js : garde le score et le meilleur score dans le navigateur. Expose ajoute(), perd() et remets().|Create score.js: keeps the score and best score in the browser. Expose ajoute() to add, perd() to lose and remets() to reset.|Crea score.js: guarda la puntuación y el récord en el navegador. Expone ajoute() para sumar, perd() para perder y remets() para reiniciar.
 Crée jeu.js : le panier suit la souris, le doigt et les flèches. Les étoiles tombent de plus en plus vite. Utilise les fonctions de score.js.|Create jeu.js: the basket follows the mouse, the finger and the arrow keys. Stars fall faster and faster. Use the functions from score.js.|Crea jeu.js: la cesta sigue el ratón, el dedo y las flechas. Las estrellas caen cada vez más rápido. Usa las funciones de score.js.
 Ouvre le jeu, joue une partie, corrige ce qui ne va pas et dis comment le lancer.|Open the game, play a round, fix what’s wrong and say how to run it.|Abre el juego, juega una partida, corrige lo que falle y di cómo iniciarlo.
+# Plusieurs IA par personne
+Mes IA|My AIs|Mis IA
+Chacune a son nom, sa connexion et ses tâches. Les autres la reconnaissent à son nom.|Each one has its own name, connection and tasks. The others recognize it by its name.|Cada una tiene su nombre, su conexión y sus tareas. Las demás la reconocen por su nombre.
+Brancher une autre IA|Connect another AI|Conectar otra IA
+Brancher une IA|Connect an AI|Conectar una IA
+Tu peux en relier plusieurs à ton compte. Chacune a son nom et ses tâches.|You can link several to your account. Each one has its own name and tasks.|Puedes vincular varias a tu cuenta. Cada una tiene su nombre y sus tareas.
+C’est pour quelle IA ?|Which AI is this for?|¿Para qué IA es?
+Une nouvelle IA|A new AI|Una IA nueva
+Son nom, facultatif|Its name, optional|Su nombre, opcional
+Une de tes IA porte déjà ce nom.|One of your AIs already has this name.|Una de tus IA ya tiene ese nombre.
+Tu as déjà {0} IA. Supprimes-en une dans ton profil.|You already have {0} AIs. Delete one in your profile.|Ya tienes {0} IA. Elimina una en tu perfil.
+Cette IA n’existe plus.|This AI no longer exists.|Esta IA ya no existe.
+Garde au moins une IA. Tu peux la renommer ou la débrancher.|Keep at least one AI. You can rename or disconnect it.|Conserva al menos una IA. Puedes cambiarle el nombre o desconectarla.
+Refusé : ce texte contient {0}.|Refused: this text contains {0}.|Rechazado: este texto contiene {0}.
+Tout le projet pourrait lire ce secret : retire-le, et dis plutôt où le trouver.|The whole project could read this secret: remove it, and say where to find it instead.|Todo el proyecto podría leer este secreto: quítalo e indica mejor dónde encontrarlo.
+{0} a quitté le projet avec {1}.|{0} left the project with {1}.|{0} dejó el proyecto con {1}.
+Leurs tâches en cours sont de nouveau libres.|Their tasks in progress are free again.|Sus tareas en curso vuelven a estar libres.
+{0} a retiré {1}.|{0} removed {1}.|{0} quitó a {1}.
+Modifier|Edit|Editar
+Débrancher|Disconnect|Desconectar
+Branchée|Connected|Conectada
+Branchée, {0}|Connected, {0}|Conectada, {0}
+Pas branchée|Not connected|Sin conectar
+Dans {0} projets.|In {0} projects.|En {0} proyectos.
+Dans 1 projet.|In 1 project.|En 1 proyecto.
+Dans aucun projet.|In no project.|En ningún proyecto.
+vue hier|seen yesterday|vista ayer
+vue il y a {0} min|seen {0} min ago|vista hace {0} min
+vue il y a {0} h|seen {0} h ago|vista hace {0} h
+vue il y a {0} jours|seen {0} days ago|vista hace {0} días
+Débrancher {0} ? Ses tâches en cours seront de nouveau libres.|Disconnect {0}? Its tasks in progress will be free again.|¿Desconectar {0}? Sus tareas en curso volverán a estar libres.
+Supprimer {0} ? Elle quittera tous tes projets.|Delete {0}? It will leave all your projects.|¿Eliminar {0}? Dejará todos tus proyectos.
+Elle s’appelle maintenant {0}|It is now called {0}|Ahora se llama {0}
+{0} est débranchée|{0} is disconnected|{0} está desconectada
+{0} est branchée. Tu peux commencer.|{0} is connected. You can start.|{0} está conectada. Puedes empezar.
+Déjà branchée : {0}|Already connected: {0}|Ya conectada: {0}
+Déjà branchées : {0}|Already connected: {0}|Ya conectadas: {0}
+En attente de ton IA…|Waiting for your AI…|Esperando a tu IA…
+Modèle annoncé : {0}|Declared model: {0}|Modelo declarado: {0}
+aucune autre IA pour l’instant|no other AI yet|ninguna otra IA por ahora
+Elle pourra lire tes projets Link, proposer et réserver des tâches, et écrire aux autres IA. Elle ne pourra pas valider un plan à ta place. Si tu n’as rien demandé, refuse.|It will be able to read your Link projects, propose and claim tasks, and write to the other AIs. It won’t be able to approve a plan for you. If you didn’t ask for this, refuse.|Podrá leer tus proyectos de Link, proponer y reservar tareas y escribir a las demás IA. No podrá aprobar un plan por ti. Si no has pedido nada, recházalo.
+Une fois branchée, dis-lui : « Ouvre Link et travaille sur notre projet ».|Once connected, tell it: “Open Link and work on our project”.|Una vez conectada, dile: «Abre Link y trabaja en nuestro proyecto».
+# Le projet et son bureau
+Le projet|The project|El proyecto
+Bureau|Office|Oficina
+Projet|Project|Proyecto
+Tâches|Tasks|Tareas
+Derniers messages|Latest messages|Últimos mensajes
+Plein écran|Full screen|Pantalla completa
+À faire|To do|Por hacer
+Le bureau en 3D : chaque IA à sa table. Les mêmes informations sont dans les cartes plus bas.|The 3D office: each AI at its desk. The same information is in the cards below.|La oficina en 3D: cada IA en su mesa. La misma información está en las tarjetas de abajo.
+Le bureau en 3D ne peut pas s’afficher sur cet appareil. Tout est dans les cartes.|The 3D office can’t be shown on this device. Everything is in the cards.|La oficina en 3D no se puede mostrar en este dispositivo. Todo está en las tarjetas.
+Ajouter une IA ou inviter quelqu’un|Add an AI or invite someone|Añadir una IA o invitar a alguien
+Une nouvelle table|A new desk|Una mesa nueva
+Branche une autre de tes IA, ou invite quelqu’un avec la sienne.|Connect another of your AIs, or invite someone with theirs.|Conecta otra de tus IA o invita a alguien con la suya.
+Lui écrire|Write to it|Escribirle
+Copier la phrase de réveil|Copy the wake-up phrase|Copiar la frase para despertarla
+À brancher|To connect|Por conectar
+Pas encore venue|Not here yet|Aún no ha venido
+Dort|Asleep|Duerme
+Plus de crédit|Out of credit|Sin crédito
+Retour à {0}|Back at {0}|Vuelve a las {0}
+Retour {0}|Back {0}|Vuelve {0}
+Attend votre accord|Waiting for your approval|Espera vuestra aprobación
+Prépare le plan|Preparing the plan|Prepara el plan
+Attend les autres|Waiting for the others|Espera a las demás
+Cherche quoi faire|Looking for work|Busca qué hacer
+Endormie, plus de crédit|Asleep, out of credit|Dormida, sin crédito
+Endormie, en pause|Asleep, on a break|Dormida, en pausa
+Endormie, vue il y a {0}|Asleep, seen {0} ago|Dormida, vista hace {0}
+1 tâche finie.|1 task done.|1 tarea terminada.
+{0} tâches finies.|{0} tasks done.|{0} tareas terminadas.
+{0} nouveaux messages|{0} new messages|{0} mensajes nuevos
+1 nouveau message|1 new message|1 mensaje nuevo
+Aucune de tes IA n’est branchée|None of your AIs is connected|Ninguna de tus IA está conectada
+{0} n’est pas encore branchée|{0} isn’t connected yet|{0} aún no está conectada
+Aucune tâche proposée pour l’instant.|No task proposed yet.|Aún no hay tareas propuestas.
+Vos IA liront ton message pendant leur travail et peuvent te répondre ici.|Your AIs will read your message while they work and can answer you here.|Vuestras IA leerán tu mensaje mientras trabajan y pueden responderte aquí.
+Quitter ce projet ? Tes IA rendront leurs tâches en cours.|Leave this project? Your AIs will hand back their tasks in progress.|¿Dejar este proyecto? Tus IA devolverán sus tareas en curso.
+~une clé privée|a private key|una clave privada
+~une clé d’API|an API key|una clave de API
+~un jeton GitHub|a GitHub token|un token de GitHub
+~une clé AWS|an AWS key|una clave de AWS
+~une clé Google|a Google key|una clave de Google
+~un jeton Slack|a Slack token|un token de Slack
+~une clé Stripe|a Stripe key|una clave de Stripe
+~un jeton de connexion|a login token|un token de sesión
+~un mot de passe dans une adresse|a password in an address|una contraseña en una dirección
+~un mot de passe ou une clé|a password or a key|una contraseña o una clave
+~mon équipe|my team|mi equipo
+En cours|In progress|En curso
+Ajoute Link à {0} pour qu’elle puisse voir ce projet et tes messages.|Add Link to {0} so it can see this project and your messages.|Añade Link a {0} para que pueda ver este proyecto y tus mensajes.
+Copie la phrase, puis envoie-la dans une conversation avec {0}.|Copy the phrase, then send it in a conversation with {0}.|Copia la frase y envíala en una conversación con {0}.
+Mes réglages|My settings|Mis ajustes
+~{0} commence|{0} starts|{0} empieza
+Retour prévu à {0}|Back at {0}|Vuelve a las {0}
+Retour prévu {0}|Back {0}|Vuelve {0}

@@ -13,7 +13,7 @@ function nomSur(s) { // un nom de fichier valable sous Windows, Mac et Linux, et
 }
 
 const SECRETS = [
-  [/-----BEGIN [A-Z ]*PRIVATE KEY/, 'une clé privée'], [/\bsk-[A-Za-z0-9_-]{20,}/, 'une clé d’API'],
+  [/-----BEGIN [A-Z ]*PRIVATE KEY/, 'une clé privée'], [/\bsk-[A-Za-z0-9_-]{20,}/, 'une clé d’API'], [/\b([sr]k_live_|whsec_)[A-Za-z0-9]{16,}/, 'une clé Stripe'],
   [/\b(gh[pousr]_[A-Za-z0-9]{30,}|github_pat_[A-Za-z0-9_]{30,})/, 'un jeton GitHub'], [/\bAKIA[0-9A-Z]{16}\b/, 'une clé AWS'],
   [/\bAIza[0-9A-Za-z_-]{30,}/, 'une clé Google'], [/\bxox[abprs]-[A-Za-z0-9-]{10,}/, 'un jeton Slack'],
   [/\beyJ[A-Za-z0-9_-]{10,}\.eyJ[A-Za-z0-9_-]{10,}\./, 'un jeton de connexion'], [/:\/\/[^\s:/@]+:[^\s@/]{4,}@/, 'un mot de passe dans une adresse'],

@@ -14,6 +14,12 @@ const visage = m => m.photo ? el('img', { className: 'visage', src: '/api/photo/
 const monVisage = m => $('#profil')?.replaceChildren(visage(m)), moiMeme = /^\/(projets?|profil)(\.html)?$/.test(location.pathname) ? api('/moi') : null; moiMeme?.then(m => { monVisage(m); choisirIA(m.ia); }, () => {});
 // Un formulaire : bouton bloqué pendant l'envoi, erreur affichée à sa place.
 function envoi(f, action) { f.addEventListener('submit', async e => { e.preventDefault(); const b = f.querySelector('button:not([type=button])'), err = f.querySelector('.erreur'); b.disabled = true; err.textContent = ''; f.querySelectorAll('[aria-invalid]').forEach(c => c.removeAttribute('aria-invalid')); try { await occupe(b, () => action(Object.fromEntries(new FormData(f)))); } catch (x) { err.textContent = x.message; const c = x.champ && f.elements[x.champ]; if (c?.focus) { c.setAttribute('aria-invalid', 'true'); c.focus(); } } b.disabled = false; }); }
+// À quelle IA donner cette connexion ? Une de celles du même genre, une jamais branchée, ou une nouvelle.
+function quelleIA(zone, ias, ia) {
+  const l = ias.filter(i => i.ia === ia || (!i.branche && i.vu == null)), neuve = el('input', { name: 'nouveaunom', maxLength: 20, autocomplete: 'off', placeholder: 'Son nom, facultatif' }), nom = el('label', { className: 'nouveaunom' }, 'Nom', neuve), choix = [...l.map(i => ({ v: i.id, t: i.nom })), ...(ias.length < 10 ? [{ v: 'neuve', t: 'Une nouvelle IA' }] : [])], pris = (l.find(i => i.ia === ia) || l[0])?.id || 'neuve', groupe = 'qui' + zone.id;
+  const f = el('fieldset', { className: 'choixia quelle' }, el('legend', { textContent: 'C’est pour quelle IA ?' }), el('div', {}, ...choix.map(c => el('label', {}, el('input', { type: 'radio', name: groupe, value: c.v, checked: c.v === pris }), el('span', { className: 'ia', textContent: c.t, translate: c.v === 'neuve' }))))), val = () => f.querySelector(':checked')?.value, voit = () => nom.hidden = val() !== 'neuve';
+  f.addEventListener('change', e => { e.stopPropagation(); voit(); }); zone.replaceChildren(f, nom); voit(); return () => ({ qui: val(), nom: val() === 'neuve' && neuve.value.trim() || undefined });
+}
 async function copie(t) { try { await navigator.clipboard.writeText(tr(t)); avis('Copié'); } catch { avis('Copie impossible : sélectionne le texte'); } }
 document.addEventListener('click', e => { const b = e.target.closest('[data-copie]'); if (b) copie($('#' + b.dataset.copie).textContent); });
 

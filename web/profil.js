@@ -12,7 +12,7 @@ async function ouvre(f) {
 }
 const ferme = () => { im = null; $('#regle').hidden = true; cv.hidden = true; $('#rond').hidden = false; $('#fichier').value = ''; };
 function montre() { $('#rond').replaceChildren(visage(moi)); $('#retire').hidden = !moi.photo; $('#choisir').textContent = moi.photo ? 'Changer la photo' : 'Ajouter une photo'; $('#pseudo').textContent = moi.pseudo; monVisage(moi); }
-moiMeme.then(m => { moi = m; $('#nommer').claude.value = m.claude; montre(); }, e => avis(e.message));
+moiMeme.then(m => { moi = m; montre(); montreIAs(); }, e => avis(e.message));
 $('#choisir').onclick = () => $('#fichier').click(); $('#fichier').onchange = e => ouvre(e.target.files[0]); $('#annule').onclick = ferme; $('#zoom').oninput = e => change(+e.target.value);
 cv.onpointerdown = e => { cv.setPointerCapture(e.pointerId); doigts.set(e.pointerId, [e.clientX, e.clientY]); ecart = 0; };
 cv.onpointermove = e => { const p = doigts.get(e.pointerId); if (!p) return; const k = N / cv.offsetWidth / doigts.size; cx += (e.clientX - p[0]) * k; cy += (e.clientY - p[1]) * k; p[0] = e.clientX; p[1] = e.clientY; if (doigts.size === 2) { const [a, b] = [...doigts.values()], l = Math.hypot(a[0] - b[0], a[1] - b[1]); if (ecart) change(zoom * l / ecart); ecart = l; } peint(); };
@@ -22,10 +22,17 @@ addEventListener('dragover', e => e.preventDefault()); addEventListener('drop', 
 // La photo est recadrée et réduite ici : l'original, avec sa position et sa date, ne quitte jamais l'appareil.
 $('#garde').onclick = () => occupe($('#garde'), async () => { const c = document.createElement('canvas'); c.width = c.height = 256; c.getContext('2d').drawImage(cv, 0, 0, 256, 256); moi.photo = (await api('/photo', { image: c.toDataURL('image/jpeg', .86).split(',')[1] })).photo; montre(); setTimeout(ferme, 500); }).catch(e => avis(e.message));
 $('#retire').onclick = async () => { try { await api('/photo', { image: null }); moi.photo = null; montre(); } catch (e) { avis(e.message); } };
-envoi($('#nommer'), async d => { moi.claude = (await api('/claude', d)).claude; montre(); avis(`Ton ${moi.ia} s’appelle ${moi.claude}`); });
-$('.choixia').addEventListener('change', async e => { try { moi.ia = (await api('/ia', { ia: e.target.value })).ia; avis(`Link affiche maintenant ${moi.ia}`); } catch (x) { choisirIA(moi.ia); avis(x.message); } });
+const depuis = s => s < 3600 ? `vue il y a ${Math.max(1, Math.round(s / 60))} min` : s < 86400 ? `vue il y a ${Math.round(s / 3600)} h` : s < 172800 ? 'vue hier' : `vue il y a ${Math.round(s / 86400)} jours`;
+const relis = async () => { const m = await api('/moi'); Object.assign(moi, m); montre(); montreIAs(); };
+function montreIAs() {
+  $('#mesias').replaceChildren(...moi.ias.map(i => {
+    const f = el('form', {}, el('label', {}, 'Nom', el('input', { name: 'claude', required: true, maxLength: 20, autocomplete: 'off', value: i.nom })), el('p', { className: 'erreur', role: 'alert' }), el('div', { className: 'duo' }, el('button', { className: 'btn', textContent: 'Renommer' }), i.branche && el('button', { type: 'button', className: 'lien', textContent: 'Débrancher', onclick: () => confirm(`Débrancher ${i.nom} ? Ses tâches en cours seront de nouveau libres.`) && api(`/ias/${i.id}/debrancher`, {}).then(relis).then(() => avis(`${i.nom} est débranchée`), e => avis(e.message)) }), moi.ias.length > 1 && el('button', { type: 'button', className: 'lien danger', textContent: 'Supprimer', onclick: () => confirm(`Supprimer ${i.nom} ? Elle quittera tous tes projets.`) && api(`/ias/${i.id}/supprime`, {}).then(relis, e => avis(e.message)) })));
+    envoi(f, async d => { const x = await api('/ias/' + i.id, { nom: d.claude }); await relis(); avis(`Elle s’appelle maintenant ${x.nom}`); });
+    return el('li', {}, el('header', {}, el('b', { textContent: i.nom, translate: false }), signeIA(i.ia)), el('p', { className: 'doux', textContent: (i.branche ? i.vu == null ? 'Branchée' : `Branchée, ${depuis(i.vu)}` : 'Pas branchée') + '. ' + (i.projets > 1 ? `Dans ${i.projets} projets.` : i.projets ? 'Dans 1 projet.' : 'Dans aucun projet.') }), i.modele && el('p', { className: 'doux', textContent: `Modèle annoncé : ${i.modele}` }), el('details', {}, el('summary', { textContent: 'Modifier' }), f));
+  }));
+}
 envoi($('#supprimer'), async d => { if (!confirm('Supprimer ton compte pour toujours ? Tu quitteras tous tes projets.')) return; await api('/compte/supprime', d); location.href = '/'; });
-$('#debrancher').onclick = () => api('/debrancher', {}).then(() => avis('Toutes tes IA sont débranchées'), e => avis(e.message));
+$('#debrancher').onclick = () => api('/debrancher', {}).then(() => { avis('Toutes tes IA sont débranchées'); relis(); }, e => avis(e.message));
 $('#sortir').onclick = () => api('/deconnexion', {}).then(() => location.href = '/', e => avis(e.message));
 /* Emerald : la personne accepte sur le site d'Emerald, cette page attend sa réponse. */
 let guette; const zone = $('#lienemerald'), rate = e => avis(e.message);
