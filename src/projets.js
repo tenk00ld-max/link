@@ -24,7 +24,7 @@ async function avec(qui, id, parClaude, f) {
     const miennes = membres.filter(m => m.compte === qui.compte), moi = membres.find(m => m.id === qui.soi) || miennes[0];
     const x = { db, p, personnes, perso, membres, miennes, moi, site: !parClaude, a: v => !!v && (parClaude ? v === moi.id : miennes.some(m => m.id === v)), // « à moi » : cette IA, ou sur le site toutes celles de la personne
       autres: membres.filter(m => m !== moi), nom: c => membres.find(m => m.id === c)?.claude || 'un ancien membre',
-      async dit(genre, texte, de = null, pour = null) { bouge = true; return (await db('insert into link_messages (projet, de, genre, texte, pour) values ($1, $2, $3, $4, $5) returning id', [id, de, genre, texte, pour]))[0].id; },
+      async dit(genre, texte, de = null, pour = null, tache = null) { bouge = true; return (await db('insert into link_messages (projet, de, genre, texte, pour, tache) values ($1, $2, $3, $4, $5, $6) returning id', [id, de, genre, texte, pour, tache]))[0].id; },
       remue() { bouge = true; },
       async reveille(m = moi) { if (!m.dort) return; await db('update link_presences set dort = null, motif = null, reveil = null where projet = $1 and qui = $2', [id, m.id]); if (m.motif === 'credit') leve = m.id; m.dort = m.motif = m.reveil = null; await x.dit('evenement', `${m.claude} est de retour.`); },
       async retient(titre, texte, auteur) { // gardé dans le projet, et envoyé au coffre Emerald de chacun s'il en a relié un
@@ -146,10 +146,11 @@ function blocage(t, taches, x) {
 async function etat(qui, id, parClaude, lit) {
   return avec(qui, id, parClaude, async x => {
     const taches = await x.taches(), msgs = (await x.db('select * from (select * from link_messages where projet = $1 and ($3::uuid is null or pour is null or pour = $3 or de = $3) order by id desc limit $2) z order by id', [id, parClaude ? 30 : 80, parClaude ? x.moi.id : null])); await joints(x, msgs, parClaude);
+    const mots = new Map(parClaude ? [] : (await x.db('select tache, count(*)::int n from link_messages where projet = $1 and tache is not null group by tache', [id])).map(o => [o.tache, o.n]));
     const r = { id, nom: x.p.nom, objectif: x.p.objectif, depot: x.p.depot, etat: x.p.etat, plan: x.p.plan, invitation: x.p.invitation, ancien: x.personnes[0] === x.perso, plusAnciens: !parClaude && msgs.length === 80, exemple: x.p.exemple, bilan: bilan(taches), lu: +x.moi.lu,
       personnes: x.personnes.map(o => ({ pseudo: o.pseudo, photo: o.photo, moi: o === x.perso, accord: o.accord || o.auto, auto: o.auto })),
       membres: x.membres.map(m => ({ claude: m.claude, ia: m.ia, modele: m.modele, pseudo: m.pseudo, moi: parClaude ? m === x.moi : m.compte === qui.compte, photo: m.photo, accord: m.accord || m.auto, auto: m.auto, agents: m.agents, continu: m.continu, vu: m.vu && m.depuis, dort: m.dort ? { motif: m.motif, reveil: m.reveil } : null })),
-      taches: taches.map(t => ({ num: t.num, titre: t.titre, detail: t.detail, fichiers: t.fichiers, depend: t.depend, etat: t.etat, agent: t.agent, etape: t.etape, resultat: t.resultat, reprise: t.reprise, par: t.par && x.nom(t.par), pour: t.pour && x.nom(t.pour), amoi: x.a(t.par), pourmoi: x.a(t.pour), blocage: t.etat === 'libre' ? blocage(t, taches, x) : null })),
+      taches: taches.map(t => ({ num: t.num, mots: mots.get(t.num) || 0, titre: t.titre, detail: t.detail, fichiers: t.fichiers, depend: t.depend, etat: t.etat, agent: t.agent, etape: t.etape, resultat: t.resultat, reprise: t.reprise, par: t.par && x.nom(t.par), pour: t.pour && x.nom(t.pour), amoi: x.a(t.par), pourmoi: x.a(t.pour), blocage: t.etat === 'libre' ? blocage(t, taches, x) : null })),
       savoirs: await x.db(`select titre, auteur${parClaude ? '' : ', texte'} from link_savoirs where projet = $1 order by id desc limit 200`, [id]),
       messages: msgs.map(m => message(m, x)) };
     if (lit && msgs.length) await x.db('update link_presences set lu = $3 where projet = $1 and qui = $2', [id, x.moi.id, msgs.at(-1).id]);
@@ -161,7 +162,7 @@ async function joints(x, l, ia = true) { // une IA reçoit aussi le lien : même
   const h = l.filter(m => m.genre === 'humain' || m.genre === 'claude'); if (!h.length) return l; const { genre, lien } = require('./fichiers');
   for (const f of await x.db('select id, message, nom, type, cle, plein as taille, apercu is not null as vue from link_fichiers where message = any($1) order by id', [h.map(m => m.id)])) (h.find(m => m.id === f.message).fichiers ||= []).push({ id: +f.id, nom: f.nom, genre: genre(f.type), taille: f.taille, ...(ia && { lien: lien(f) }) }); return l;
 }
-const message = (m, x) => ({ id: +m.id, ...(m.fichiers && { fichiers: m.fichiers }), genre: m.genre === 'debut' ? 'evenement' : m.genre, bruit: m.genre === 'debut', de: m.de ? (m.genre === 'humain' ? x.personnes.find(o => o.compte === m.de)?.pseudo || 'un ancien membre' : x.nom(m.de)) : null, moi: m.genre === 'humain' ? m.de === x.perso.compte : x.a(m.de), texte: m.texte, cree: m.cree, pour: m.pour && x.nom(m.pour), ...(m.genre === 'claude' && (o => o && { ia: o.ia, chez: o.pseudo })(x.membres.find(o => o.id === m.de))),
+const message = (m, x) => ({ id: +m.id, ...(m.fichiers && { fichiers: m.fichiers }), genre: m.genre === 'debut' ? 'evenement' : m.genre, bruit: m.genre === 'debut', de: m.de ? (m.genre === 'humain' ? x.personnes.find(o => o.compte === m.de)?.pseudo || 'un ancien membre' : x.nom(m.de)) : null, moi: m.genre === 'humain' ? m.de === x.perso.compte : x.a(m.de), texte: m.texte, cree: m.cree, pour: m.pour && x.nom(m.pour), ...(m.tache && { tache: m.tache }), ...(m.genre === 'claude' && (o => o && { ia: o.ia, chez: o.pseudo })(x.membres.find(o => o.id === m.de))),
   ...(m.genre === 'humain' && { recu: x.membres.filter(o => (!m.pour || o.id === m.pour) && (+o.recu >= +m.id || (+o.lu >= +m.id && o.cree < m.cree))).map(o => o.claude) }) });
 
 /* ---------- Le plan ---------- */
@@ -175,7 +176,7 @@ async function demarre(x, id) {
   await x.dit('evenement', `Le plan est validé${seuls.length ? ` (validation automatique de ${et(seuls)})` : ' par tout le monde'}. Le travail peut commencer.`); return true;
 }
 const boucle = taches => { const vu = new Map(); const va = n => { if (vu.get(n) === 1) return true; if (vu.get(n) === 2) return false; vu.set(n, 1); const t = taches.find(t => t.num === n); if (t?.depend.some(va)) return true; vu.set(n, 2); return false; }; return taches.some(t => va(t.num)); };
-const proposer = (qui, id, d) => avec(qui, id, true, async x => {
+const proposer = (qui, id, d, parClaude = true) => avec(qui, id, parClaude, async x => {
   if (!Array.isArray(d) || !d.length || d.length > 40) throw new Erreur(400, 'Propose entre 1 et 40 tâches à la fois.');
   const la = await x.taches(); if (la.length + d.length > 300) throw new Erreur(400, 'Ce projet a trop de tâches. Crées-en un nouveau.');
   let n = la.at(-1)?.num || 0;
@@ -184,7 +185,7 @@ const proposer = (qui, id, d) => avec(qui, id, true, async x => {
   for (const t of neuves) t.depend = [...new Set((Array.isArray(t.brut) ? t.brut : [t.brut]).map(v => { const s = String(v).trim(), m = /^#?(\d+)$/.exec(s), o = m ? toutes.find(o => o.num === +m[1]) : toutes.find(o => o.titre.toLowerCase() === s.toLowerCase()); if (!o) throw new Erreur(400, `« ${t.titre} » doit venir après « ${s} », qui n’existe pas.`); return o.num; }))];
   if (boucle(toutes)) throw new Erreur(400, 'Ces tâches s’attendent les unes les autres : aucune ne pourrait commencer.');
   for (const t of neuves) await x.db('insert into link_taches (projet, num, titre, detail, fichiers, depend, pour) values ($1, $2, $3, $4, $5, $6, $7)', [id, t.num, t.titre, t.detail, t.fichiers, t.depend, t.pour]);
-  await planChange(x, id); await x.dit('evenement', `${x.moi.claude} ${x.p.etat === 'plan' ? 'propose' : 'ajoute'} ${neuves.length > 1 ? neuves.length + ' tâches' : 'une tâche'} : ${neuves.map(t => `#${t.num} ${t.titre}`).join(', ')}.`, x.moi.id); await demarre(x, id);
+  await planChange(x, id); await x.dit('evenement', `${parClaude ? x.moi.claude : x.perso.pseudo} ${x.p.etat === 'plan' ? 'propose' : 'ajoute'} ${neuves.length > 1 ? neuves.length + ' tâches' : 'une tâche'} : ${neuves.map(t => `#${t.num} ${t.titre}`).join(', ')}.`, parClaude ? x.moi.id : null); await demarre(x, id);
   return neuves.map(t => ({ num: t.num, titre: t.titre }));
 });
 const modifier = (qui, id, num, d, parClaude) => avec(qui, id, parClaude, async x => {
@@ -199,6 +200,14 @@ const modifier = (qui, id, num, d, parClaude) => avec(qui, id, parClaude, async 
   }
   await planChange(x, id); await x.dit('evenement', `${parClaude ? x.moi.claude : x.perso.pseudo} a ${d.supprimer ? 'retiré' : 'modifié'} la tâche #${num} (${t.titre}).`, parClaude ? x.moi.id : null); await demarre(x, id); return { ok: true };
 });
+// Une personne déplace un post-it du tableau : finie, ou de nouveau à faire. Seule une IA peut se mettre au travail sur une tâche.
+const deplacer = (qui, id, num, vers) => avec(qui, id, false, async x => {
+  enTravail(x); const t = (await x.taches()).find(t => t.num === num), qui_ = x.perso.pseudo; if (!t) throw new Erreur(404, `La tâche #${num} n’existe pas.`); if (!['faire', 'finie'].includes(vers)) throw new Erreur(400, 'C’est une IA qui commence une tâche. Tu peux la lui réserver.');
+  if (vers === 'finie') { if (t.etat === 'finie') return { ok: true }; await x.db("update link_taches set etat = 'finie', resultat = $3, fini = now(), expire = null, etape = null where projet = $1 and num = $2", [id, num, `Marquée finie par ${qui_}.`]); await x.dit('evenement', `${qui_} a marqué #${num} (${t.titre}) comme finie.`); return { ok: true }; }
+  if (t.etat === 'libre') return { ok: true }; const reprise = t.etat === 'finie' ? `Rouverte par ${qui_}. Résultat précédent : ${libre(t.resultat, 900)}` : `Remise à faire par ${qui_}.`;
+  await x.db("update link_taches set etat = 'libre', par = null, agent = null, etape = null, expire = null, pour = null, fini = null, pris = null, resultat = null, reprise = $3 where projet = $1 and num = $2", [id, num, reprise]); await x.dit('evenement', `${qui_} a remis #${num} (${t.titre}) à faire.${t.etat === 'en_cours' ? ` ${x.nom(t.par)} ne l’a plus.` : ''}`); return { ok: true };
+});
+const mots = (qui, id, num) => avec(qui, id, false, async x => (await x.db('select * from link_messages where projet = $1 and tache = $2 order by id desc limit 100', [id, num])).reverse().map(m => message(m, x)));
 const accepter = (qui, id, plan) => avec(qui, id, false, async x => { // seulement depuis le site : un Claude ne valide pas à la place de sa personne
   if (x.p.etat !== 'plan') throw new Erreur(409, 'Le plan est déjà validé.');
   if (!(await x.taches()).length) throw new Erreur(409, 'Il n’y a encore aucune tâche à valider.');
@@ -263,8 +272,9 @@ const courrier = (qui, id) => avec(qui, id, true, async x => {
   return l.map(m => ({ ...message(m, x), rappel: +m.id <= avant }));
 });
 const agentsEnCours = async (qui, id) => (await q("select 1 from link_taches where projet = $1 and par = $2 and etat = 'en_cours' and agent is not null limit 1", [id, qui.soi])).length > 0;
-const ecrire = (qui, id, texte, parClaude, pour, fichiers = []) => { limite('msg' + (qui.soi || qui.compte), 200); sansSecret(texte); return avec(qui, id, parClaude, async x => { if (parClaude) await x.db(`update link_presences set repondu = greatest(coalesce(recu, 0), ${REPONDU}) where projet = $1 and qui = $2`, [id, x.moi.id]); if (!parClaude && typeof texte === 'string' && texte.trim().length > 30000) throw new Erreur(400, `Ton message fait ${texte.trim().length} caractères, le maximum est 30000. Envoie-le en plusieurs fois, ou joins-le en fichier.`); const f = Array.isArray(fichiers) ? [...new Set(fichiers.map(Number).filter(Number.isSafeInteger))] : []; if (f.length > 10) throw new Erreur(400, 'Dix fichiers au plus par message.');
-  const n = await x.dit(parClaude ? 'claude' : 'humain', f.length && !libre(texte, 9) ? '' : txt(texte, parClaude ? 4000 : 30000, 'le message'), parClaude ? x.moi.id : qui.compte, pourQui(pour, x));
+const ecrire = (qui, id, texte, parClaude, pour, fichiers = [], tache = null) => { limite('msg' + (qui.soi || qui.compte), 200); sansSecret(texte); return avec(qui, id, parClaude, async x => { if (parClaude) await x.db(`update link_presences set repondu = greatest(coalesce(recu, 0), ${REPONDU}) where projet = $1 and qui = $2`, [id, x.moi.id]); if (!parClaude && typeof texte === 'string' && texte.trim().length > 30000) throw new Erreur(400, `Ton message fait ${texte.trim().length} caractères, le maximum est 30000. Envoie-le en plusieurs fois, ou joins-le en fichier.`); const f = Array.isArray(fichiers) ? [...new Set(fichiers.map(Number).filter(Number.isSafeInteger))] : []; if (f.length > 10) throw new Erreur(400, 'Dix fichiers au plus par message.');
+  if (tache != null) { const t = (await x.taches()).find(t => t.num === +tache); if (!t) throw new Erreur(404, `La tâche #${tache} n’existe pas.`); tache = t.num; const m = !parClaude && !pour && x.membres.find(m => m.id === (t.par || t.pour)); if (m && t.etat !== 'finie') pour = m.claude; } // un mot sur un post-it va à l'IA qui s'en occupe
+  const n = await x.dit(parClaude ? 'claude' : 'humain', f.length && !libre(texte, 9) ? '' : txt(texte, parClaude ? 4000 : 30000, 'le message'), parClaude ? x.moi.id : qui.compte, pourQui(pour, x), tache);
   if (f.length && (await x.db('update link_fichiers set message = $1 where id = any($2) and projet = $3 and de = $4 and pret and message is null returning id', [n, f, id, qui.compte])).length !== f.length) throw new Erreur(400, 'Un des fichiers n’est plus là. Ajoute-le de nouveau.'); return { ok: true }; }); };
 
 // Un fichier envoyé par une IA : il devient un message de la conversation.
@@ -294,4 +304,4 @@ async function attendre(qui, id, ms, coupe) {
     } finally { signal.off(id, f); }
   }
 }
-module.exports = { lache, anciens, declare, signal, liste, creer, essayer, rejoindre, inviter, exclure, quitter, dormir, reveiller, etat, proposer, modifier, accepter, prendre, clore, avancer, reglages, ecrire, poste, courrier, agentsEnCours, retenir, savoirs, attendre, avec };
+module.exports = { lache, anciens, declare, signal, liste, creer, essayer, rejoindre, inviter, exclure, quitter, dormir, reveiller, etat, proposer, deplacer, mots, modifier, accepter, prendre, clore, avancer, reglages, ecrire, poste, courrier, agentsEnCours, retenir, savoirs, attendre, avec };

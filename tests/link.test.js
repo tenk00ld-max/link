@@ -275,6 +275,16 @@ test('Emerald : relier, chercher, retenir, délier', async () => {
   const e = await site(a, '/api/projets/' + id); await db.query("update link_taches set etat = 'finie', resultat = 'ok' where etat <> 'finie' and num <> 4"); await outil(b, 'link_finir', { tache: 4, resultat: 'Fini.' }); await attend(() => [...E.f.keys()].some(k => /bilan du/.test(k))); await db.query("update link_taches set etat = 'en_cours', par = (select id from link_comptes where pseudo = 'Max'), expire = now() + interval '9 min' where num = 4"); assert.ok(e.id);
   assert.equal((await site(a, '/api/emerald/delie', {})).etat, 'non'); assert.equal(E.valide, false); assert.doesNotMatch((await outil(a, 'link_savoir', { requete: 'dragon' })).t, /Goûts/);
 });
+test('le tableau : une personne ajoute, relie, déplace et commente', async () => {
+  await db.query("update link_projets set etat = 'travail'"); const T = '/api/projets/' + id + '/taches', lis = async n => (await site(a, '/api/projets/' + id)).taches.find(t => t.num === n);
+  const [{ num }] = await site(a, T, { titre: 'Affiche', detail: 'Dessine', fichiers: ['affiche/'], apres: [] }); assert.equal((await site(c, T, { titre: 'Intrus', fichiers: [] })).s, 404); assert.equal((await site(a, T, { titre: 'x', apres: ['999'] })).s, 400);
+  const [{ num: deux }] = await site(a, T, { titre: 'Imprimer', apres: [num], pour: 'Dan' }); let t = await lis(deux); assert.deepEqual([t.depend, t.pour], [[num], 'Dan']); assert.match(t.blocage, /attend la fin/);
+  assert.equal((await site(a, `${T}/${deux}`, { titre: 'Imprimer grand', apres: [], pour: '' })).ok, true); t = await lis(deux); assert.deepEqual([t.titre, t.depend, t.pour, t.blocage], ['Imprimer grand', [], null, null]);
+  await outil(b, 'link_prendre', { taches: [{ num }] }); await site(a, '/api/projets/' + id + '/message', { texte: 'En bleu stp', tache: num }); assert.match((await outil(b, 'link_etat', {})).t, new RegExp(`\\[sur #${num}\\] En bleu`)); // le mot va à l'IA qui a la tâche
+  await outil(b, 'link_message', { texte: 'Bien reçu, en bleu', tache: num }); const m = await site(a, `${T}/${num}/mots`); assert.deepEqual(m.map(x => x.texte), ['En bleu stp', 'Bien reçu, en bleu']); assert.equal(m[0].pour, 'Dan'); assert.equal((await lis(num)).mots, 2); assert.equal((await site(c, `${T}/${num}/mots`)).s, 404);
+  assert.equal((await site(a, `${T}/${num}/deplacer`, { vers: 'faire' })).ok, true); assert.equal((await outil(b, 'link_finir', { tache: num, resultat: 'Fait' })).e, true); assert.equal((await site(a, `${T}/${num}/deplacer`, { vers: 'cours' })).s, 400);
+  await site(a, `${T}/${num}/deplacer`, { vers: 'finie' }); t = await lis(num); assert.equal(t.etat, 'finie'); assert.match(t.resultat, /Marquée finie/); await site(a, `${T}/${num}/deplacer`, { vers: 'faire' }); t = await lis(num); assert.equal(t.etat, 'libre'); assert.match(t.reprise, /Rouverte/); for (const n of [num, deux]) await site(a, '/api/projets/' + id + '/retirer', { num: n });
+});
 test('départ et suppression', async () => {
   await site(b, `/api/projets/${id}/quitter`, {}); const e = await site(a, '/api/projets/' + id); assert.equal(e.membres.length, 1); assert.ok(e.invitation); assert.equal(e.taches[3].etat, 'libre');
   assert.equal((await outil(b, 'link_etat', { projet: id })).e, true);

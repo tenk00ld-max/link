@@ -10,8 +10,12 @@ r.post('/api/projets/rejoindre', async (req, res) => res.json(await P.rejoindre(
 r.get('/api/projets/:id', async (req, res) => res.json(await P.etat(req.s, req.params.id, false, false)));
 r.get('/api/projets/:id/anciens', async (req, res) => res.json(await P.anciens(req.s, req.params.id, +req.query.avant)));
 r.post('/api/projets/:id/accepter', async (req, res) => res.json(await P.accepter(req.s, req.params.id, req.body.plan)));
-r.post('/api/projets/:id/message', async (req, res) => res.json(await P.ecrire(req.s, req.params.id, req.body.texte, false, req.body.pour, req.body.fichiers)));
+r.post('/api/projets/:id/message', async (req, res) => res.json(await P.ecrire(req.s, req.params.id, req.body.texte, false, req.body.pour, req.body.fichiers, req.body.tache)));
 r.post('/api/projets/:id/retirer', async (req, res) => res.json(await P.modifier(req.s, req.params.id, +req.body.num, { supprimer: true }, false)));
+r.post('/api/projets/:id/taches', async (req, res) => res.json(await P.proposer(req.s, req.params.id, [req.body], false)));
+r.post('/api/projets/:id/taches/:num', async (req, res) => { const { titre, detail, fichiers, apres, pour } = req.body; res.json(await P.modifier(req.s, req.params.id, +req.params.num, { titre, detail, fichiers, apres, pour }, false)); });
+r.post('/api/projets/:id/taches/:num/deplacer', async (req, res) => res.json(await P.deplacer(req.s, req.params.id, +req.params.num, req.body.vers)));
+r.get('/api/projets/:id/taches/:num/mots', async (req, res) => res.json(await P.mots(req.s, req.params.id, +req.params.num)));
 r.post('/api/projets/:id/reglages', async (req, res) => res.json(await P.reglages(req.s, req.params.id, req.body)));
 r.post('/api/projets/:id/invitation', async (req, res) => res.json(await P.inviter(req.s, req.params.id, req.body.ouvre === true)));
 r.post('/api/projets/:id/exclure', async (req, res) => res.json(await P.exclure(req.s, req.params.id, req.body.pseudo)));

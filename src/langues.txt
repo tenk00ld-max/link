@@ -653,7 +653,6 @@ vue hier|seen yesterday|vista ayer
 vue il y a {0} min|seen {0} min ago|vista hace {0} min
 vue il y a {0} h|seen {0} h ago|vista hace {0} h
 vue il y a {0} jours|seen {0} days ago|vista hace {0} días
-Débrancher {0} ? Ses tâches en cours seront de nouveau libres.|Disconnect {0}? Its tasks in progress will be free again.|¿Desconectar {0}? Sus tareas en curso volverán a estar libres.
 Supprimer {0} ? Elle quittera tous tes projets.|Delete {0}? It will leave all your projects.|¿Eliminar {0}? Dejará todos tus proyectos.
 Elle s’appelle maintenant {0}|It is now called {0}|Ahora se llama {0}
 {0} est débranchée|{0} is disconnected|{0} está desconectada
@@ -673,8 +672,8 @@ Tâches|Tasks|Tareas
 Derniers messages|Latest messages|Últimos mensajes
 Plein écran|Full screen|Pantalla completa
 À faire|To do|Por hacer
-Le bureau en 3D : chaque IA à sa table. Les mêmes informations sont dans les cartes plus bas.|The 3D office: each AI at its desk. The same information is in the cards below.|La oficina en 3D: cada IA en su mesa. La misma información está en las tarjetas de abajo.
-Le bureau en 3D ne peut pas s’afficher sur cet appareil. Tout est dans les cartes.|The 3D office can’t be shown on this device. Everything is in the cards.|La oficina en 3D no se puede mostrar en este dispositivo. Todo está en las tarjetas.
+Le bureau en pixels : chaque IA à sa table. Les mêmes informations sont dans les cartes plus bas.|The pixel office: each AI at its desk. The same information is in the cards below.|La oficina en píxeles: cada IA en su mesa. La misma información está en las tarjetas de abajo.
+Le bureau ne peut pas s’afficher sur cet appareil. Tout est dans les cartes.|The office can’t be shown on this device. Everything is in the cards.|La oficina no se puede mostrar en este dispositivo. Todo está en las tarjetas.
 Ajouter une IA ou inviter quelqu’un|Add an AI or invite someone|Añadir una IA o invitar a alguien
 Une nouvelle table|A new desk|Una mesa nueva
 Branche une autre de tes IA, ou invite quelqu’un avec la sienne.|Connect another of your AIs, or invite someone with theirs.|Conecta otra de tus IA o invita a alguien con la suya.
@@ -720,3 +719,51 @@ Mes réglages|My settings|Mis ajustes
 ~{0} commence|{0} starts|{0} empieza
 Retour prévu à {0}|Back at {0}|Vuelve a las {0}
 Retour prévu {0}|Back {0}|Vuelve {0}
+# Le tableau en liège
+Le tableau des tâches|The task board|El tablero de tareas
+La tâche|The task|La tarea
+Voir en étoiles|View as stars|Ver en estrellas
+Bloqué|Blocked|Bloqueado
+Nouveau post-it|New sticky note|Nueva nota
+Modifier ce post-it|Edit this note|Editar esta nota
+Punaiser|Pin it|Clavar
+Personne n’a commencé.|Nobody has started.|Nadie ha empezado.
+Rien ne bloque.|Nothing is blocked.|Nada está bloqueado.
+Rien de fini encore.|Nothing done yet.|Nada terminado aún.
+Voir les {0} autres|See the other {0}|Ver las otras {0}
+{0} mots|{0} comments|{0} comentarios
+1 mot|1 comment|1 comentario
+Fini|Done|Hecho
+Titre|Title|Título
+Quoi faire|What to do|Qué hacer
+Facultatif, séparés par des virgules. Link évite que deux IA touchent les mêmes.|Optional, separated by commas. Link keeps two AIs from touching the same ones.|Opcional, separados por comas. Link evita que dos IA toquen los mismos.
+Réservée à|Reserved for|Reservada para
+Toutes|All|Todas
+Relier un fil : à faire après|Attach a thread: to do after|Unir un hilo: hacer después de
+Changer le plan demande à tout le monde de le valider à nouveau.|Changing the plan asks everyone to approve it again.|Cambiar el plan pide a todos que lo aprueben de nuevo.
+Retirer du tableau|Remove from the board|Quitar del tablero
+Retirer ce post-it du tableau ?|Remove this note from the board?|¿Quitar esta nota del tablero?
+Marquer finie|Mark as done|Marcar como hecha
+Remettre à faire|Move back to to-do|Volver a pendiente
+Laisser un mot|Leave a comment|Dejar un comentario
+Les mots laissés|Comments|Comentarios
+C’est une IA qui commence une tâche. Ouvre le post-it pour la lui réserver.|An AI starts a task. Open the note to reserve it for one.|Una IA empieza la tarea. Abre la nota para reservársela.
+C’est une IA qui commence une tâche. Tu peux la lui réserver.|An AI starts a task. You can reserve it for one.|Una IA empieza la tarea. Puedes reservársela.
+Un post-it se bloque tout seul, quand il attend une autre tâche.|A note becomes blocked by itself when it waits for another task.|Una nota se bloquea sola cuando espera otra tarea.
+Ce post-it attend une autre tâche. Ouvre-le pour couper le fil.|This note is waiting for another task. Open it to cut the thread.|Esta nota espera otra tarea. Ábrela para cortar el hilo.
+Marquée finie par {0}.|Marked as done by {0}.|Marcada como hecha por {0}.
+{0} a marqué #{1} ({2}) comme finie.|{0} marked #{1} ({2}) as done.|{0} marcó #{1} ({2}) como hecha.
+Rouverte par {0}.|Reopened by {0}.|Reabierta por {0}.
+Résultat précédent : {0}|Previous result: {0}|Resultado anterior: {0}
+Remise à faire par {0}.|Moved back to to-do by {0}.|Devuelta a pendiente por {0}.
+{0} a remis #{1} ({2}) à faire.|{0} moved #{1} ({2}) back to to-do.|{0} devolvió #{1} ({2}) a pendiente.
+{0} ne l’a plus.|{0} no longer has it.|{0} ya no la tiene.
+Toute l’équipe|Whole team|Todo el equipo
+Reprendre cette tâche à {0} ?|Take this task back from {0}?|¿Quitarle esta tarea a {0}?
+Son travail en cours pourrait être perdu.|Its work in progress could be lost.|Su trabajo en curso podría perderse.
+{0} y travaille encore.|{0} is still working on it.|{0} sigue trabajando en ella.
+Marquer cette tâche comme finie ?|Mark this task as done?|¿Marcar esta tarea como hecha?
+Débrancher {0} ?|Disconnect {0}?|¿Desconectar {0}?
+Ses tâches en cours seront de nouveau libres.|Its current tasks will be free again.|Sus tareas en curso quedarán libres.
+Supprimer {0} ?|Delete {0}?|¿Eliminar {0}?
+Elle quittera tous tes projets.|It will leave all your projects.|Saldrá de todos tus proyectos.

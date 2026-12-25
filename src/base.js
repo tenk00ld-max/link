@@ -70,7 +70,8 @@ do $$ begin
     alter table link_taches drop constraint link_taches_par_fkey, drop constraint link_taches_pour_fkey, add constraint link_taches_par_fkey foreign key (par) references link_ias on delete set null, add constraint link_taches_pour_fkey foreign key (pour) references link_ias on delete set null;
     alter table link_messages drop constraint link_messages_de_fkey, drop constraint link_messages_pour_fkey, add constraint link_messages_pour_fkey foreign key (pour) references link_ias on delete set null;
   end if;
-end $$;`;
+end $$;
+alter table link_messages add column if not exists tache int;`;
 async function prepare() { // la base gratuite peut dormir : on insiste un peu
   for (let i = 1; ; i++) try { await pool.query(TABLES); return; } catch (e) { if (i >= 6) throw e; console.error('Base pas encore prête : ' + e.message); await new Promise(r => setTimeout(r, i * 2000)); }
 }
