@@ -22,7 +22,7 @@
     f.addEventListener('input', () => f.classList.add('change')); envoi(f, async d => { await api(U + '/droits', { ia: m.claude, interdits: Object.keys(DROITS).filter(k => !f[k].checked), zones: d.zones.split(',').map(s => s.trim()).filter(Boolean) }); f.classList.remove('change'); await charge(); }); return f;
   }
   /* ---------- L'historique ---------- */
-  const H = $('#volethisto'), SORTES = [['', 'Tout'], ['taches', 'Tâches'], ['plan', 'Plan'], ['ia', 'IA'], ['equipe', 'Équipe'], ['droits', 'Droits et refus']]; let lignes = [], sorte = '', acteur = '', encore = false, demande = 0;
+  const H = $('#volethisto'), SORTES = [['', 'Tout'], ['taches', 'Tâches'], ['plan', 'Plan'], ['ia', 'IA'], ['equipe', 'Équipe'], ['memoire', 'Mémoire'], ['droits', 'Droits et refus']]; let lignes = [], sorte = '', acteur = '', encore = false, demande = 0;
   const chips = (nom, l, val, change) => el('div', { className: 'filtres', role: 'group', ariaLabel: nom }, ...l.map(([v, t, sien]) => el('button', { type: 'button', className: 'filtre', ariaPressed: String(v === val), textContent: t, translate: !sien, onclick: () => change(v) })));
   async function lis(suite) {
     const n = ++demande; try { const r = await api(`${U}/historique?${new URLSearchParams({ sorte, qui: acteur, ...(suite && lignes.length && { avant: lignes.at(-1).id }) })}`); if (n !== demande) return; lignes = suite ? [...lignes, ...r.lignes] : r.lignes; encore = r.encore; dessineH(); } catch (e) { avis(e.message); }

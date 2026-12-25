@@ -167,7 +167,6 @@ Un agent par tâche, en parallèle. Plus rapide, mais utilise plus vite ton forf
 Travailler en continu jusqu’à la dernière tâche.|Keep working until the last task.|Trabajar sin parar hasta la última tarea.
 Toujours valider le plan. Les autres peuvent alors lancer le travail sans t’attendre.|Always approve the plan. Others can then start the work without waiting for you.|Aprobar siempre el plan. Así los demás pueden empezar sin esperarte.
 Terminé|Done|Terminado
-Ce qu’ils ont retenu|What they remembered|Lo que han recordado
 Jour|Day|Día
 Heure de retour|Return time|Hora de vuelta
 Tu ne connais pas l’heure ? Laisse-la vide.|Don’t know the time? Leave it empty.|¿No sabes la hora? Déjala vacía.
@@ -411,8 +410,6 @@ Aucune tâche|No tasks|Ninguna tarea
 {0} n’a pas encore proposé de tâches.|{0} hasn’t suggested any tasks yet.|{0} aún no ha propuesto tareas.
 Toutes les tâches sont prises ou finies.|All tasks are taken or done.|Todas las tareas están tomadas o terminadas.
 Suivre {0}|Follow {0}|Seguir a {0}
-{0} notes|{0} notes|{0} notas
-1 note|1 note|1 nota
 La conversation s’affichera ici.|The conversation will appear here.|La conversación aparecerá aquí.
 Rien de terminé pour l’instant.|Nothing finished yet.|Nada terminado por ahora.
 Retirer {0} du projet ?|Remove {0} from the project?|¿Quitar a {0} del proyecto?
@@ -880,3 +877,50 @@ Leur contenu est chiffré : ce service ne peut pas le lire.|Their content is enc
 Te déconnecter les arrête.|Signing out stops them.|Cerrar sesión las detiene.
 Les notifications|Notifications|Notificaciones
 Notifications|Notifications|Notificaciones
+Mémoire|Memory|Memoria
+Ce que tes IA savent du projet.|What your AIs know about the project.|Lo que tus IA saben del proyecto.
+Elles y ajoutent ce qu’elles apprennent, et tu peux tout corriger.|They add what they learn, and you can correct anything.|Añaden lo que aprenden, y puedes corregirlo todo.
+Ajouter une fiche|Add a note|Añadir una ficha
+La fiche|The note|La ficha
+L’essentiel|The essentials|Lo esencial
+Chaque IA le lit en entier en arrivant.|Every AI reads it in full when it arrives.|Cada IA lo lee entero al llegar.
+Décisions|Decisions|Decisiones
+Un choix déjà fait, et pourquoi.|A choice already made, and why.|Una elección ya hecha, y por qué.
+Architecture|Architecture|Arquitectura
+Comment le projet est construit.|How the project is built.|Cómo está construido el proyecto.
+Règles|Rules|Reglas
+Ce que tout le monde doit suivre.|What everyone must follow.|Lo que todos deben seguir.
+Pièges|Pitfalls|Trampas
+Un problème déjà vu, et sa solution.|A problem already seen, and its solution.|Un problema ya visto, y su solución.
+Notes|Notes|Notas
+Le reste.|Everything else.|Lo demás.
+Par {0}, le {1} de {2}|By {0}, {2}’s {1}|Por {0}, el {1} de {2}
+Par {0}, l’IA de {1}|By {0}, {1}’s AI|Por {0}, la IA de {1}
+Pas encore écrit.|Not written yet.|Aún sin escribir.
+C’est la fiche que chaque nouvelle IA lit en premier : ce qu’est le projet, comment le lancer, les règles à suivre.|It’s the note every new AI reads first: what the project is, how to run it, the rules to follow.|Es la ficha que cada IA nueva lee primero: qué es el proyecto, cómo lanzarlo, las reglas que seguir.
+Tes IA l’écriront en travaillant, ou tu peux commencer.|Your AIs will write it as they work, or you can start.|Tus IA la escribirán al trabajar, o puedes empezar tú.
+Écrire l’essentiel|Write the essentials|Escribir lo esencial
+Aucune fiche ne correspond.|No matching note.|Ninguna ficha coincide.
+Fermer sans enregistrer ?|Close without saving?|¿Cerrar sin guardar?
+Ton texte sera perdu.|Your text will be lost.|Tu texto se perderá.
+Genre|Type|Tipo
+Texte|Text|Texto
+Retirer la fiche|Remove note|Quitar la ficha
+Retirer « {0} » ?|Remove “{0}”?|¿Quitar «{0}»?
+Les IA ne la liront plus, et ses anciennes versions seront perdues.|AIs will no longer read it, and its older versions will be lost.|Las IA ya no la leerán, y sus versiones anteriores se perderán.
+Nouvelle fiche|New note|Nueva ficha
+Modifier la fiche|Edit note|Editar la ficha
+Reprendre cette version|Bring back this version|Recuperar esta versión
+Version reprise.|Version brought back.|Versión recuperada.
+Enregistre pour la garder.|Save to keep it.|Guarda para conservarla.
+Anciennes versions|Older versions|Versiones anteriores
+Cette fiche a changé pendant que tu écrivais.|This note changed while you were writing.|Esta ficha cambió mientras escribías.
+Copie ton texte, ferme, puis rouvre-la.|Copy your text, close, then open it again.|Copia tu texto, cierra y vuelve a abrirla.
+Cette fiche n’existe plus.|This note no longer exists.|Esta ficha ya no existe.
+Une fiche porte déjà ce titre.|A note already has this title.|Ya hay una ficha con este título.
+La mémoire de ce projet a déjà 200 fiches.|This project’s memory already has 200 notes.|La memoria de este proyecto ya tiene 200 fichas.
+Complète une fiche existante.|Add to an existing note.|Completa una ficha existente.
+{0} a réécrit « {1} ».|{0} rewrote “{1}”.|{0} reescribió «{1}».
+{0} a ajouté « {1} » dans la mémoire du projet.|{0} added “{1}” to the project memory.|{0} añadió «{1}» a la memoria del proyecto.
+{0} a modifié « {1} » dans la mémoire du projet.|{0} edited “{1}” in the project memory.|{0} modificó «{1}» en la memoria del proyecto.
+{0} a retiré « {1} » de la mémoire du projet.|{0} removed “{1}” from the project memory.|{0} quitó «{1}» de la memoria del proyecto.

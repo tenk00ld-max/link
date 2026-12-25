@@ -80,6 +80,13 @@ update link_membres m set role = 'responsable' where not exists (select 1 from l
 alter table link_presences add column if not exists interdits text[] not null default '{}';
 alter table link_presences add column if not exists zones text[] not null default '{}';
 alter table link_comptes add column if not exists muets text[] not null default '{}';
+-- La mémoire du projet : des fiches rangées par genre, et leurs anciennes versions.
+alter table link_savoirs add column if not exists sorte text not null default 'note';
+alter table link_savoirs add column if not exists maj timestamptz not null default now();
+alter table link_savoirs add column if not exists v int not null default 1;
+create table if not exists link_versions (id bigint generated always as identity primary key, savoir bigint not null references link_savoirs on delete cascade, titre text not null, texte text not null, sorte text not null, auteur text not null, cree timestamptz not null);
+create index if not exists link_versions_savoir on link_versions (savoir, id);
+alter table link_envois add column if not exists ancien text;
 create table if not exists link_cles (nom text primary key, valeur jsonb not null);
 create table if not exists link_alertes (id bigint generated always as identity primary key, compte uuid not null references link_comptes on delete cascade, projet uuid not null references link_projets on delete cascade, genre text not null, texte text not null, extrait text not null default '', page text not null default 'bureau', vue boolean not null default false, cree timestamptz not null default now());
 create index if not exists link_alertes_compte on link_alertes (compte, cree);

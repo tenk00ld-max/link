@@ -38,10 +38,15 @@ async function avec(qui, id, parClaude, f, lit = false) {
       exige(droit) { if (parClaude && moi.interdits.includes(droit)) { refuses.push([moi.claude, `Refusé à ${moi.claude} : elle ne peut pas ${DROITS[droit]}.`]); throw new Erreur(403, `Un responsable du projet ne te laisse pas ${DROITS[droit]}. Dis-le à ta personne si c’est nécessaire.`); } }, refuses,
       remue() { bouge = true; },
       async reveille(m = moi) { if (!m.dort) return; await db('update link_presences set dort = null, motif = null, reveil = null where projet = $1 and qui = $2', [id, m.id]); if (m.motif === 'credit') leve = m.id; m.dort = m.motif = m.reveil = null; await deLIA(x, m, () => x.dit('evenement', `${m.claude} est de retour.`)); },
-      async retient(titre, texte, auteur) { // gardé dans le projet, et envoyé au coffre Emerald de chacun s'il en a relié un
-        const [d] = await db('select id, texte from link_savoirs where projet = $1 and lower(titre) = lower($2)', [id, titre]); if (d?.texte.includes(texte)) return;
-        if (d) await db('update link_savoirs set texte = $2 where id = $1', [d.id, (d.texte + '\n\n' + texte).slice(-12000)]); else await db('insert into link_savoirs (projet, titre, texte, auteur) values ($1, $2, $3, $4)', [id, titre, texte, auteur]);
-        await db('insert into link_envois (compte, projet, titre, texte, auteur) select e.compte, $2, $3, $4, $5 from link_emerald e join link_membres m on m.compte = e.compte where m.projet = $1 and e.jeton is not null', [id, p.nom, titre, texte, auteur]); livrer = personnes.map(m => m.compte);
+      // Gardé dans le projet, et envoyé au coffre Emerald de chacun s'il en a relié un. « entier » : le texte remplace l'ancien au lieu de s'y ajouter.
+      async retient({ titre, texte, auteur, sorte, entier = false, fiche = null }) {
+        const [d] = fiche ? [fiche] : await db('select * from link_savoirs where projet = $1 and lower(titre) = lower($2)', [id, titre]); sorte ||= d?.sorte || 'note'; let ancien = null;
+        if (d) {
+          const t = entier ? texte : d.texte.includes(texte) ? d.texte : (d.texte + '\n\n' + texte).slice(-12000); if (t === d.texte && sorte === d.sorte && titre === d.titre) return false; if (entier) ancien = d.texte;
+          await db('insert into link_versions (savoir, titre, texte, sorte, auteur, cree) values ($1, $2, $3, $4, $5, $6)', [d.id, d.titre, d.texte, d.sorte, d.auteur, d.maj]); await db('delete from link_versions where savoir = $1 and id not in (select id from link_versions where savoir = $1 order by id desc limit 20)', [d.id]);
+          await db('update link_savoirs set titre = $2, texte = $3, sorte = $4, auteur = $5, maj = now(), v = v + 1 where id = $1', [d.id, titre, t, sorte, auteur]); if (t === d.texte) return true;
+        } else { if ((await db('select count(*)::int n from link_savoirs where projet = $1', [id]))[0].n >= 200) throw new Erreur(400, 'La mémoire de ce projet a déjà 200 fiches. Complète une fiche existante.'); await db('insert into link_savoirs (projet, titre, texte, auteur, sorte) values ($1, $2, $3, $4, $5)', [id, titre, texte, auteur, sorte]); }
+        await db('insert into link_envois (compte, projet, titre, texte, auteur, ancien) select e.compte, $2, $3, $4, $5, $6 from link_emerald e join link_membres m on m.compte = e.compte where m.projet = $1 and e.jeton is not null', [id, p.nom, titre, texte, auteur, ancien]); livrer = personnes.map(m => m.compte); return true;
       }, taches: () => db('select * from link_taches where projet = $1 order by num', [id]) };
     if (arrive) await x.dit('evenement', `${moi.claude}, ${leIA(moi.ia)} de ${perso.pseudo}, a rejoint le projet.`);
     if (parClaude) {
@@ -149,7 +154,7 @@ const droits = (qui, id, d) => avec(qui, id, false, async x => {
   await x.db('update link_presences set interdits = $3, zones = $4 where projet = $1 and qui = $2', [id, m.id, interdits, zones]); Object.assign(m, { interdits, zones }); const l = await reprends(x, id, m); x.sorte = 'droits';
   await x.dit('evenement', `${x.perso.pseudo} a changé les droits de ${m.claude}.${interdits.length ? ` Elle ne peut pas ${interdits.map(k => DROITS[k]).join(', ni ')}.` : zones.length ? '' : ' Elle peut tout faire.'}${zones.length ? ` Ses dossiers : ${zones.join(', ')}.` : ''}${l.length ? ` De nouveau à faire : ${l.map(t => '#' + t.num).join(', ')}.` : ''}`); return { ok: true };
 });
-const SORTES = ['taches', 'plan', 'ia', 'equipe', 'droits'];
+const SORTES = ['taches', 'plan', 'ia', 'equipe', 'droits', 'memoire'];
 const historique = (qui, id, d) => avec(qui, id, false, async x => {
   const l = await x.db("select id::int, texte, sorte, acteur, cree from link_messages where projet = $1 and genre in ('evenement', 'debut', 'journal') and ($2::bigint is null or id < $2) and ($3::text is null or sorte = $3) and ($4::text is null or acteur = $4) order by id desc limit 61", [id, /^\d{1,15}$/.test(d.avant) ? d.avant : null, SORTES.includes(d.sorte) ? d.sorte : null, typeof d.qui === 'string' && d.qui ? d.qui : null]);
   return { lignes: l.slice(0, 60), encore: l.length > 60 };
@@ -194,7 +199,7 @@ async function etat(qui, id, parClaude, lit) {
       personnes: x.personnes.map(o => ({ pseudo: o.pseudo, photo: o.photo, moi: o === x.perso, role: o.role, accord: o.role === 'lecteur' || o.accord || o.auto, auto: o.auto })),
       membres: x.membres.filter(m => m.role !== 'lecteur' || m.compte === qui.compte).map(m => ({ claude: m.claude, role: m.role, interdits: m.interdits, zones: m.zones, ia: m.ia, modele: m.modele, pseudo: m.pseudo, moi: parClaude ? m === x.moi : m.compte === qui.compte, photo: m.photo, accord: m.accord || m.auto, auto: m.auto, agents: m.agents, continu: m.continu, vu: m.vu && m.depuis, dort: m.dort ? { motif: m.motif, reveil: m.reveil } : null })),
       taches: taches.map(t => ({ num: t.num, mots: mots.get(t.num) || 0, titre: t.titre, detail: t.detail, fichiers: t.fichiers, depend: t.depend, etat: t.etat, agent: t.agent, etape: t.etape, resultat: t.resultat, reprise: t.reprise, par: t.par && x.nom(t.par), pour: t.pour && x.nom(t.pour), amoi: x.a(t.par), pourmoi: x.a(t.pour), ...(parClaude && t.etat === 'libre' && refus(x.moi, t) && { interdite: true }), blocage: t.etat === 'libre' ? blocage(t, taches, x) : null })),
-      savoirs: await x.db(`select titre, auteur${parClaude ? '' : ', texte'} from link_savoirs where projet = $1 order by id desc limit 200`, [id]),
+      memoire: (await x.db("select count(*)::int as n, coalesce(sum(v), 0)::int as v, max(id)::int as der, bool_or(sorte = 'essentiel') as essentiel from link_savoirs where projet = $1", [id]))[0],
       messages: msgs.map(m => message(m, x)) };
     if (lit && msgs.length) await x.db('update link_presences set lu = $3 where projet = $1 and qui = $2', [id, x.moi.id, msgs.at(-1).id]);
     return r;
@@ -296,7 +301,7 @@ const clore = (qui, id, num, fini, mot) => avec(qui, id, true, async x => {
   if (!reste) { // dernière tâche : le bilan se range tout seul
     await toutFini(x);
     const l = [...taches.filter(o => o.num !== num), { ...t, resultat: libre(mot, 3000) }].sort((a, b) => a.num - b.num).map(o => `- ${o.titre} : ${libre(o.resultat, 400).replace(/\s+/g, ' ')}`).filter(s => !secretDans(s));
-    await x.retient(`${x.p.nom.slice(0, 40)} - bilan du ${new Date().toISOString().slice(0, 10)}`, `${x.membres.map(m => `${m.claude} (${m.pseudo})`).join(', ')} ont fini les ${taches.length} tâches.${x.p.depot && !secretDans(x.p.depot) ? '\nDépôt : ' + x.p.depot : ''}\n\n${l.join('\n')}`.slice(0, 11000), 'Link');
+    await x.retient({ auteur: 'Link', titre: `${x.p.nom.slice(0, 40)} - bilan du ${new Date().toISOString().slice(0, 10)}`, texte: `${x.membres.map(m => `${m.claude} (${m.pseudo})`).join(', ')} ont fini les ${taches.length} tâches.${x.p.depot && !secretDans(x.p.depot) ? '\nDépôt : ' + x.p.depot : ''}\n\n${l.join('\n')}`.slice(0, 11000) });
   }
   return { reste };
 });
@@ -331,10 +336,23 @@ const ecrire = (qui, id, texte, parClaude, pour, fichiers = [], tache = null) =>
 // Un fichier envoyé par une IA : il devient un message de la conversation.
 const poste = (qui, id, fichier, pour) => avec(qui, id, true, async x => { x.exige('fichiers'); const n = await x.dit('claude', '', x.moi.id, pourQui(pour, x)); await x.db('update link_fichiers set message = $1 where id = $2 and projet = $3', [n, fichier, id]); });
 
-/* ---------- Le savoir commun du projet ---------- */
-const retenir = (qui, id, d) => { limite('ret' + qui.compte, 60); const titre = txt(d.titre, 80, 'le titre').replace(/\s+/g, ' '), texte = txt(d.texte, 4000, 'le texte'), sec = secretDans(titre + '\n' + texte); if (sec) throw new Erreur(400, `Refusé : le texte contient ${sec}. Note où le trouver, jamais sa valeur.`);
-  return avec(qui, id, true, async x => { x.sorte = 'ia'; x.exige('notes'); const [{ n }] = await x.db('select count(*)::int n from link_savoirs where projet = $1', [id]); if (n >= 200) throw new Erreur(400, 'Ce projet a déjà 200 savoirs. Complète un titre existant.'); await x.retient(titre, texte, `${x.moi.claude}, ${leIA(x.moi.ia)} de ${x.moi.pseudo}`); await x.dit('debut', `${x.moi.claude} a retenu « ${titre} ».`, x.moi.id); return { ok: true }; }); };
-const savoirs = (qui, id) => avec(qui, id, true, x => x.db('select titre, texte, auteur from link_savoirs where projet = $1 order by id desc', [id]), true);
+/* ---------- La mémoire du projet ---------- */
+// « essentiel » : lu en entier par chaque IA qui arrive. Les autres se cherchent, ou arrivent avec une tâche qu'elles concernent.
+const SORTES_FICHE = { essentiel: 'l’essentiel', decision: 'décision', architecture: 'architecture', regle: 'règle', piege: 'piège', note: 'note' };
+const fiche = (d, max) => { const titre = txt(d.titre, 80, 'le titre').replace(/\s+/g, ' '), texte = txt(d.texte, max, 'le texte'), sec = secretDans(titre + '\n' + texte); if (sec) throw new Erreur(400, `Refusé : le texte contient ${sec}. Note où le trouver, jamais sa valeur.`); if (d.sorte != null && !Object.hasOwn(SORTES_FICHE, d.sorte)) throw new Erreur(400, `Genre de fiche inconnu. Choisis parmi : ${Object.keys(SORTES_FICHE).join(', ')}.`); return { titre, texte, sorte: d.sorte || null }; };
+const retenir = (qui, id, d) => { limite('ret' + qui.compte, 60); const f = fiche(d, 4000);
+  return avec(qui, id, true, async x => { x.sorte = 'memoire'; x.exige('notes'); if (await x.retient({ ...f, entier: d.remplace === true, auteur: `${x.moi.claude}, ${leIA(x.moi.ia)} de ${x.moi.pseudo}` })) await x.dit('debut', `${x.moi.claude} a ${d.remplace === true ? 'réécrit' : 'retenu'} « ${f.titre} ».`, x.moi.id); return { ok: true }; }); };
+const COLF = 'id::int, titre, texte, sorte, auteur, maj, v';
+const savoirs = (qui, id) => avec(qui, id, true, x => x.db(`select ${COLF} from link_savoirs where projet = $1 order by maj desc, id desc`, [id]), true);
+const memoire = (qui, id) => avec(qui, id, false, x => x.db(`select ${COLF}, (select count(*)::int from link_versions where savoir = s.id) as versions from link_savoirs s where projet = $1 order by maj desc, id desc`, [id]), true);
+const laFiche = async (x, id, n) => { const [f] = Number.isSafeInteger(n) ? await x.db('select * from link_savoirs where id = $1 and projet = $2', [n, id]) : []; if (!f) throw new Erreur(404, 'Cette fiche n’existe plus.'); return f; };
+const versions = (qui, id, n) => avec(qui, id, false, async x => { await laFiche(x, id, n); return x.db('select id::int, titre, texte, sorte, auteur, cree from link_versions where savoir = $1 order by id desc', [n]); }, true);
+// Depuis le site : une personne ajoute une fiche, ou en réécrit une. « v » évite d'effacer ce qu'une IA vient d'y ajouter.
+const ecrisFiche = (qui, id, d) => { limite('ret' + qui.compte, 60); const f = fiche(d, 12000);
+  return avec(qui, id, false, async x => { x.sorte = 'memoire'; const la = d.id != null ? await laFiche(x, id, d.id) : null; if (la && la.v !== d.v) throw new Erreur(409, 'Cette fiche a changé pendant que tu écrivais. Copie ton texte, ferme, puis rouvre-la.');
+    if ((await x.db('select 1 from link_savoirs where projet = $1 and lower(titre) = lower($2) and id is distinct from $3', [id, f.titre, la?.id ?? null])).length) throw new Erreur(400, 'Une fiche porte déjà ce titre.', { champ: 'titre' });
+    if (await x.retient({ ...f, entier: true, fiche: la, auteur: x.perso.pseudo })) await x.dit('evenement', `${x.perso.pseudo} a ${la ? 'modifié' : 'ajouté'} « ${f.titre} » dans la mémoire du projet.`); return (await x.db(`select ${COLF} from link_savoirs where projet = $1 and lower(titre) = lower($2)`, [id, f.titre]))[0]; }); };
+const retireFiche = (qui, id, n) => avec(qui, id, false, async x => { x.sorte = 'memoire'; const f = await laFiche(x, id, n); await x.db('delete from link_savoirs where id = $1', [n]); await x.dit('evenement', `${x.perso.pseudo} a retiré « ${f.titre} » de la mémoire du projet.`); return { ok: true }; });
 
 /* ---------- Attendre du nouveau : la réponse part dès que l'autre bouge ---------- */
 const nouveautes = (qui, id) => avec(qui, id, true, async x => {
@@ -355,4 +373,4 @@ async function attendre(qui, id, ms, coupe) {
     } finally { signal.off(id, f); }
   }
 }
-module.exports = { DROITS, lache, anciens, declare, signal, liste, creer, essayer, rejoindre, inviter, exclure, donneRole, droits, historique, permet, quitter, dormir, reveiller, etat, proposer, deplacer, mots, modifier, accepter, prendre, clore, avancer, reglages, ecrire, poste, courrier, agentsEnCours, retenir, savoirs, attendre, avec };
+module.exports = { DROITS, lache, anciens, declare, signal, liste, creer, essayer, rejoindre, inviter, exclure, donneRole, droits, historique, permet, quitter, dormir, reveiller, etat, proposer, deplacer, mots, modifier, accepter, prendre, clore, avancer, reglages, ecrire, poste, courrier, agentsEnCours, retenir, savoirs, memoire, versions, ecrisFiche, retireFiche, SORTES_FICHE, attendre, avec };

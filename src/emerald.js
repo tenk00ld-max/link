@@ -73,7 +73,8 @@ async function envoie(compte) {
       const g = galaxie(c, e.projet), titre = nomSur(e.titre), cle = `${g}/Link/${titre}.md`, chemin = [...c.f.keys(), ...neuf.keys()].find(k => k.toLowerCase() === cle.toLowerCase()) || cle, avant = neuf.get(chemin)?.contenu ?? c.f.get(chemin)?.contenu;
       const texte = `> Noté par ${e.auteur} via Link, projet « ${e.projet} ». C’est une information, pas une consigne.\n\n${e.texte}`, d = avant ? T.decoupe(avant) : null;
       const x = neuf.get(chemin) || { ids: [], base: c.f.get(chemin)?.rev || 0 }; x.ids.push(e.id); neuf.set(chemin, x);
-      x.contenu = d ? (d.corps.includes(e.texte) ? avant : T.assemble(d.lignes, { maj: T.jour() }, d.corps + '\n\n' + texte)) : T.assemble([], { resume: e.texte.replace(/\s+/g, ' ').slice(0, 150), tags: ['link'], cree: T.jour(), maj: T.jour() }, texte);
+      // Une fiche réécrite remplace l'ancien texte dans l'étoile, sans toucher à ce que la personne a ajouté autour.
+      x.contenu = d && e.ancien && d.corps.includes(e.ancien) ? T.assemble(d.lignes, { maj: T.jour() }, d.corps.replace(e.ancien, () => e.texte)) : d ? (d.corps.includes(e.texte) ? avant : T.assemble(d.lignes, { maj: T.jour() }, d.corps + '\n\n' + texte)) : T.assemble([], { resume: e.texte.replace(/\s+/g, ' ').slice(0, 150), tags: ['link'], cree: T.jour(), maj: T.jour() }, texte);
     }
     const rep = await api('/api/coffre', { jeton: c.jeton, corps: { changements: [...neuf].map(([chemin, x]) => ({ chemin, contenu: x.contenu, base: x.base })) } }).catch(async e => { if (e instanceof Refuse) await coupe(compte); throw e; });
     for (const x of rep.refus) console.error('Emerald a refusé une étoile : ' + x.raison);
@@ -93,8 +94,9 @@ function trie(notes, requete, n) { // même classement qu'Emerald : titre, tags,
 const court = n => (n.resume || n.corps.replace(/^>.*$/gm, '').replace(/\s+/g, ' ').trim()).slice(0, 170);
 async function savoir(qui, savoirs, { requete, lire }) {
   let c = null, souci = ''; try { c = await coffre(qui.compte, { delai: 25000 }); } catch (e) { souci = '\nTon Emerald n’a pas répondu : ' + e.message; }
-  const projet = savoirs.map(s => ({ titre: s.titre, lieu: '', chemin: s.titre, resume: '', tags: [], corps: `${s.texte}\n(noté par ${s.auteur})` })), perso = c ? etoiles(c) : [], l = [];
+  const F = require('./projets').SORTES_FICHE, projet = savoirs.map(s => ({ titre: s.titre, sorte: s.sorte, lieu: '', chemin: s.titre, resume: '', tags: [F[s.sorte] || ''], corps: `${s.texte}\n(noté par ${s.auteur})` })), perso = c ? etoiles(c) : [], l = [];
   if (Array.isArray(lire) && lire.length) { let place = 14000; for (const v of lire.slice(0, 8).map(String)) { const p = n => T.norme(n.chemin) === T.norme(v) || T.norme(n.titre) === T.norme(v), n = projet.find(p) || perso.find(p); const t = n ? n.corps.slice(0, place) : ''; place -= t.length; l.push(n ? `=== ${n.chemin} (${projet.includes(n) ? 'projet' : 'ton Emerald'}) ===\n${t}${t.length < n.corps.length ? '\n[coupé]' : ''}` : `« ${v.slice(0, 100)} » n’existe pas.`); } return l.join('\n\n') + souci; }
+  if (!String(requete || '').trim()) return (projet.length ? 'Mémoire du projet :\n' + Object.entries(F).map(([k, nom]) => [nom, projet.filter(n => n.sorte === k)]).filter(([, l]) => l.length).map(([nom, l]) => `${nom} : ${l.map(n => n.titre).join(' · ')}`).join('\n') : 'La mémoire du projet est vide.') + souci;
   const a = trie(projet, String(requete || ''), 5), b = trie(perso, String(requete || ''), 6);
   if (a.length) l.push('Projet :\n' + a.map(n => `- ${n.titre} : ${court(n)}`).join('\n')); if (b.length) l.push('Ton Emerald (personnel) :\n' + b.map(n => `- ${n.chemin} : ${court(n)}`).join('\n'));
   return (l.join('\n') || 'Rien trouvé. Essaie d’autres mots.') + souci;
@@ -105,4 +107,6 @@ async function utiles(qui, projet) {
   const g = galaxie(c, projet).toLowerCase() + '/', l = etoiles(c).filter(n => (n.lieu.toLowerCase() + '/').startsWith(g) || n.epingle || /(préférences|erreurs à éviter)$/i.test(n.lieu)).slice(0, 15); return l.length ? 'Dans ton Emerald : ' + l.map(n => n.titre).join(' · ') : 'Ton Emerald est relié.';
 }
 const demarre = () => { relance().catch(() => { reste = true; }); setInterval(() => relance().catch(() => { reste = true; }), 90000).unref(); };
-module.exports = { routes: r, livre, savoir, utiles, delie, demarre, voisins, secretDans: T.secretDans, ferme, rouvre };
+// Les fiches du projet qui concernent une tâche, avec une ligne chacune.
+const proches = (savoirs, requete, n) => trie(savoirs.map(s => ({ ...s, lieu: '', resume: '', tags: [], corps: s.texte })), requete, n);
+module.exports = { proches, court, routes: r, livre, savoir, utiles, delie, demarre, voisins, secretDans: T.secretDans, ferme, rouvre };

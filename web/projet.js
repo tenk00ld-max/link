@@ -17,7 +17,7 @@ function carte(t) {
 }
 const ouverts = new Set(); let E = null;
 /* ---------- Les quatre pages du projet ---------- */
-const PAGES = ['bureau', 'conversation', 'taches', 'projet']; let ici = null;
+const PAGES = ['bureau', 'conversation', 'taches', 'memoire', 'projet']; let ici = null;
 const enBas = () => { const f = $('#fil'); f.scrollTop = f.scrollHeight; $('#enbas').hidden = true; };
 function montrePage() {
   const v = PAGES.includes(location.hash.slice(1)) ? location.hash.slice(1) : 'bureau', change = v !== ici; ici = v; document.body.dataset.page = v; document.querySelectorAll('.page').forEach(e => e.hidden = e.dataset.page !== v); document.querySelectorAll('#onglets a').forEach(a => a.dataset.page === v ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current'));
@@ -149,7 +149,7 @@ function dessine() {
   const vues = document.querySelector('.vues'), cleVues = tous.map(m => m.claude).join('|'); if (vues.cle !== cleVues) { vues.cle = cleVues; vues.querySelectorAll('[data-vue]:not([data-vue=tout])').forEach(b => b.remove()); vues.append(...tous.map((m, i) => { const b = el('button', { className: 'puce pion ' + couleur(i), textContent: m.claude, ariaLabel: 'Suivre ' + m.claude }); b.dataset.vue = i; return b; })); vueActive(); }
   $('#direct').textContent = p.messages.filter(m => m.genre === 'evenement').at(-1)?.texte || ''; poseBureau(); if (E) E.maj(p);
   montreBilan(p.bilan);
-  $('#voletnotes').hidden = !p.savoirs.length; $('#comptenotes').textContent = p.savoirs.length > 1 ? `${p.savoirs.length} notes` : '1 note'; $('#notes').replaceChildren(...p.savoirs.map(s => el('li', {}, T('h3', '', s.titre), T('p', 'doux', s.texte), T('p', 'doux', 'Par ' + s.auteur))));
+  window.memoireDuProjet.maj();
   const fil = $('#fil'), colle = fil.scrollHeight - fil.scrollTop - fil.clientHeight < 60;
   const rang = m => m.genre === 'claude' ? tous.findIndex(o => o.claude === m.de) : tous.findIndex(o => o.pseudo === m.de);
   // On garde les messages déjà affichés : un son en cours ne se coupe pas quand la page se met à jour.
