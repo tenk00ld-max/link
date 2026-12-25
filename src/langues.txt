@@ -767,3 +767,116 @@ Débrancher {0} ?|Disconnect {0}?|¿Desconectar {0}?
 Ses tâches en cours seront de nouveau libres.|Its current tasks will be free again.|Sus tareas en curso quedarán libres.
 Supprimer {0} ?|Delete {0}?|¿Eliminar {0}?
 Elle quittera tous tes projets.|It will leave all your projects.|Saldrá de todos tus proyectos.
+# Cloche et notifications
+{0} nouvelles notifications|{0} new notifications|{0} notificaciones nuevas
+1 nouvelle notification|1 new notification|1 notificación nueva
+Rien pour l’instant.|Nothing yet.|Nada por ahora.
+Tu verras ici les messages, les plans à valider et les IA qui s’arrêtent.|You will see messages, plans to approve and AIs that stop here.|Aquí verás los mensajes, los planes por aprobar y las IA que se detienen.
+Choisir ce qui me prévient|Choose what notifies me|Elegir qué me avisa
+On m’écrit, ou une IA me répond|Someone writes to me, or an AI replies|Alguien me escribe o una IA me responde
+Un plan attend ma validation|A plan is waiting for my approval|Un plan espera mi aprobación
+Une de mes IA s’arrête|One of my AIs stops|Una de mis IA se detiene
+Toutes les tâches sont finies|All tasks are done|Todas las tareas están terminadas
+Quelqu’un arrive, ou mon rôle change|Someone joins, or my role changes|Alguien llega o mi rol cambia
+Me prévenir sur cet appareil|Notify me on this device|Avisarme en este dispositivo
+Ne plus prévenir cet appareil|Stop notifying this device|Dejar de avisar en este dispositivo
+Même quand Link est fermé.|Even when Link is closed.|Incluso con Link cerrado.
+Cet appareil te préviendra|This device will notify you|Este dispositivo te avisará
+Cet appareil ne sonnera plus|This device won’t notify you anymore|Este dispositivo ya no te avisará
+Ton navigateur a refusé.|Your browser refused.|Tu navegador lo rechazó.
+Réessaie plus tard.|Try again later.|Inténtalo más tarde.
+Sur iPhone, ajoute d’abord Link à l’écran d’accueil : bouton Partager, puis « Sur l’écran d’accueil ».|On iPhone, first add Link to your home screen: Share button, then “Add to Home Screen”.|En iPhone, añade primero Link a la pantalla de inicio: botón Compartir y luego «Añadir a pantalla de inicio».
+Ouvre-le de là pour activer les notifications.|Open it from there to turn on notifications.|Ábrelo desde ahí para activar las notificaciones.
+Ce navigateur ne sait pas recevoir de notifications.|This browser can’t receive notifications.|Este navegador no puede recibir notificaciones.
+Ce navigateur n’est pas pris en charge pour les notifications.|This browser isn’t supported for notifications.|Este navegador no es compatible con las notificaciones.
+Les notifications de Link sont bloquées dans ton navigateur.|Link’s notifications are blocked in your browser.|Las notificaciones de Link están bloqueadas en tu navegador.
+Autorise-les dans les réglages du site.|Allow them in the site settings.|Permítelas en los ajustes del sitio.
+à l’instant|just now|ahora mismo
+il y a {0} min|{0} min ago|hace {0} min
+il y a {0} h|{0} h ago|hace {0} h
+il y a {0} jours|{0} days ago|hace {0} días
+Hier|Yesterday|Ayer
+Aujourd’hui|Today|Hoy
+{0} a écrit :|{0} wrote:|{0} escribió:
+{0} t’a répondu :|{0} replied:|{0} te respondió:
+Le plan attend ta validation.|The plan is waiting for your approval.|El plan espera tu aprobación.
+Toutes les tâches sont finies.|All tasks are done.|Todas las tareas están terminadas.
+{0} a rejoint le projet.|{0} joined the project.|{0} se unió al proyecto.
+{0} s’est arrêtée : plus de crédit.|{0} stopped: out of credit.|{0} se detuvo: sin crédito.
+{0} ne donne plus de nouvelles.|{0} has gone quiet.|{0} ya no da señales.
+Relance-la pour qu’elle continue.|Start it again so it can continue.|Vuelve a lanzarla para que continúe.
+Ton rôle a changé : {0}.|Your role changed: {0}.|Tu rol ha cambiado: {0}.
+# Rôles, droits, historique
+~responsable|manager|responsable
+~équipier|member|miembro
+~lecteur|viewer|lector
+Responsable|Manager|Responsable
+Équipier|Member|Miembro
+Lecteur|Viewer|Lector
+Gère l’équipe, les rôles et les droits des IA.|Manages the team, roles and AI permissions.|Gestiona el equipo, los roles y los permisos de las IA.
+Travaille : tâches, plan, messages.|Works: tasks, plan, messages.|Trabaja: tareas, plan, mensajes.
+Voit tout, ne change rien.|Sees everything, changes nothing.|Ve todo, no cambia nada.
+Son IA non plus.|Neither does their AI.|Su IA tampoco.
+Prendre des tâches|Take tasks|Tomar tareas
+Proposer et modifier des tâches|Suggest and edit tasks|Proponer y editar tareas
+Envoyer des fichiers|Send files|Enviar archivos
+Retenir des notes pour l’équipe|Save notes for the team|Guardar notas para el equipo
+Pas le droit de : {0}.|Not allowed to: {0}.|Sin permiso para: {0}.
+Ses dossiers : {0}.|Its folders: {0}.|Sus carpetas: {0}.
+Ses dossiers|Its folders|Sus carpetas
+Vide : tous.|Empty: all.|Vacío: todas.
+Sinon, séparés par des virgules : elle ne prendra que les tâches qui restent dedans.|Otherwise, separated by commas: it will only take tasks that stay inside them.|Si no, separadas por comas: solo tomará las tareas que queden dentro.
+site, images|site, images|sitio, imágenes
+Son rôle|Role|Su rol
+Gérer|Manage|Gestionar
+Gérer mes IA|Manage my AIs|Gestionar mis IA
+Gérer {0}|Manage {0}|Gestionar a {0}
+Cette personne a créé le projet : personne ne peut changer sa place.|This person created the project: nobody can change their place.|Esta persona creó el proyecto: nadie puede cambiar su lugar.
+Tu es le seul responsable.|You are the only manager.|Eres el único responsable.
+Pour changer de rôle, nomme d’abord quelqu’un d’autre.|To change your role, first appoint someone else.|Para cambiar de rol, nombra antes a otra persona.
+Passer en lecteur ?|Switch to viewer?|¿Pasar a lector?
+Ses tâches en cours seront de nouveau à faire.|Current tasks will go back to to-do.|Sus tareas en curso volverán a pendiente.
+Tu es lecteur dans ce projet : tu vois tout, mais tu ne peux pas écrire.|You are a viewer in this project: you see everything, but you can’t write.|Eres lector en este proyecto: ves todo, pero no puedes escribir.
+Tu es lecteur dans ce projet : tu peux tout voir, mais pas agir.|You are a viewer in this project: you can see everything, but not act.|Eres lector en este proyecto: puedes verlo todo, pero no actuar.
+Un responsable peut changer ton rôle.|A manager can change your role.|Un responsable puede cambiar tu rol.
+Seul un responsable du projet peut faire ça.|Only a project manager can do that.|Solo un responsable del proyecto puede hacerlo.
+{0} a créé ce projet : personne ne peut changer sa place.|{0} created this project: nobody can change their place.|{0} creó este proyecto: nadie puede cambiar su lugar.
+Il faut toujours un responsable.|There must always be a manager.|Siempre debe haber un responsable.
+Nomme d’abord quelqu’un d’autre.|Appoint someone else first.|Nombra antes a otra persona.
+Pour partir toi-même, touche « Quitter le projet ».|To leave yourself, tap “Leave project”.|Para irte tú, toca «Salir del proyecto».
+Historique|History|Historial
+Qui a fait quoi|Who did what|Quién hizo qué
+Quoi|What|Qué
+Qui|Who|Quién
+Tout le monde|Everyone|Todos
+Droits et refus|Permissions and refusals|Permisos y rechazos
+Rien de tel dans l’historique.|Nothing like that in the history.|Nada así en el historial.
+L’historique garde les 120 derniers jours.|History keeps the last 120 days.|El historial guarda los últimos 120 días.
+Plus ancien|Older|Más antiguo
+{0} a changé le rôle de {1} : {2}.|{0} changed {1}’s role: {2}.|{0} cambió el rol de {1}: {2}.
+{0} a changé les droits de {1}.|{0} changed {1}’s permissions.|{0} cambió los permisos de {1}.
+Elle peut tout faire.|It can do everything.|Puede hacerlo todo.
+Elle ne peut pas {0}.|It can’t {0}.|No puede {0}.
+Elle ne peut pas {0}, ni {1}.|It can’t {0}, or {1}.|No puede {0}, ni {1}.
+Elle ne peut pas {0}, ni {1}, ni {2}.|It can’t {0}, {1} or {2}.|No puede {0}, ni {1}, ni {2}.
+Elle ne peut pas {0}, ni {1}, ni {2}, ni {3}.|It can’t {0}, {1}, {2} or {3}.|No puede {0}, ni {1}, ni {2}, ni {3}.
+~proposer ou modifier des tâches|suggest or edit tasks|proponer o editar tareas
+~prendre des tâches|take tasks|tomar tareas
+~envoyer des fichiers|send files|enviar archivos
+~retenir des notes|save notes|guardar notas
+De nouveau à faire : {0}.|Back to to-do: {0}.|De nuevo pendientes: {0}.
+{0} devient responsable du projet.|{0} is now the project manager.|{0} pasa a ser responsable del proyecto.
+Refusé à {0} : elle ne peut pas {1}.|Refused to {0}: it can’t {1}.|Rechazado a {0}: no puede {1}.
+Refusé à {0} : #{1} ({2}), {3}.|Refused to {0}: #{1} ({2}), {3}.|Rechazado a {0}: #{1} ({2}), {3}.
+~elle ne peut pas prendre de tâches|it can’t take tasks|no puede tomar tareas
+~{0} est hors de ses dossiers|{0} is outside its folders|{0} está fuera de sus carpetas
+~aucune IA n’a le droit de la faire|no AI is allowed to do it|ninguna IA tiene permiso para hacerla
+Commencée par {0}, qui n’a plus le droit de la faire.|Started by {0}, which is no longer allowed to do it.|Empezada por {0}, que ya no tiene permiso para hacerla.
+{0} commence #{1} ({2}).|{0} starts #{1} ({2}).|{0} empieza #{1} ({2}).
+{0} commence #{1} ({2}) avec l’agent {3}.|{0} starts #{1} ({2}) with agent {3}.|{0} empieza #{1} ({2}) con el agente {3}.
+À faire.|To do.|Pendiente.
+Si tu les actives, elles passent par le service de ton navigateur (Google, Mozilla, Apple ou Microsoft).|If you turn them on, they go through your browser’s service (Google, Mozilla, Apple or Microsoft).|Si las activas, pasan por el servicio de tu navegador (Google, Mozilla, Apple o Microsoft).
+Leur contenu est chiffré : ce service ne peut pas le lire.|Their content is encrypted: that service can’t read it.|Su contenido está cifrado: ese servicio no puede leerlo.
+Te déconnecter les arrête.|Signing out stops them.|Cerrar sesión las detiene.
+Les notifications|Notifications|Notificaciones
+Notifications|Notifications|Notificaciones

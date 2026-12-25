@@ -15,4 +15,6 @@ function recouvre(a, b) {
   a = a.toLowerCase(); b = b.toLowerCase();
   return a === b || a.startsWith(b + '/') || b.startsWith(a + '/');
 }
-module.exports = { normalise, recouvre };
+// Ce dossier contient-il ce chemin ? Au contraire de « recouvre », dans le doute c'est non.
+function contient(zone, f) { if (zone === TOUT) return true; if (f === TOUT) return false; zone = zone.toLowerCase(); f = f.toLowerCase(); return f === zone || f.startsWith(zone + '/'); }
+module.exports = { normalise, recouvre, contient };

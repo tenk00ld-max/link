@@ -19,11 +19,14 @@ r.get('/api/projets/:id/taches/:num/mots', async (req, res) => res.json(await P.
 r.post('/api/projets/:id/reglages', async (req, res) => res.json(await P.reglages(req.s, req.params.id, req.body)));
 r.post('/api/projets/:id/invitation', async (req, res) => res.json(await P.inviter(req.s, req.params.id, req.body.ouvre === true)));
 r.post('/api/projets/:id/exclure', async (req, res) => res.json(await P.exclure(req.s, req.params.id, req.body.pseudo)));
+r.post('/api/projets/:id/role', async (req, res) => res.json(await P.donneRole(req.s, req.params.id, req.body.pseudo, req.body.role)));
+r.post('/api/projets/:id/droits', async (req, res) => res.json(await P.droits(req.s, req.params.id, req.body)));
+r.get('/api/projets/:id/historique', async (req, res) => res.json(await P.historique(req.s, req.params.id, req.query)));
 r.post('/api/projets/:id/dormir', async (req, res) => res.json(await P.dormir(req.s, req.params.id, { reveil: req.body.reveil, ia: req.body.ia })));
 r.post('/api/projets/:id/reveiller', async (req, res) => res.json(await P.reveiller(req.s, req.params.id, req.body)));
 r.post('/api/projets/:id/quitter', async (req, res) => res.json(await P.quitter(req.s, req.params.id)));
 r.get('/api/projets/:id/flux', async (req, res) => {
-  const id = req.params.id; await P.avec(req.s, id, false, async () => {});
+  const id = req.params.id; await P.avec(req.s, id, false, async () => {}, true);
   res.set({ 'Content-Type': 'text/event-stream', 'Cache-Control': 'no-store', 'X-Accel-Buffering': 'no' }); res.write('retry: 3000\ndata: bonjour\n\n');
   const f = () => res.write('data: change\n\n'), t = setInterval(() => res.write(': ici\n\n'), 25000); P.signal.on(id, f);
   res.on('close', () => { P.signal.off(id, f); clearInterval(t); });

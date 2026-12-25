@@ -71,16 +71,28 @@ do $$ begin
     alter table link_messages drop constraint link_messages_de_fkey, drop constraint link_messages_pour_fkey, add constraint link_messages_pour_fkey foreign key (pour) references link_ias on delete set null;
   end if;
 end $$;
-alter table link_messages add column if not exists tache int;`;
+alter table link_messages add column if not exists tache int;
+-- L'historique : qui a fait quoi, et de quel genre. Le genre « journal » ne se voit que là, pas dans la conversation.
+alter table link_messages add column if not exists sorte text;
+alter table link_messages add column if not exists acteur text;
+alter table link_membres add column if not exists role text not null default 'equipier';
+update link_membres m set role = 'responsable' where not exists (select 1 from link_membres o where o.projet = m.projet and o.role = 'responsable') and m.compte = (select compte from link_membres o where o.projet = m.projet order by cree, compte limit 1);
+alter table link_presences add column if not exists interdits text[] not null default '{}';
+alter table link_presences add column if not exists zones text[] not null default '{}';
+alter table link_comptes add column if not exists muets text[] not null default '{}';
+create table if not exists link_cles (nom text primary key, valeur jsonb not null);
+create table if not exists link_alertes (id bigint generated always as identity primary key, compte uuid not null references link_comptes on delete cascade, projet uuid not null references link_projets on delete cascade, genre text not null, texte text not null, extrait text not null default '', page text not null default 'bureau', vue boolean not null default false, cree timestamptz not null default now());
+create index if not exists link_alertes_compte on link_alertes (compte, cree);
+create table if not exists link_appareils (id bigint generated always as identity primary key, compte uuid not null references link_comptes on delete cascade, session text not null references link_sessions on delete cascade, endpoint text not null unique, p256dh text not null, auth text not null, cree timestamptz not null default now());`;
 async function prepare() { // la base gratuite peut dormir : on insiste un peu
   for (let i = 1; ; i++) try { await pool.query(TABLES); return; } catch (e) { if (i >= 6) throw e; console.error('Base pas encore prête : ' + e.message); await new Promise(r => setTimeout(r, i * 2000)); }
 }
 async function transaction(f) {
-  const c = await pool.connect(); let casse;
+  const c = await pool.connect(); let casse; const coupee = e => { casse = e; }; c.on('error', coupee); // sans ça, une coupure entre deux requêtes arrête tout le serveur
   try { await c.query('begin'); const r = await f((t, p) => c.query(t, p).then(x => x.rows)); await c.query('commit'); return r; }
-  catch (e) { try { await c.query('rollback'); } catch (x) { casse = x; } throw e; } finally { c.release(casse); }
+  catch (e) { try { await c.query('rollback'); } catch (x) { casse = x; } throw e; } finally { c.off('error', coupee); c.release(casse); }
 }
 // Les fichiers jamais envoyés, et les gros après une semaine : la place est comptée.
 const VIEUX = "delete from link_fichiers where (message is null and cree < now() - interval '1 day') or (plein > 20971520 and cree < now() - interval '7 days')";
-const nettoie = () => pool.query("delete from link_sessions where expire < now(); delete from link_autorisations where expire < now(); delete from link_clients c where cree < now() - interval '2 days' and not exists (select 1 from link_sessions s where s.client = c.id); delete from link_messages where cree < now() - interval '120 days'; " + VIEUX);
+const nettoie = () => pool.query("delete from link_sessions where expire < now(); delete from link_autorisations where expire < now(); delete from link_clients c where cree < now() - interval '2 days' and not exists (select 1 from link_sessions s where s.client = c.id); delete from link_messages where cree < now() - interval '120 days'; delete from link_alertes where cree < now() - interval '30 days'; " + VIEUX);
 module.exports = { VIEUX, pool, q: (t, p) => pool.query(t, p).then(r => r.rows), prepare, transaction, nettoie };

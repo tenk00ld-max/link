@@ -12,7 +12,7 @@ app.use('/api', (req, res, next) => {
 });
 app.use(require('./offres').entree); app.use(express.json({ limit: '300kb' })); app.use('/api', (req, _res, next) => { req.body ??= {}; next(); });
 app.get('/api/etat', (_q, res) => res.json({ ok: true }));
-for (const m of ['./comptes', './oauth', './mesias', './emerald', './fichiers', './mcp', './offres', './api']) app.use(require(m).routes);
+for (const m of ['./comptes', './oauth', './mesias', './emerald', './fichiers', './mcp', './offres', './alertes', './api']) app.use(require(m).routes);
 app.use('/api', () => { throw new Erreur(404, 'Adresse inconnue.'); });
 app.use(require('./langues').routes); app.use(express.static(web, { extensions: ['html'], setHeaders: (res, f) => res.set('Cache-Control', f.endsWith('.woff2') ? 'public, max-age=604800' : 'no-cache') }));
 app.use((req, res) => res.status(404).type('html').send(require('./langues').introuvable(req)));
@@ -24,6 +24,6 @@ app.use((e, _q, res, _n) => {
 });
 prepare().then(() => {
   const s = app.listen(port, () => console.log('Link : ' + base()));
-  require('./emerald').demarre(); const m = () => nettoie().catch(e => console.error(e.message)); m(); setInterval(m, 24 * 3600e3).unref();
+  require('./emerald').demarre(); require('./alertes').demarre(); const m = () => nettoie().catch(e => console.error(e.message)); m(); setInterval(m, 24 * 3600e3).unref();
   for (const x of ['SIGTERM', 'SIGINT']) process.on(x, () => { s.close(); s.closeAllConnections(); pool.end().finally(() => process.exit(0)); });
 }).catch(e => { console.error('Base injoignable : ' + e.message); process.exit(1); });
