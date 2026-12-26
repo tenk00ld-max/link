@@ -32,3 +32,26 @@ if (!document.body.classList.contains('scene')) {
     if (!f && t > suite) f = { x: Math.random() * W * .8, y: Math.random() * H * .4, a: 0 }; if (f) { f.a += dt / .9; const u = f.a * 330, g = x.createLinearGradient(f.x + u, f.y + u * .45, f.x + u - 120, f.y + u * .45 - 54); g.addColorStop(0, `rgba(${C[0]},${.8 * Math.sin(Math.min(1, f.a) * Math.PI)})`); g.addColorStop(1, 'transparent'); x.strokeStyle = g; x.lineWidth = 1.5; x.beginPath(); x.moveTo(f.x + u, f.y + u * .45); x.lineTo(f.x + u - 120, f.y + u * .45 - 54); x.stroke(); if (f.a >= 1) { f = null; suite = t + 6 + Math.random() * 10; } } };
   taille(); addEventListener('resize', () => { taille(); if (calme) { der = 0; peint(99); } }); if (calme) { peint(99); new MutationObserver(() => { der = 0; peint(99); }).observe(document.documentElement, { attributeFilter: ['data-theme'] }); } else requestAnimationFrame(peint);
 }
+
+/* ---------- Tout tient à l'écran : des sous-onglets, et des listes qui tournent comme des pages ---------- */
+// Les vues d'une page (« .vue », avec data-vue et data-titre) deviennent des onglets. La dernière ouverte reste, sur cet appareil.
+function vues(page, nom, change) {
+  const l = [...page.children].filter(e => e.dataset.vue), cle = 'link-vue-' + nom, nav = el('nav', { className: 'sous', role: 'tablist' }), noms = l.map(e => e.dataset.vue); let la = null; page.prepend(nav);
+  const va = (v, garde) => { if (!noms.includes(v) || v === la) return; la = v; for (const e of l) e.hidden = e.dataset.vue !== v; for (const b of nav.children) { const oui = b.dataset.v === v; b.setAttribute('aria-selected', oui); b.tabIndex = oui ? 0 : -1; if (oui) nav.scrollTo({ left: b.offsetLeft - (nav.clientWidth - b.offsetWidth) / 2, behavior: garde ? 'smooth' : 'auto' }); } if (garde) try { localStorage.setItem(cle, v); } catch {} change?.(v, garde); };
+  nav.append(...l.map(e => { e.setAttribute('role', 'tabpanel'); const b = el('button', { type: 'button', role: 'tab', textContent: e.dataset.titre, onclick: () => va(e.dataset.vue, true) }); b.dataset.v = e.dataset.vue; return b; }));
+  nav.onkeydown = e => { const d = { ArrowRight: 1, ArrowLeft: -1 }[e.key]; if (d) { va(noms[(noms.indexOf(la) + d + noms.length) % noms.length], true); nav.querySelector('[aria-selected=true]').focus(); } };
+  let garde = null; try { garde = localStorage.getItem(cle); } catch {} va(noms.includes(garde) ? garde : noms[0]); return { va, get la() { return la; } };
+}
+// Une liste trop longue se coupe en pages : on montre ce qui tient, et « Suite » tourne la page.
+const debuts = {};
+function pagine(z, items = () => [...z.children], { cle = z.id || z.className, dedans = 0, apres } = {}) {
+  const dit = el('span', { className: 'doux', role: 'status' }), avant = el('button', { type: 'button', textContent: 'Retour', onclick: () => { pile().pop(); range(); } }), suite = el('button', { type: 'button', textContent: 'Suite', onclick: () => { pile().push(fin); range(); } }), nav = el('nav', { className: 'suite', hidden: true, ariaLabel: 'Pages de la liste' }, avant, dit, suite); let fin = 0; const pile = () => debuts[cle] ||= [0]; dedans ? z.append(nav) : z.after(nav);
+  function range() {
+    if (!z.offsetWidth || !z.clientHeight) return; const l = items(), bas = e => e.offsetTop + e.offsetHeight, haut = () => z.clientHeight - (dedans && !nav.hidden ? dedans : 0) + 2; z.classList.remove('deborde'); for (const e of l) e.classList.remove('horspage'); nav.hidden = true; z.scrollTop = 0; fin = l.length;
+    if (l.length && l.some(e => bas(e) > haut())) {
+      nav.hidden = false; const p = pile(); while (p.length > 1 && p.at(-1) >= l.length) p.pop(); const d = p.at(-1); l.slice(0, d).forEach(e => e.classList.add('horspage')); let i = l.findIndex((e, i) => i >= d && bas(e) > haut()); if (i < 0) i = l.length; else if (i - 1 > d && l[i - 1].tagName === 'H2') i--; if (i === d) { i = d + 1; z.classList.add('deborde'); } l.slice(i).forEach(e => e.classList.add('horspage')); fin = i;
+      nav.hidden = !d && i >= l.length; dit.textContent = `${d + 1} à ${i} sur ${l.length}`; avant.disabled = !d; suite.disabled = i >= l.length;
+    } else debuts[cle] = [0]; apres?.();
+  }
+  let prevu = 0; const bientot = () => { cancelAnimationFrame(prevu); prevu = requestAnimationFrame(range); }; new ResizeObserver(bientot).observe(z); if (!dedans) { new MutationObserver(bientot).observe(z, { childList: true, subtree: true }); z.addEventListener('toggle', bientot, true); } document.fonts?.ready.then(bientot); return range;
+}

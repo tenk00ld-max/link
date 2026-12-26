@@ -5,7 +5,7 @@
   const b = el('button', { type: 'button', className: 'cloche', ariaLabel: 'Notifications', ariaExpanded: 'false' }); b.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 10a6 6 0 0 1 12 0c0 6 2.500 7 2.500 7h-17S6 16 6 10M10 20.500a2.300 2.300 0 0 0 4 0"/></svg>';
   const z = el('section', { className: 'alertes', hidden: true, ariaLabel: 'Notifications' }), profil = $('#profil'); profil ? profil.before(b) : $('.haut .outils').append(b); document.body.append(z); let d = { liste: [], neuves: 0, muets: [] }, appareil = 'non';
   const age = c => { const s = (Date.now() - new Date(c)) / 1000; return s < 60 ? 'à l’instant' : s < 3600 ? `il y a ${Math.round(s / 60)} min` : s < 86400 ? `il y a ${Math.round(s / 3600)} h` : s < 172800 ? 'hier' : `il y a ${Math.round(s / 86400)} jours`; };
-  const regarde = a => !document.hidden && a.projet === ICI && location.hash === '#' + a.page;
+  const regarde = a => !document.hidden && a.projet === ICI && location.hash.split('/')[0] === '#' + a.page;
   async function relis() {
     try { d = await api('/alertes'); } catch { return; } const vues = d.liste.filter(a => !a.vue && regarde(a)); // ce que la page montre déjà ne sonne pas
     if (vues.length) { for (const g of new Set(vues.map(a => a.genre))) api('/alertes/vues', { projet: ICI, genre: g }).catch(() => {}); vues.forEach(a => a.vue = true); d.neuves = Math.max(0, d.neuves - vues.length); } pastille(); if (!z.hidden) montre();

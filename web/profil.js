@@ -48,3 +48,5 @@ function emerald(d) {
 const regarde = () => document.hidden ? 0 : api('/emerald/verifie', {}).then(emerald, () => { guette = setTimeout(regarde, 8000); });
 document.addEventListener('visibilitychange', () => { if (!document.hidden && zone.etat === 'attente') { clearTimeout(guette); regarde(); } });
 api('/emerald').then(emerald, () => {});
+
+pagine($('#mesias')); vues($('.page'), 'profil');

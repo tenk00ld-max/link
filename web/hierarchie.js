@@ -1,14 +1,14 @@
 'use strict';
 /* La hiérarchie : les rôles rangés par étage. On fait glisser un bloc d'un étage à l'autre, ou une IA d'un rôle à l'autre. */
 {
-  const Z = $('#hierarchie'), PRETS = { chef: 'Chef', souschef: 'Sous-chef', specialiste: 'Spécialiste', testeur: 'Testeur', employe: 'Employé' }; let cle = '', main = false;
+  const Z = $('#hierarchie'), V = Z.closest('.vue'), PRETS = { chef: 'Chef', souschef: 'Sous-chef', specialiste: 'Spécialiste', testeur: 'Testeur', employe: 'Employé' }; let cle = '', main = false;
   const connu = r => PRETS[r.id] === r.nom, sien = (n, c, t) => el(n, { className: c, textContent: t, translate: false });
   const garde = (roles, postes = {}) => agit('/roles', { roles, postes });
   // Glisser au doigt ou à la souris : on suit le pointeur, et la cible sous lui s'allume.
   function glisse(prise, objet, cibles, pose) {
     prise.addEventListener('pointerdown', e => {
-      if (e.button) return; e.preventDefault(); main = true; prise.setPointerCapture(e.pointerId); const x = e.clientX, y = e.clientY + scrollY; let ici = null, px = x, py = e.clientY, images = 0; objet.classList.add('enlair'); Z.classList.add('bouge');
-      const suis = () => { objet.style.translate = `${px - x}px ${py + scrollY - y}px`; const c = document.elementFromPoint(px, py)?.closest(cibles) || null; if (c !== ici) { ici?.classList.remove('ici'); ici = c && Z.contains(c) ? c : null; ici?.classList.add('ici'); } }, bord = () => { const v = py < 90 ? -9 : py > innerHeight - 110 ? 9 : 0; if (v) { scrollBy(0, v); suis(); } images = requestAnimationFrame(bord); }; images = requestAnimationFrame(bord);
+      if (e.button) return; e.preventDefault(); main = true; prise.setPointerCapture(e.pointerId); const x = e.clientX, y = e.clientY + V.scrollTop; let ici = null, px = x, py = e.clientY, images = 0; objet.classList.add('enlair'); Z.classList.add('bouge');
+      const suis = () => { objet.style.translate = `${px - x}px ${py + V.scrollTop - y}px`; const c = document.elementFromPoint(px, py)?.closest(cibles) || null; if (c !== ici) { ici?.classList.remove('ici'); ici = c && Z.contains(c) ? c : null; ici?.classList.add('ici'); } }, bord = () => { const v = py < 90 ? -9 : py > innerHeight - 110 ? 9 : 0; if (v) { V.scrollTop += v; suis(); } images = requestAnimationFrame(bord); }; images = requestAnimationFrame(bord);
       const bouge = e => { px = e.clientX; py = e.clientY; suis(); }, fin = e => { cancelAnimationFrame(images); main = false; for (const [n, f] of L) prise.removeEventListener(n, f); objet.classList.remove('enlair'); objet.style.translate = ''; Z.classList.remove('bouge'); ici?.classList.remove('ici'); if (e.type === 'pointerup' && ici) pose(ici); else dessineH(); }, L = [['pointermove', bouge], ['pointerup', fin], ['pointercancel', fin]]; for (const [n, f] of L) prise.addEventListener(n, f);
     });
   }

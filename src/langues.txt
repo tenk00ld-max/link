@@ -1088,3 +1088,15 @@ Deux rôles ne peuvent pas avoir le même nom.|Two roles can’t have the same n
 Ce rôle n’existe plus.|This role no longer exists.|Este rol ya no existe.
 {0} a maintenant le rôle « {1} ».|{0} now has the role “{1}”.|{0} tiene ahora el rol «{1}».
 {0} n’a plus de rôle.|{0} no longer has a role.|{0} ya no tiene rol.
+Suite|Next page|Siguiente página
+Pages de la liste|List pages|Páginas de la lista
+{0} à {1} sur {2}|{0} to {1} of {2}|{0} a {1} de {2}
+Colonnes|Columns|Columnas
+Photo|Photo|Foto
+Nouveau|New|Nuevo
+Essai|Demo|Prueba
+Avec une clé|With a key|Con una clave
+Aucune PR ouverte.|No open PR.|Ninguna PR abierta.
+Retour|Back|Volver
+Tout est dans l’onglet Équipe.|Everything is in the Team tab.|Todo está en la pestaña Equipo.
+Les mêmes informations sont dans l’onglet Équipe.|The same information is in the Team tab.|La misma información está en la pestaña Equipo.

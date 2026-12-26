@@ -12,7 +12,8 @@
   $('#liste').replaceChildren(...(l.length ? l.map(p => el('a', { href: '/projet?id=' + p.id }, el('h3', { textContent: p.nom }), el('span', { className: 'doux', textContent: p.autres.length ? 'avec ' : 'aucune autre IA pour l’instant' }, ...p.autres.map(o => el('span', { className: 'membre', textContent: o.claude }, signeIA(o.ia)))), el('span', { className: 'doux', textContent: p.etat === 'plan' ? 'Plan à valider' : `${p.finies} ${p.finies > 1 ? 'tâches finies' : 'tâche finie'} sur ${p.taches}` }), el('progress', { className: 'barre', max: p.taches || 1, value: p.finies, ariaLabel: 'Avancement' }))) : [el('p', { className: 'doux', textContent: 'Aucun projet pour l’instant. Crée le premier ci-dessous, ou rejoins celui de ton partenaire avec son code.' })]));
 })().catch(e => avis(e.message));
 $('.choixia').addEventListener('change', async e => { try { if (!(await moiMeme).branche) await api('/ia', { ia: e.target.value }); } catch (x) { avis(x.message); } }); // déjà branché : c'est la connexion qui dit quelle IA est utilisée
-const code = new URLSearchParams(location.search).get('code'); if (code) $('#rejoindre').code.value = code;
+pagine($('#liste')); const V = vues($('.page'), 'projets', (v, touche) => touche && history.replaceState(null, '', '#' + v)), ouvreVue = () => V.va(location.hash.slice(1)); addEventListener('hashchange', ouvreVue);
+const code = new URLSearchParams(location.search).get('code'); if (code) { $('#rejoindre').code.value = code; V.va('rejoindre'); } else ouvreVue();
 $('#essayer').onclick = () => occupe($('#essayer'), async () => location.href = '/projet?id=' + (await api('/projets/exemple', {})).id).catch(e => avis(e.message));
 envoi($('#creer'), async d => location.href = '/projet?id=' + (await api('/projets', d)).id);
 envoi($('#rejoindre'), async d => location.href = '/projet?id=' + (await api('/projets/rejoindre', d)).id);
